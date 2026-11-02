@@ -1,0 +1,22 @@
+# Data (keep only the data/dev placeholder)
+data/*
+!data/dev/
+data/dev/*
+!data/dev/.gitkeep
+*.parquet
+*.zip
+*.gz
+
+# Secrets
+.env
+credentials*.json
+*.pem
+service-account*.json
+
+# Python and notebooks
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+
+# macOS
+.DS_Store

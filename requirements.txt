@@ -1,0 +1,6 @@
+requests
+pandas
+pyarrow
+duckdb
+beautifulsoup4
+lxml
