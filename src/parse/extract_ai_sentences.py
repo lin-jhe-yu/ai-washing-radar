@@ -34,7 +34,7 @@ AI_RE = re.compile(
 # "AI" is matched case-sensitively below to avoid the word "ai" in other contexts
 AI_UPPER = re.compile(r"\bAI\b|\bA\.I\.")
 AI_OTHER = re.compile(
-    r"artificial intelligence|machine learning|generative|large language model"
+    r"artificial intelligence|machine learning|\bgenerative\b|large language model"
     r"|\bLLMs?\b|deep learning|neural network|ChatGPT|natural language processing",
     re.I,
 )

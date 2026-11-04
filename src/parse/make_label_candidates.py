@@ -15,6 +15,9 @@ PER_SECTION = 100
 DEV = Path(__file__).resolve().parents[2] / "data" / "dev"
 
 s = pd.read_csv(DEV / "ai_sentences.csv").drop_duplicates("sentence")
+n0 = len(s)
+s = s[~s.sentence.str.match(r"^[a-z]")]   # drop fragments that start lowercase
+print(f"Dropped {n0 - len(s)} lowercase-start fragments")
 s = s.sample(frac=1, random_state=SEED)                    # shuffle
 pool = s.groupby(["accession", "section"]).head(CAP_PER_FILING)  # cap per filing x section
 print(f"Pool after cap: {len(pool)} sentences from {pool.accession.nunique()} filings")
