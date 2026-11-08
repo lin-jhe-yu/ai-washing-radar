@@ -1,89 +1,122 @@
-# Labeling Guideline: AI claims in SEC filings (v0.1 draft)
+# Labeling Guideline: AI claims in SEC filings (v0.4 draft)
 
-Project: AI-Washing Radar (ADSP 32030). Status: draft, to be revised after the first 50 labels.
+Project: AI-Washing Radar (ADSP 32030). Status: v0.4. Revised after calibration on candidate ids 1 to 20 and a blind-labeling check on ids 21 to 50 (see Changelog).
 
 ## What you are labeling
 
-Each row of `label_candidates.csv` is one sentence from a 10-K that mentions AI. You label **how specific the sentence is**, not whether it is true, good, or positive.
+Each row of the candidates CSV is one sentence from a 10-K that mentions AI. You label **how specific the sentence is**, not whether it is true, good, or positive.
 
 - You are NOT judging whether the company is honest.
 - You are NOT judging sentiment (positive or negative tone).
 - You cannot verify claims from the sentence alone. Label only what the text itself commits to.
+- A vague sentence is not a false sentence. Companies have legal reasons to write generally, so `vague` says nothing about whether the company really does AI.
 
-## Labels
-
-Fill the `label` column with exactly one of these values:
+## Labels (four values)
 
 | value | meaning |
 |---|---|
-| `concrete` | The sentence makes a **checkable commitment** about the company's own AI activity. |
-| `vague` | The sentence talks about AI in **general or aspirational terms** with nothing checkable. |
-| `risk` | The sentence describes an **uncertainty, threat, regulation, or exposure** related to AI, rather than a claim about what the company does. |
-| `not_ai` | The sentence matched a keyword but is **not really about AI** (for example "AI" as another abbreviation, or a boilerplate list where AI is incidental). |
+| `concrete` | The sentence points to something **actual**: a named existing product or system, a date, a quantity, a described task in a process, or a named partner. |
+| `vague` | Only general or aspirational talk about AI, with no actual product, system, number, date, or action behind it. |
+| `risk` | A **risk, uncertainty, legal or regulatory exposure, or the regulatory environment** the company faces. |
+| `not_ai` | A keyword false match: the sentence is not really about AI. |
 
-Use `notes` for anything you were unsure about. Do not leave `label` blank.
+Use `notes` for anything uncertain (write `unsure` plus one short reason). Never leave `label` blank.
 
 ## Decision order (apply top to bottom, stop at the first match)
 
-1. Is the sentence actually about artificial intelligence or machine learning? If no, `not_ai`.
-2. Does the sentence mainly describe a risk, uncertainty, legal or regulatory exposure, or possible harm? If yes, `risk`.
-3. Does the sentence contain at least one **checkable specific** about the company's own AI use (list below)? If yes, `concrete`.
+1. Is the sentence actually about artificial intelligence or machine learning? If it is only a keyword false match, `not_ai`. This includes a sentence where AI appears only inside a company or product name and the sentence says nothing about AI itself.
+2. Is the sentence mainly about a risk, a threat, an uncertainty, or the legal or regulatory environment? If yes, `risk`. This includes AI appearing as one item in a long list of risks.
+3. Does it contain something actual about the company's own AI use (rules below)? If yes, `concrete`.
 4. Otherwise, `vague`.
 
-## Checkable specifics (any one is enough for `concrete`)
+Ignore the `section` column when deciding. A strategy sentence found inside Risk Factors is labeled as a strategy sentence, and a risk sentence found inside Business is labeled `risk`.
 
-- A **named** product, feature, model, or system (for example "our AI support assistant").
-- A **date or period** tied to an action ("launched in the second quarter").
-- A **quantity**: dollars, headcount, percentages, number of customers or deployments.
-- A **described deployment**: what the AI does, for whom, in which process ("uses machine learning to flag fraudulent transactions in our payments flow").
-- A **named partner, acquisition, or contract** involving AI.
+## Rules for `concrete` (the sentence must be about the company's OWN AI)
 
-A specific that only describes the **industry or the world** (not the company) does not count.
+Any one of these is enough.
 
-## What makes a sentence `vague`
+1. **A named product, feature, model, or system that is AI or contains AI, presented as existing or in use** (launched, supported, used by customers, used internally). A name that only appears in a plan or wish list does not count.
+   - If the sentence gives only the name plus an adjective such as "AI-driven", or says AI is part of the system without saying what the AI does, label it `concrete` and add `weak_specific` to `notes`. This lets a stricter score be computed later without relabeling.
+2. **A date or period** tied to an action.
+3. **A quantity**: dollars, headcount, percentages, number of customers or deployments.
+4. **A specific task in a specific process.** The sentence must say both what the AI does and where, for example "machine learning models used in credit underwriting". "Analyze data to derive insights" is NOT specific enough, because it fits any company and names no process.
+5. **A named partner, acquisition, or contract** involving AI.
+
+A specific about the industry or the world, not the company, does not count.
+
+## What stays `vague`
 
 - Generic aspiration: "We intend to leverage AI to enhance our offerings."
 - Buzzword framing with no mechanism: "AI is transforming the way we do business."
-- Statements about the market: "AI is expected to drive growth in our industry."
-- "We are exploring / investing in / focused on AI" with no object, amount, or date.
+- Market or industry statements, including AI listed among other technologies driving change (for example "IoT, 5G and AI are driving digital transformation").
+- "We currently use / are investing in / are focused on AI" with no product, object, amount, or date.
+- A list of product categories or target customers presented as plans, without saying the product exists.
+- Generic data-analysis purposes: "use machine learning to synthesize data sets and derive actionable insights".
+- Descriptions of a person's role or background (for example an executive biography that mentions leading AI programs).
+- A sentence about technology change in general that lists AI among many technologies and is not framed as a threat.
+- Marketing tone ("virtuous cycle", "differentiated") never turns a sentence into `concrete` by itself, and never turns a concrete sentence into `vague`. Look at the checkable content only.
 
-## Boundary cases (rules to keep labels consistent)
+## What is `risk`
 
-1. **Mixed sentence** (a concrete part and a vague part): label `concrete` if the checkable part is about the company's own AI. Otherwise `vague`.
-2. **Future plan with a specific** ("we will launch X in 2027"): `concrete`. A plan is still checkable. Plans without a specific stay `vague`.
-3. **Risk sentence containing a specific** ("our AI tool, launched in 2025, may produce errors"): `risk`. Step 2 comes before step 3.
-4. **Use of AI by competitors or third parties**: not the company's own claim. `risk` if framed as a threat, otherwise `vague`.
-5. **Generic compliance or legal text** ("laws governing AI are evolving"): `risk`.
-6. **Defined term only** ("Artificial Intelligence ('AI')"): `vague` unless it carries a specific.
-7. **Company sells AI as its core product** (an AI company describing its product): still apply the same test. A named product or measurable detail makes it `concrete`; marketing language without either is `vague`.
-8. **Truncated or unreadable sentence** (broken by extraction): label by what is readable, and write `fragment` in `notes`.
+- Legal and regulatory exposure, including sentences that only describe a regulator's rule, bulletin, or law about AI.
+- Security, privacy, confidentiality, accuracy, bias, reputation, or liability risks.
+- Disclaimers such as "there is no assurance our AI will detect every issue".
+- AI as one item inside a long list of threats (for example a list of cyberattack types). Do not use `not_ai` here.
+- Competitors or third parties using AI when framed as a threat.
+- A risk sentence stays `risk` even if it mentions a named product.
 
-When truly undecidable after applying the rules, pick the **less committal** label (`vague`) and write `unsure` in `notes`. Do not skip rows.
+## Other boundary cases
 
-## Examples (invented for illustration, not from real filings)
+1. **Mixed sentence**: label `concrete` if the actual part is about the company's own AI. Otherwise `vague`. If the main point is a risk, `risk` wins (step 2 before step 3).
+2. **Future plan with a specific** ("we will launch X in 2027"): `concrete`. A plan without a specific stays `vague`.
+3. **Defined term only** ("Artificial Intelligence ('AI')"): `vague`.
+4. **An AI company describing its core product**: apply the same test. A named, existing product or a measurable detail makes it `concrete`. Marketing language without either is `vague`.
+5. **Product name that you cannot recognize**: if the sentence presents it as an existing offering, count it as named. Do not search the web.
+6. **Truncated or unreadable sentence** (the extraction cut it): label what is readable and write `fragment` in `notes`. If the missing part would change your label, also write `context would change it`.
+7. **Undecidable after the rules**: pick the less committal label (`vague`) and write `unsure`. Do not skip rows.
 
-| sentence | label | why |
+## Calibration examples (paraphrased from real candidates; wording shortened)
+
+| gist of the sentence | label | why |
 |---|---|---|
-| "AI is transforming the way we do business." | `vague` | Buzzword, nothing checkable. |
-| "We launched an AI support assistant for enterprise customers in the second quarter of 2025." | `concrete` | Named feature, date, audience. |
-| "New AI regulation may raise our compliance costs." | `risk` | Regulatory exposure. |
-| "We plan to invest in machine learning capabilities." | `vague` | No object, amount, or date. |
-| "We spent $12 million on machine learning infrastructure in fiscal 2025." | `concrete` | Quantity and period. |
-| "Our AI features may produce inaccurate results that harm our reputation." | `risk` | Exposure framing. |
-| "AI Inc. announced a distribution agreement." (AI is part of a company name) | `not_ai` | Not about artificial intelligence. |
+| Expansion into adjacent markets with new AI products for knowledge workers (plan, categories only) | `vague` | A plan naming categories, not an existing product. |
+| Machine-learning credit models enabling faster deployment and better underwriting | `concrete` | Specific task (credit underwriting) in a specific process. |
+| An executive oversees transformation using AI and digital technology | `vague` | A person's role, nothing actual. |
+| An internal tool suite used to train and validate AI models | `concrete` | Named, existing tool and what it does. |
+| New AI laws may raise compliance costs | `risk` | Regulatory exposure. |
+| AI use may expose confidential information to third parties | `risk` | Confidentiality risk. |
+| No assurance that our analytics will predict every issue | `risk` | Disclaimer. |
+| Expansion driven by customers adopting a named AI agent platform | `concrete` + `weak_specific` | Named existing product; AI's role not stated. |
+| Our learning platform, described only as AI-driven | `concrete` + `weak_specific` | Named existing product plus an adjective. |
+| A regulator adopted a bulletin on insurers' use of AI | `risk` | Regulatory environment. |
+| IoT, 5G, autonomous vehicles and AI are driving digital transformation | `vague` | Market statement. |
+| We currently use AI solutions, and AI may become important over time | `vague` | No product, number, date, or action. |
+| X Edge AI differs from the competitors above in the following ways: | `not_ai` | AI appears only in a product name; the sentence says nothing about AI. |
 
 ## Process
 
-1. Label in a spreadsheet or CSV editor, working through `label_candidates.csv` in order. The rows are already shuffled.
-2. Label by **sentence content**. Ignore the `section` column when deciding (it is there only for context), so that labels do not just mirror section.
-3. Label ids 1 to 50 **twice**: once now, once again at least two days later without looking at your first answers (self-agreement).
-4. A second person labels ids 1 to 50 using only this guideline (cross-agreement).
-5. Compute Cohen's kappa for self-agreement and cross-agreement, on the full label set and on the concrete-vs-vague split alone.
-6. Revise this guideline from the disagreements, then label the remaining rows.
+1. Label `labels_<name>.csv` in order. Rows are already shuffled.
+2. Ids 1 to 20 were used to calibrate the guideline. They are excluded from agreement statistics.
+3. **Agreement set: ids 21 to 50** (30 sentences). The primary labeler labels them blind, then again at least two days later without looking at the first answers (self-agreement).
+4. A second labeler labels ids 21 to 50 using only this guideline, without seeing the primary labels (cross-agreement).
+5. Compute Cohen's kappa for self-agreement and cross-agreement on all four labels, and on the concrete-vs-vague split restricted to rows where neither labeler chose `risk` or `not_ai`.
+6. Any label changed after seeing another labeler's answer gets `revised after review; blind=<old label>` in `notes`.
+7. The blind comparison for ids 21 to 50 is saved in `docs/labels/blind_agreement_ids21-50.csv` and never edited.
 
 ## Gate 1 (proposed criteria, to be confirmed by the project owner)
 
-- If kappa on the concrete-vs-vague split is acceptable, proceed with the labels as defined.
-- If agreement is low mainly because of `risk`, collapse to two labels: `concrete` and `vague`, with `risk` handled by section tag instead.
-- If agreement is low even for concrete vs vague, tighten the "checkable specifics" list and re-label before building any classifier.
-- Whatever happens, report the agreement numbers honestly in the final report.
+- Acceptable agreement on concrete vs vague: proceed with the labels as defined.
+- Low agreement mostly caused by `risk`: collapse to `concrete` and `vague` only, and handle risk by section tag instead.
+- Low agreement even for concrete vs vague: tighten the rules for `concrete` and relabel before building any classifier.
+- In every case, report the agreement numbers honestly in the final report.
+
+## Changelog
+
+- v0.1: first draft.
+- v0.2: `risk` widened to include the regulatory environment and AI inside long risk lists; "named product" required to be existing; "specific task in a specific process" defined; marketing tone ignored.
+- v0.3 (not adopted): proposed that a named product with no stated AI role be `vague`.
+- v0.4: the project owner decided that a named existing AI product counts as `concrete`; products with no stated AI role carry `weak_specific` in notes. `vague` is defined as only general talk with nothing actual behind it. Added: AI only inside a product name is `not_ai`; AI listed among many technologies is `vague`; fragment notes.
+
+## Note on what the labels can and cannot support
+
+The labels measure claim specificity in the text. They do not measure whether a claim is true. The sample is hand-balanced across sections and skewed toward recent years, so label shares in this set must not be read as shares in the full corpus. Sentences were labeled as extracted, including some cut in the wrong place by the sentence splitter (see `docs/decisions.md`).
