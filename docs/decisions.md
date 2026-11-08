@@ -37,4 +37,4 @@
 - Provenance of ids 51-256: human_adjudicated 16, two_ai_agree 57, claude_only 133. The 133 claude_only rows were not checked by a human; 30 of them were checked by a second AI.
 - Not done: self-agreement re-label (contaminated after the owner saw Claude's labels), a second human labeler, second-AI pass on the last 105 claude_only rows.
 - Sensitivity plan: strict vs loose version for the 17 generic_capability rows. financial_link (6 rows) is a Claude proposal.
-- Gate 1 decision: TODO (owner). Default if accepted: proceed with four labels. Fallback: collapse to concrete and vague only.
+- Gate 1 decision: PASS (owner, 2026-11-08). Proceed with four labels. Default if accepted: proceed with four labels. Fallback: collapse to concrete and vague only.
