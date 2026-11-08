@@ -120,3 +120,21 @@ A specific about the industry or the world, not the company, does not count.
 ## Note on what the labels can and cannot support
 
 The labels measure claim specificity in the text. They do not measure whether a claim is true. The sample is hand-balanced across sections and skewed toward recent years, so label shares in this set must not be read as shares in the full corpus. Sentences were labeled as extracted, including some cut in the wrong place by the sentence splitter (see `docs/decisions.md`).
+
+## v0.5 amendments (override v0.4 where they conflict)
+
+Definition used by the project owner in all adjudications:
+- concrete: an actual action, product, capability or result of the company's own AI, at any level of detail (no number or product name required).
+- vague: only intent, aspiration, buzzwords, market statements, or a bare "we use AI" with no described use.
+
+Rules settled by adjudication (see docs/labels/adjudications.csv):
+1. A financial result (revenue, cost, expense) attributed to the company's AI use or AI-related demand is concrete (tag financial_link, proposed).
+2. A described use or capability of the company's own product or platform that involves AI is concrete even without a name or number. If the description is generic ("automate insights", "platform integrates AI capabilities"), add the tag generic_capability.
+3. A named acquisition, partner or launch is concrete even when AI appears only in the organization's name. not_ai is for sentences that are not about an action and say nothing about AI itself.
+4. Competitors or new entrants using AI: risk.
+5. Truncated sentences: label the readable text only.
+6. Stay vague: bare "we use or incorporate AI", "we invest in AI" without an object, intents and plans, market statements, lists of technologies.
+
+Known inconsistency (kept on purpose): similar generic-capability sentences received different labels in adjudication (for example ids 45 vs 147, 65 vs 56). These 17 rows carry generic_capability. Analyses will be run twice: strict (tagged rows count as vague) and loose (tagged rows count as concrete).
+
+Label provenance in the notes column: source=human_adjudicated (an AI disagreement settled by the owner), two_ai_agree (Claude and a second AI agreed, no human check), claude_only (Claude only).

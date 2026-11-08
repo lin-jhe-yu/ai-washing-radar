@@ -28,3 +28,13 @@
   create per run and delete after each run.
 - Prices (list, estimated): n2-standard-4 about $0.194/h; GKE fee $0.10/h, offset by the $74.40 monthly free tier for one zonal cluster (not verified on the trial account).
 - Quotas may still change: Google showed a notice that per-family CPU values are being updated over 2-3 weeks. Re-check before the smoke test.
+
+## 2026-11-08  Labeling closed: evidence, provenance, limits
+- Label set: 256 sentences, four labels (concrete, vague, risk, not_ai). Hand-balanced across sections and skewed to recent years; label shares are NOT corpus shares.
+- Only clean human-vs-AI comparison: ids 21-50 labeled blind by the owner. Claude vs owner: 23/29 agree, kappa about 0.67 (id 50 was blank). Second AI vs owner blind: 22/29, kappa about 0.63 (its prompt carried updated rules). Claude vs second AI: 25/30, kappa about 0.75.
+- Review queue (71 sentences): Claude vs second AI 58/71 agree (kappa about 0.73); random 30 unflagged rows 30/30 agree; claude_only sample of 30: 28/30 agree.
+- Adjudication of AI disagreements by the owner: in 10 of 10 concrete-vs-vague disputes the owner chose concrete. A later recheck of 11 borderline sentences: the owner kept vague, the second AI said concrete for 8 of them.
+- Provenance of ids 51-256: human_adjudicated 16, two_ai_agree 57, claude_only 133. The 133 claude_only rows were not checked by a human; 30 of them were checked by a second AI.
+- Not done: self-agreement re-label (contaminated after the owner saw Claude's labels), a second human labeler, second-AI pass on the last 105 claude_only rows.
+- Sensitivity plan: strict vs loose version for the 17 generic_capability rows. financial_link (6 rows) is a Claude proposal.
+- Gate 1 decision: TODO (owner). Default if accepted: proceed with four labels. Fallback: collapse to concrete and vague only.
