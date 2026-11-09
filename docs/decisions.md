@@ -55,3 +55,12 @@
 - 10-K is 10% of requests and 88% of bytes (bandwidth-bound); 8-K is 90% of requests and 12% of bytes (request-bound).
 - Plan (not yet tested): use the SEC bulk submissions.zip for primaryDocument, items, reportDate and size, which cuts the requests to 1 per filing
   (about 20.4 h at 5/s for 2022-2026), run from a small GCP VM, and pack 8-Ks into Parquet shards. 10-Ks first.
+
+## 2026-11-08  Co-registrant duplicates in the SEC full-index (measured)
+- The index has one row per registrant, so a joint filing appears once per CIK with the same accession number.
+- 10-K 2020-2026: 49,099 rows, 47,323 distinct accessions (1,776 duplicates, 3.6%). 8-K: 479,361 rows, 468,852 distinct (10,509, 2.2%).
+- Floor 2022-2026: 367,618 rows, 359,359 distinct. Target 2020-2026: 528,460 rows, 516,175 distinct.
+- Consistency check: the 5,000-filing benchmark sample contained 2 duplicate accessions; the expected number was about 1.5.
+- Consequences: download and parse each accession once; key filings by accession and keep a filing_registrants bridge (accession, cik);
+  count sentences per accession; decide in week E which registrant a shared 10-K is assigned to in the company-year table.
+- Earlier statements of "49,080 / 49,099 10-Ks" are index rows, not distinct filings.
