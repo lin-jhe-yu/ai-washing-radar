@@ -38,3 +38,10 @@
 - Not done: self-agreement re-label (contaminated after the owner saw Claude's labels), a second human labeler, second-AI pass on the last 105 claude_only rows.
 - Sensitivity plan: strict vs loose version for the 17 generic_capability rows. financial_link (6 rows) is a Claude proposal.
 - Gate 1 decision: PASS (owner, 2026-11-08). Proceed with four labels. Default if accepted: proceed with four labels. Fallback: collapse to concrete and vague only.
+
+## 2026-11-08  Spark parse job on GKE, 57 x 2025 10-K (measured)
+- Image spark-parse:v1 built with Cloud Build (2m12s). Reads gs:// via the GCS connector, writes Parquet (stats, sentences).
+- Cluster result: files=57 errors=0 sentences=380, by_section Business 109 / Risk Factors 253 / MD&A 18 = identical to the local run.
+- Mismatch: total_chars 23,027,532 on the cluster vs 21,386,857 locally (+7.7%). Hypothesis (unverified): ix:header block not dropped in the container's older lxml/libxml2. To check and fix, then rebuild as v2.
+- Timing: spark-submit 80.4 s end to end; Spark job elapsed_s=30.6; local single process 4.3 s. Fixed costs dominate at this size; no scale conclusion from this run.
+- Ops notes: a failed cluster create in Cloud Shell can still leave a running cluster (check the console); a stale kubectl proxy on port 8001 caused a false failure.
