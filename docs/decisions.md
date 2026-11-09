@@ -45,3 +45,13 @@
 - Mismatch: total_chars 23,027,532 on the cluster vs 21,386,857 locally (+7.7%). Hypothesis (unverified): ix:header block not dropped in the container's older lxml/libxml2. To check and fix, then rebuild as v2.
 - Timing: spark-submit 80.4 s end to end; Spark job elapsed_s=30.6; local single process 4.3 s. Fixed costs dominate at this size; no scale conclusion from this run.
 - Ops notes: a failed cluster create in Cloud Shell can still leave a running cluster (check the console); a stale kubectl proxy on port 8001 caused a false failure.
+
+## 2026-11-08  Download throughput benchmark (measured, from a home connection)
+- 5,000 random 2022-2026 filings (10-K and 8-K in their natural mix), 2 requests per filing, 5 requests/s, 4 threads.
+- Result: 5,000 of 5,000 ok; 9,411 requests at 4.99/s; HTTP 200 x 9,400 and 503 x 11 (retried); no 429, no 403.
+- Latency p50 0.10 s (index) and 0.12 s (document); p95 0.28 s and 0.49 s. Mean size 8-K 41 KB, 10-K 2,925 KB; 0.81 MB/s.
+- Conclusion: the SEC rate limit is the only bottleneck; extra threads do not help.
+- Projection with 2 requests per filing: 2022-2026 = 40.9 h at 5/s (25.5 h at 8/s), about 116 GB; 2020-2026 = 58.8 h (36.7 h), about 163 GB.
+- 10-K is 10% of requests and 88% of bytes (bandwidth-bound); 8-K is 90% of requests and 12% of bytes (request-bound).
+- Plan (not yet tested): use the SEC bulk submissions.zip for primaryDocument, items, reportDate and size, which cuts the requests to 1 per filing
+  (about 20.4 h at 5/s for 2022-2026), run from a small GCP VM, and pack 8-Ks into Parquet shards. 10-Ks first.
