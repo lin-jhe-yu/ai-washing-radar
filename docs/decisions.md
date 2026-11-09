@@ -64,3 +64,18 @@
 - Consequences: download and parse each accession once; key filings by accession and keep a filing_registrants bridge (accession, cik);
   count sentences per accession; decide in week E which registrant a shared 10-K is assigned to in the company-year table.
 - Earlier statements of "49,080 / 49,099 10-Ks" are index rows, not distinct filings.
+
+## 2026-11-08  SEC bulk submissions.zip validated (measured)
+- submissions.zip: 1,573,588,144 bytes, 997,524 members (992,106 main, 5,417 shard); parsed in 59 s on the laptop.
+- Distinct accessions equal the full-index for 10-K 2020-2025 in every year and for 8-K 2021-2025; 8-K 2020 differs by 2.
+  2026 differs (+13 10-K, +2,319 8-K), probably because the cached index is older (not verified).
+- primaryDocument equals the main document found through the index page for 4,998 of 4,998 sampled filings. Downloads need 1 request per filing, not 2.
+- 8-K: 471,169 distinct filings, items present for all; Item 2.02 = 121,879 (25.9%), 86,168 in 2022-2026.
+  Item 4.02 = 1,926 (by year 96, 840, 288, 240, 237, 132, 93); the 2021 spike is probably SPAC warrant restatements (not verified, check SIC 6770).
+  NT 10-K 2022-2026 = 4,209; 10-K/A = 3,905.
+- 10-K filing year minus report year: 0 for 7,733, 1 for 39,246, 2+ for about 350. Join XBRL on reportDate, not on filing year.
+- Inline XBRL share of 10-Ks: 39% (2020), 54% (2021), 85-88% (2022-2026).
+- size is the whole filing package: 10-K mean 15.4 MB, 8-K mean 1.5 MB (median 0.28 MB). 2022-2026 packages total about 1,063 GB;
+  the text main documents we process are about 112 GB (about 10%).
+- Download plan: phase 1 10-K 2022-26 (33,895 files, 1.9 h at 5/s), phase 2 8-K Item 2.02 2022-26 (86,168, 4.8 h), phase 3 other 8-K 2022-26
+  (241,628, 13.4 h); floor total 361,691 files, 20.1 h, about 112 GB; target with 2020-21 is 518,505 files, 28.8 h, about 158 GB.
