@@ -12,10 +12,12 @@ AI_OTHER = re.compile(
     r"|\bLLMs?\b|deep learning|neural network|ChatGPT|natural language processing",
     re.I,
 )
+IX_HEADER = re.compile(rb"(?is)<ix:header\b.*?</ix:header>")
 SECTION_NAME = {"1": "Business", "1a": "Risk Factors", "7": "MD&A"}
 
 
 def html_to_text(raw: bytes) -> str:
+    raw = IX_HEADER.sub(b"", raw)  # parser-independent: drop the hidden inline-XBRL header
     raw = BLOCK_END.sub(lambda m: m.group(0) + b"\n", raw)
     doc = lxml.html.fromstring(raw)
     for el in list(doc.iter()):
