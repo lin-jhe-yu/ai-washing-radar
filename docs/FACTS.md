@@ -1,0 +1,84 @@
+# Facts (verified numbers and open assumptions)
+
+Status codes: M = measured by our own scripts, E = estimated (arithmetic or a small sample), A = assumed.
+If docs/decisions.md and this file disagree, this file is current. Last updated: 2026-11-10.
+
+## Corpus (SEC EDGAR)
+| Fact | Value | Status | Source |
+|---|---|---|---|
+| Distinct 10-K filings, filing years 2020 to 2026 | 47,336 (by year 6,508; 6,933; 7,538; 7,118; 6,631; 6,431; 6,177 partial) | M | bulk submissions file dated 2026-11-07 |
+| Distinct 8-K filings | 471,169 (by year 70,501; 72,872; 68,222; 70,584; 67,098; 66,110; 55,782 partial) | M | same |
+| Index rows beyond distinct filings (joint filings) | 12,342 rows; 3.6% of 10-K rows, 2.2% of 8-K rows | M | full-index versus bulk file |
+| Corpus floor (2022 to 2026) | 361,691 filings: 33,895 10-K and 327,796 8-K | M | manifest |
+| Corpus target (2020 to 2026) | 518,505 filings | M | manifest |
+| Asset-backed issuers (SIC 6189) among 10-Ks | 5,444 (11.5%); 10.9% in 2020 rising to 14.1% in 2026 | M | entities table |
+| Blank-check companies among 10-Ks | 1,697 (3.6%); peak 7.2% in 2022 | M | entities table |
+| Operating-company 10-Ks, 2020 to 2026 | about 41,900 (blank checks included) | E | 47,336 minus 5,444 |
+| 8-K filings that list Item 2.02 (earnings release) | 121,879 (25.9%); 86,168 in 2022 to 2026 | M | bulk file |
+| 8-K Item 4.02 (non-reliance), by year 2020 to 2026 | 96; 840; 288; 240; 237; 132; 93 (total 1,926) | M | bulk file |
+| 2021 spike of Item 4.02 | probably SPAC warrant restatements | A | not checked against SIC 6770 |
+| NT 10-K and 10-K/A, 2022 to 2026 | 4,209 and 3,905 | M | bulk file |
+| 10-K filing year minus fiscal year | 0 for 16.3%, 1 for 82.9%, 2 or more for 0.8% | M | reportDate |
+| Inline XBRL share of 10-Ks, 2020 to 2026 | 39%, 54%, 86%, 88%, 87%, 86%, 85% | M | bulk file |
+| Main document size | mean 2.9 MB for 10-K, 40 KB for 8-K | M | 5,000-filing benchmark and shards |
+| Raw main documents | about 112 GB for the floor, about 158 GB for the target | E | counts times mean size |
+| Whole filing packages (with exhibits, images, XBRL) | about 1,063 GB for 2022 to 2026; 10-K mean 15.4 MB, 8-K mean 1.5 MB (median 0.28 MB) | M | size field of the bulk file |
+| primaryDocument equals the main document found through the index page | 4,998 of 4,998 sampled filings | M | benchmark log |
+| Main documents that are .txt instead of HTML | 220 of 518,505 | M | manifest |
+| Bulk submissions file | 1,573,588,144 bytes, 997,524 members, parsed in 59 s | M | |
+
+## Downloads
+| Fact | Value | Status | Source |
+|---|---|---|---|
+| SEC limit and our rate | limit 10 requests per second; we use 5; achieved 4.99 | M | benchmark and runs |
+| Throttling | no HTTP 429 or 403 in the 5,000-filing benchmark, in phase 1 or in the 8-K test | M | logs |
+| Phase 1 (10-K 2022 to 2026) | 33,895 filings, 0 failures; main run 33,511 files, 95.84 GB, 6,723 s | M | phase1.log |
+| 8-K shards | 1,000 filings = 39.8 MB raw, 8.0 MB written (about 5x compression) | M | first shard |
+| 8-K phases 2 and 3 | 329 shards, about 2.6 GB, about 18.2 h at 5 requests per second | E | one shard plus arithmetic |
+
+## Parsing and data quality
+| Fact | Value | Status | Source |
+|---|---|---|---|
+| Parse time | about 0.075 s per 10-K on the laptop | M | 57 filings in 4.3 s |
+| Reference numbers, 57 10-Ks of 2025, fixed parser | files 57, errors 0, sentences 391 (Business 109, Risk Factors 264, MD&A 18), total_chars 21,386,857 | M | local run; the cluster must match |
+| Same filings, old parser | 380 sentences (109, 253, 18) | M | |
+| Extraction success, dev operating companies (349) | Item 1 97.4%, Item 1A 90.3%, Item 7 97.4% (old parser 88.3, 83.1, 87.4) | M | compare_parsers.py |
+| Extraction success with asset-backed filings included (399) | 85.2%, 78.9%, 85.2% | M | |
+| Remaining Item 1A gaps | mostly smaller reporting companies that omit risk factors (about 5%) | E | |
+| Dev sample | 399 10-Ks, 70 8-Ks, 1,587 AI sentences; one 10-K (C3.ai FY2026) holds 494 (31%) | M | |
+| Share of dev operating-company 10-Ks with AI language, 2020 to 2026 | 15%, 4%, 19%, 18%, 31%, 62%, 76% (about 50 filings per year, 95% intervals about plus or minus 13 points) | M, small sample | eda_figures.py |
+| Earlier pilot | 4% (2019) to 51% (2025), Items 1A and 7 only, a lower bound | M | pilot |
+
+## Labels
+| Fact | Value | Status | Source |
+|---|---|---|---|
+| Labeled sentences | 256: risk 125, vague 63, concrete 66, not_ai 2 (Business 93, MD&A 33, Risk Factors 130); a hand-balanced sample, not corpus shares | M | docs/labels |
+| Concrete versus vague pool | Business plus MD&A: 111 sentences (64 concrete, 47 vague) | M | |
+| Provenance of ids 51 to 256 | human adjudicated 16, two AIs agree 57, Claude only 133 | M | |
+| Blind agreement on ids 21 to 50 | Claude versus owner 23 of 29 (kappa about 0.67); second AI versus owner 22 of 29 (kappa about 0.63) | M, n small, AI labelers | decisions.md |
+| Tags | generic_capability 17 rows (strict versus loose sensitivity analysis), financial_link 6 rows (proposal) | M | |
+
+## Compute and GCP
+| Fact | Value | Status | Source |
+|---|---|---|---|
+| Free trial credit | about $262 of $300 left on 2026-11-08; ends 2027-01-01; no upgrade | M | billing page |
+| Quotas | 12 vCPU in total (binding), N2 32, E2 8, instances 8, external IPs 4, SSD 250 GB, disks 2,048 GB, no GPU | M | gcloud; may change, re-check |
+| List prices | n2-standard-4 about $0.194 per hour; e2-standard-2 about $0.07 per hour; standard storage $0.020 per GB-month | E | price pages |
+| GKE management fee | $0.10 per hour, offset by a monthly free tier for one zonal cluster | E, not verified on the trial | |
+| Spark on GKE | SparkPi 61.6 s end to end; parse of 57 filings with the old parser: spark-submit 80.4 s, job 30.6 s (2 executors with 2 cores) | M | decisions.md |
+| Image spark-parse:v2 | built in 63 s; not yet run on the cluster (expected 391 sentences on the 57 filings) | M | |
+| Laptop baseline, 57 filings | local_parse.py 6.6 s with 1 process, 2.5 s with 4, 2.2 s with 8 | M | |
+
+## Cloud Storage layout (bucket aiwr-<project id>)
+- raw/10-K/<year>/<accession>.htm or .txt: phase 1 documents. 2025/: the 57 filings used for the first Spark test. out/parse_2025/: output of that test (old parser).
+- raw8k/v1-s1000/phase2 and phase3: 8-K shards shard-NNNNN.parquet (columns: accession, cik, form, filing_date, report_date, year, items, primary_document, http_status, n_bytes, content).
+- manifest/download_manifest.parquet, code/ (scripts used on the VM), logs/.
+
+## Not verified yet (assumptions)
+- Claude API classification accuracy and cost per sentence.
+- Whether the Atlas free tier supports Search and Vector indexes, and its capacity for sentences and vectors.
+- Whether the gap relates to later outcomes, and how many usable outcome events exist for operating companies.
+- Single-machine versus cluster time on the same 6,431 filings (planned).
+- Volume of 8-K exhibit text (only whole-package size is known). Total AI sentences in the full corpus (about 200,000 is a rough extrapolation) and the cross-year duplicate rate.
+- Whether Airflow and Pub/Sub earn credit.
+- Effect of fiscal-year alignment on the XBRL join. XBRL coverage: in a 27-company pilot R&D was reported by 8 and capex by 19.
