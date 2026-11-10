@@ -70,7 +70,8 @@ def population():
         a.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{int(v):,}"))
         for x, v in zip(g.index.astype(str), g[form]):
             a.text(x, v, f"{v:,}", ha="center", va="bottom", fontsize=7)
-    ax[1].text(0.98, 0.97, "2026 is a partial year", transform=ax[1].transAxes, ha="right", va="top", fontsize=8)
+    for a in ax:
+        a.text(0.98, 0.97, "2026 is a partial year", transform=a.transAxes, ha="right", va="top", fontsize=8)
     save(fig, "01_filings_per_year.png")
     note(f"[1] distinct 10-K {int(g['10-K'].sum()):,}, 8-K {int(g['8-K'].sum()):,}; "
          f"index rows minus distinct accessions = {len(f[f.form.isin(['10-K','8-K'])]) - int(g.sum().sum()):,} co-registrant duplicates")
@@ -106,7 +107,7 @@ def population():
     labels = ["0 (same year)", "1 (prior fiscal year)", "2+ (late)"]
     ax.bar(labels, cat.values / cat.sum() * 100, color="#54A24B")
     for i, v in enumerate(cat.values):
-        ax.text(i, v / cat.sum() * 100, f"{v:,}", ha="center", va="bottom", fontsize=8)
+        ax.text(i, v / cat.sum() * 100, f"{v / cat.sum() * 100:.1f}%  ({int(v):,})", ha="center", va="bottom", fontsize=8)
     ax.set_ylabel("% of 10-K filings")
     ax.set_title("10-K: filing year minus fiscal-period year", fontsize=10)
     save(fig, "04_filing_vs_fiscal_year.png")
@@ -187,11 +188,12 @@ def dev_sample():
     ok = st.groupby("year").apply(lambda g: pd.Series({n: (g[c] >= 1000).mean() for n, c in ITEMS.items()}), include_groups=False) * 100
     fig, ax = plt.subplots(figsize=(6.5, 3.4))
     ok.plot(kind="bar", ax=ax, width=0.8)
-    ax.set_ylim(0, 100)
+    ax.set_ylim(0, 105)
+    ax.set_xlabel("")
     ax.set_ylabel("% of 10-Ks with section >= 1,000 chars")
     ax.set_title("Section extraction success by year, operating companies", fontsize=10)
     ax.set_xticklabels([str(x) for x in ok.index], rotation=0)
-    ax.legend(frameon=False, fontsize=8, ncol=3, loc="lower right")
+    ax.legend(frameon=False, fontsize=8, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.1))
     save(fig, "08_section_extraction.png")
     note("[8] extraction success, operating companies: " + ", ".join(f"{n} {(st[c] >= 1000).mean():.1%}" for n, c in ITEMS.items()))
 
@@ -213,7 +215,7 @@ def dev_sample():
         ax.set_ylim(0, 105)
         ax.set_ylabel("% of operating-company 10-Ks")
         ax.set_title("Section extraction before and after fixing source line wraps", fontsize=10)
-        ax.legend(frameon=False, fontsize=8, loc="lower right")
+        ax.legend(frameon=False, fontsize=8, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.12))
         save(fig, "13_extraction_before_after.png")
         note("[13] before the fix: " + ", ".join(f"{n} {v:.1f}%" for n, v in zip(ITEMS, o)) + " | after: " + ", ".join(f"{n} {v:.1f}%" for n, v in zip(ITEMS, n_)))
 
