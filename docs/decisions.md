@@ -106,3 +106,9 @@
   94 vague->concrete (generic_capability), 220 vague->concrete (financial_link, proposed), 180 risk->not_ai.
 - Labels now: risk 125, vague 63, concrete 66, not_ai 2 (256 in total). The change log is in docs/labels/adjudications.csv (round fragment_completed).
 - Lesson: labels made on cut sentences can flip once the full sentence is visible, 6 of 22 here. Labeling should always use the repaired text.
+
+## 2026-11-10  Reference numbers for the 57 10-Ks of 2025 after the parser fix (measured)
+- Local parse_lib: files 57, sentences 391 (Business 109, Risk Factors 264, MD&A 18), total_chars 21,386,857.
+  Before the fix: 380 sentences (109, 253, 18) and the same total_chars.
+- total_chars did not change because replacing a source newline by a space keeps the character count. It cannot detect this bug.
+  Cross-checks between laptop and cluster use the file count, the error count and the sentences per section.
