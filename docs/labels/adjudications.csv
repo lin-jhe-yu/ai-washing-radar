@@ -29,3 +29,9 @@ round3_recheck,165,vague,concrete,vague,
 round3_recheck,174,vague,concrete,concrete,
 round3_recheck,213,vague,concrete,concrete,
 round3_recheck,220,vague,concrete,concrete,
+fragment_completed,27,risk,risk,,concrete
+fragment_completed,57,risk,risk,,vague
+fragment_completed,94,concrete,concrete,,vague
+fragment_completed,144,risk,risk,,vague
+fragment_completed,180,not_ai,not_ai,,risk
+fragment_completed,220,concrete,concrete,,vague

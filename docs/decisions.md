@@ -99,3 +99,10 @@
   so the rise between 2023 and 2025 is not an artifact of the parser.
 - Labeled sentences (256): 234 identical in the new parse, 22 (8.6%) were fragments of longer sentences, 0 lost.
   Plan: replace the 22 by their full sentences and re-confirm labels where the added text could matter.
+
+## 2026-11-10  22 cut labeled sentences replaced by full sentences (measured)
+- After the parser fix, 22 of 256 labeled sentences (8.6%) turned out to be fragments of longer sentences. They were replaced by the full text
+  (notes: fragment_completed) and re-read. 16 kept their label; 6 changed: 27 concrete->risk, 57 vague->risk, 144 vague->risk,
+  94 vague->concrete (generic_capability), 220 vague->concrete (financial_link, proposed), 180 risk->not_ai.
+- Labels now: risk 125, vague 63, concrete 66, not_ai 2 (256 in total). The change log is in docs/labels/adjudications.csv (round fragment_completed).
+- Lesson: labels made on cut sentences can flip once the full sentence is visible, 6 of 22 here. Labeling should always use the repaired text.
