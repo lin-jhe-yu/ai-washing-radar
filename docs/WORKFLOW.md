@@ -30,3 +30,5 @@ The chat assistant gives complete, tested code only for risky logic (rate limiti
 Start: read CLAUDE.md (loaded automatically in Claude Code) and docs/STATUS.md; ask what came in since the last update.
 End: say what to add to docs/STATUS.md, docs/FACTS.md and docs/decisions.md; the coding assistant writes and commits it.
 A chat assistant cannot read this repository unless the GitHub connector has access to it. If it cannot, paste docs/STATUS.md and docs/FACTS.md at the start and ask it to say what it could not read.
+In the claude.ai project the key files are synced into project knowledge (project knowledge, plus, GitHub, select the files). The copy is static and the chat reads fragments of it: click "Sync now" after every push
+that changes those files, and make every chat report the "Last updated" date of docs/STATUS.md it read. If that date is older than the last push, sync again. docs/ONBOARDING_PROMPT.md holds the project instructions.

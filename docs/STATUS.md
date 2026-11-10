@@ -20,6 +20,7 @@ Done
 - Spark on GKE ran a parse job on 57 filings (with the old parser). Image spark-parse:v2 (fixed parser) is built but not yet run on the cluster.
 - Single-machine baseline script src/parse/local_parse.py validated locally on 57 filings.
 - Repo memory documents written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Cold-start tests in Claude Code passed: CLAUDE.md and STATUS.md load automatically; the framing, status, runbook and architecture questions were answered from the repo alone.
+- The claude.ai project "scalable data final project" has the project instructions (docs/ONBOARDING_PROMPT.md) and a synced copy of the key files. A new chat read STATUS.md (last updated 2026-11-10) and answered correctly. The GitHub connector tool of a chat still returns 404 for the private repository; syncing the files into project knowledge replaces it. Click "Sync now" after pushes.
 
 Running now
 - 8-K download (phases 2 and 3: 327,796 filings in 329 Parquet shards of 1,000) on VM aiwr-dl (e2-standard-2, zone us-central1-a), tmux session s8k.

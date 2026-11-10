@@ -107,6 +107,29 @@ MAC: `python src/parse/local_parse.py --local-dir data/dev/raw/10-K/2025 --procs
 On a VM with enough cores, with parse_lib.py next to the script and lxml, pandas, pyarrow and google-cloud-storage installed:
 `python local_parse.py --bucket $BUCKET --prefix raw/10-K/2025/ --procs 4` and again with `--procs 8`. Compare with the cluster at the same number of task slots
 (2 executors with 2 cores give 4 slots). Run the VM and the cluster one after the other, never together (quota).
+Steps for the benchmark VM (SHELL unless noted). Together with the download VM it uses 2 + 8 = 10 vCPU, under the 12 vCPU quota; the cluster (8 vCPU) can only be created after this VM is deleted.
+First upload src/parse/local_parse.py and src/parse/parse_lib.py to gs://$BUCKET/code/ in the console. Then:
+    gcloud compute instances create aiwr-bench --zone us-central1-a --machine-type n2-standard-8 --boot-disk-size 20GB --image-family debian-12 --image-project debian-cloud --scopes cloud-platform
+    gcloud compute instances list
+Wait about 60 seconds, then connect (the prompt must show aiwr-bench): gcloud compute ssh aiwr-bench --zone us-central1-a
+On the VM:
+    sudo apt-get update -y && sudo apt-get install -y python3-venv python3-pip
+    python3 -m venv ~/venv && source ~/venv/bin/activate
+    pip install -q google-cloud-storage lxml pandas pyarrow
+    BUCKET=aiwr-$(gcloud config get-value project)
+    mkdir -p ~/bench && cd ~/bench
+    gcloud storage cp gs://$BUCKET/code/local_parse.py gs://$BUCKET/code/parse_lib.py .
+    nproc
+    python local_parse.py --bucket $BUCKET --prefix 2025/ --procs 4
+Expected: nproc prints 8 and the RESULT line is: files=57 errors=0 sentences=391 by_section={'Business': 109, 'MD&A': 18, 'Risk Factors': 264} total_chars=21386857.
+This is the first real run of the Cloud Storage mode; if any number differs, stop and report. Then measure the 6,431 filings of 2025 (about 18 GB), twice:
+    python local_parse.py --bucket $BUCKET --prefix raw/10-K/2025/ --procs 4 --out /tmp/o4
+    python local_parse.py --bucket $BUCKET --prefix raw/10-K/2025/ --procs 8 --out /tmp/o8
+Both RESULT lines must be identical except elapsed_s, otherwise the times mean nothing. Record the "timing:" line of each run too. Delete the VM at once:
+    exit
+    gcloud compute instances delete aiwr-bench --zone us-central1-a --quiet
+    gcloud compute instances list
+Cost estimate: n2-standard-8 is about $0.39 per hour at list price (estimate); the work takes well under one hour.
 
 ## 9. Shutdown checklist (after every job)
     gcloud compute instances list

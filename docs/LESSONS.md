@@ -27,3 +27,5 @@
 22. Two different parser problems change different numbers. The hidden inline-XBRL block (ix:header) changes total_chars but not the sentences; source line wraps change the sentences but not total_chars.
     Compare the file count, the error count, the sentences per section and total_chars together. After a finding is confirmed, correct the earlier entry in docs/decisions.md and docs/FACTS.md in the same session,
     otherwise a new session reads a stale claim.
+23. In claude.ai the GitHub connector tool of a chat is separate from the GitHub sync of a project. The connector was logged in as the repository owner and still returned 404 for the private repository, so an account mismatch was ruled out.
+    The project sync (project knowledge, plus, GitHub) worked. Its copy is static and read in fragments, so click Sync now after pushes and check the Last updated date of docs/STATUS.md in every new chat.
