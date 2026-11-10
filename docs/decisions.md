@@ -79,3 +79,15 @@
   the text main documents we process are about 112 GB (about 10%).
 - Download plan: phase 1 10-K 2022-26 (33,895 files, 1.9 h at 5/s), phase 2 8-K Item 2.02 2022-26 (86,168, 4.8 h), phase 3 other 8-K 2022-26
   (241,628, 13.4 h); floor total 361,691 files, 20.1 h, about 112 GB; target with 2020-21 is 518,505 files, 28.8 h, about 158 GB.
+
+## 2026-11-10  Missing sections in the dev sample: asset-backed issuers are the main cause (measured)
+- 399 10-Ks, 1,197 sections: 294 failed (body under 1,000 chars) = 24.6%. 79 filings had all three sections missing.
+- 50 of 399 filings (12.5%) are asset-backed issuers (SIC "Asset-Backed Securities"); all 50 miss all three sections ("Omitted").
+  They account for 50 of the 79 all-missing filings and 90 of the 109 "not applicable or omitted" sections.
+- Failure categories (all filings): not applicable or omitted 109, short or cut off 96, heading format not matched 79,
+  incorporated by reference 6, item absent 4, cross-reference index 0.
+- Refinement of the ambiguous ones (second pass): other_short 89 (mostly table-of-contents lines), same-document pointer 7,
+  exhibit pointer 2, toc_only 4. Examples: Entergy uses a cross-reference table; Carnival points to Exhibit 13.
+- Decision: the company-year panel excludes SIC 6189 (asset-backed). Blank-check companies are kept and flagged.
+- Extraction success for operating companies is higher than the 73-77% shown on the first chart; exact numbers to be added from eda_operating_companies.py.
+- Parser follow-ups (low priority, in the Spark stage): skip table-of-contents lines, fall back to title-only headings, follow same-document pointers.
