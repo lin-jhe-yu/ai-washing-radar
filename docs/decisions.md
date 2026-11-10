@@ -91,3 +91,11 @@
 - Decision: the company-year panel excludes SIC 6189 (asset-backed). Blank-check companies are kept and flagged.
 - Extraction success for operating companies is higher than the 73-77% shown on the first chart; exact numbers to be added from eda_operating_companies.py.
 - Parser follow-ups (low priority, in the Spark stage): skip table-of-contents lines, fall back to title-only headings, follow same-document pointers.
+
+## 2026-11-10  Effect of the parser fix on the dev sample (measured)
+- AI sentences: 1,534 -> 1,587. No terminal punctuation 6.5% -> 1.9%; starts lowercase 6.1% -> 1.3%; median length 194 -> 205 characters.
+- Share of operating-company 10-Ks with AI language, old -> new: 2020 13% -> 15%, 2021 4% -> 4%, 2022 19% -> 19%, 2023 16% -> 18%,
+  2024 31% -> 31%, 2025 60% -> 62%, 2026 74% -> 76% (about 50 filings per year). The parsing bug changed the estimates by at most 2 points,
+  so the rise between 2023 and 2025 is not an artifact of the parser.
+- Labeled sentences (256): 234 identical in the new parse, 22 (8.6%) were fragments of longer sentences, 0 lost.
+  Plan: replace the 22 by their full sentences and re-confirm labels where the added text could matter.
