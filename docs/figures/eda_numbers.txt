@@ -1,0 +1,33 @@
+[1] distinct 10-K 47,336, 8-K 471,169; index rows minus distinct accessions = 12,342 co-registrant duplicates
+
+[2] 8-K with Item 2.02 (earnings release): 121,879 (25.9%)
+
+[3] events by year:
+      NT 10-K (late filing)  8-K Item 4.02 (non-reliance)  10-K/A (amended)
+year                                                                       
+2020                    713                            96               905
+2021                    705                           840              1081
+2022                    985                           288               863
+2023                    961                           240               879
+2024                    968                           237               859
+2025                    732                           132               708
+2026                    563                            93               596
+
+[4] gap=0: 16.3%; gap=1: 82.9%; gap>=2: 0.8%
+
+[5] inline XBRL share: 2020: 39%, 2021: 54%, 2022: 86%, 2023: 88%, 2024: 87%, 2025: 86%, 2026: 85%
+
+[7] dev sample AI share (any section): 2020: 12%, 2021: 4%, 2022: 18%, 2023: 14%, 2024: 28%, 2025: 49%, 2026: 60%
+
+[8] extraction success overall: Item 1 77%, 1A 73%, 7 76%
+
+[9] filings with >=1 AI sentence: 105; top filing C3.ai, Inc. 2026 = 494 of 1,534 sentences; median 5
+
+[10] AI sentences with no terminal punctuation: 6.5%; median length 194 chars
+
+[11] label counts:
+label         concrete  not_ai  risk  vague
+section                                    
+Business            44       1    12     36
+MD&A                18       0     2     13
+Risk Factors         3       0   109     18
