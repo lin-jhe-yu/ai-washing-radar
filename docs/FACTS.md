@@ -42,6 +42,7 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Parse time | about 0.075 s per 10-K on the laptop | M | 57 filings in 4.3 s |
 | Reference numbers, 57 10-Ks of 2025, fixed parser | files 57, errors 0, sentences 391 (Business 109, Risk Factors 264, MD&A 18), total_chars 21,386,857 | M | local run; the cluster must match |
 | Same filings, old parser | 380 sentences (109, 253, 18) | M | |
+| total_chars on the cluster versus the laptop with the old image (v1) | 23,027,532 versus 21,386,857 (+7.7%); cause confirmed: ix:header was not dropped in the container; fixed by a regular expression, image v2 | M | decisions.md 2026-11-10 |
 | Extraction success, dev operating companies (349) | Item 1 97.4%, Item 1A 90.3%, Item 7 97.4% (old parser 88.3, 83.1, 87.4) | M | compare_parsers.py |
 | Extraction success with asset-backed filings included (399) | 85.2%, 78.9%, 85.2% | M | |
 | Remaining Item 1A gaps | mostly smaller reporting companies that omit risk factors (about 5%) | E | |

@@ -19,6 +19,7 @@ Done
 - Dev corpus of 469 filings, 1,587 AI sentences, 256 labeled sentences (guideline v0.5, adjudication log), 13 EDA figures.
 - Spark on GKE ran a parse job on 57 filings (with the old parser). Image spark-parse:v2 (fixed parser) is built but not yet run on the cluster.
 - Single-machine baseline script src/parse/local_parse.py validated locally on 57 filings.
+- Repo memory documents written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Cold-start tests in Claude Code passed: CLAUDE.md and STATUS.md load automatically; the framing, status, runbook and architecture questions were answered from the repo alone.
 
 Running now
 - 8-K download (phases 2 and 3: 327,796 filings in 329 Parquet shards of 1,000) on VM aiwr-dl (e2-standard-2, zone us-central1-a), tmux session s8k.

@@ -112,3 +112,13 @@
   Before the fix: 380 sentences (109, 253, 18) and the same total_chars.
 - total_chars did not change because replacing a source newline by a space keeps the character count. It cannot detect this bug.
   Cross-checks between laptop and cluster use the file count, the error count and the sentences per section.
+
+## 2026-11-10  Correction: the 7.7% total_chars difference between cluster and laptop is explained (measured)
+- The entry of 2026-11-08 called the cause an unverified hypothesis. It is now confirmed. Parsing the 57 filings of 2025 on the laptop without dropping the hidden
+  inline-XBRL block (ix:header) gives total_chars 23,027,532, exactly the cluster number. With the block dropped the laptop gives 21,386,857. The container's older lxml and libxml2
+  did not drop the block.
+- Fix: parse_lib.py removes ix:header from the raw bytes with a regular expression before parsing (commit c0955a8), so the result no longer depends on the library version.
+  Image spark-parse:v2 contains this fix, so a v2 run on the 57 filings should give total_chars 21,386,857 and 391 sentences.
+- Do not mix this up with the later source line wrap fix: ix:header changes total_chars but not the sentences; the line wraps change the sentences but not total_chars.
+- The cold-start test of 2026-11-10 (a new session reading only the repository) answered the framing, status, runbook and architecture questions correctly and found
+  this stale statement. CLAUDE.md and docs/STATUS.md are loaded automatically at the start of a Claude Code session.

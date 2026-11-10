@@ -24,3 +24,6 @@
 19. In the desktop Claude Code app the text "/memory" started a memory-import skill, not a memory listing. Use plain questions to check what was loaded.
 20. The GitHub connector in a normal chat could read a public repo but returned 404 for the private repo; grant the connector access to the repo or make the repo public.
 21. My estimates were wrong twice (the size of the 2025 sample: 1.25 GB, not 400 to 500 MB; and I once expected a parser fix to change total_chars). Do the arithmetic and mark estimates.
+22. Two different parser problems change different numbers. The hidden inline-XBRL block (ix:header) changes total_chars but not the sentences; source line wraps change the sentences but not total_chars.
+    Compare the file count, the error count, the sentences per section and total_chars together. After a finding is confirmed, correct the earlier entry in docs/decisions.md and docs/FACTS.md in the same session,
+    otherwise a new session reads a stale claim.
