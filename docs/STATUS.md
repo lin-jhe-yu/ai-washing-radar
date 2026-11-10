@@ -39,7 +39,7 @@ Running now
    It needs a second VM (n2-standard-8) and a GKE cluster, run one after the other because of the 12 vCPU quota. Delete both afterwards.
 3. Classifier baselines (rules, embeddings plus logistic regression, LLM) evaluated on the 256 labels. Measure the Claude API cost per sentence before any full run.
 4. Atlas free tier: test Search and Vector indexes and the capacity. The Anthropic API key and the Atlas connection string go in .env only.
-5. Check-in deck: data model, what is built, EDA, what is not working yet, plan.
+5. Check-in deck: follow docs/CHECKIN_DECK.md (data model, what is built, EDA, what is not working yet, plan).
 6. Then: XBRL features, company-year table, gap score v1, validation with time-based splits, ask-it-twice check, MCP Q&A, dashboard, minimal Airflow DAG,
    Pub/Sub replay demo (lowest priority), final README and recording.
 

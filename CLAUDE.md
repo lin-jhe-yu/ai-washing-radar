@@ -60,6 +60,7 @@ what their financials show (the "gap"), and checks the gap against later outcome
 | Commands for any operation | docs/RUNBOOK.md |
 | System design, data model, scale argument | docs/ARCHITECTURE.md |
 | Mistakes already made | docs/LESSONS.md |
+| Who does what, task cards, verification habits | docs/WORKFLOW.md |
 | Labeling rules and labels | docs/labeling_guideline.md, docs/labels/ |
 | Charts | docs/figures/ |
 
