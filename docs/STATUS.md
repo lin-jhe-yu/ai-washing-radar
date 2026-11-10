@@ -33,7 +33,7 @@ Running now
 - When it finishes: check the DONE line and the shard count (329), then stop the VM.
 
 ## Next (in this order)
-1. Repo documentation: batch 1 is written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF). Batch 2: RUNBOOK, LESSONS, ARCHITECTURE. Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
+1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
 2. Fair single-machine versus cluster comparison on the 6,431 10-Ks of filing year 2025: same parser, same data, equal task slots, and the results must match exactly.
    It needs a second VM (n2-standard-8) and a GKE cluster, run one after the other because of the 12 vCPU quota. Delete both afterwards.
 3. Classifier baselines (rules, embeddings plus logistic regression, LLM) evaluated on the 256 labels. Measure the Claude API cost per sentence before any full run.

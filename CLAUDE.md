@@ -40,7 +40,7 @@ what their financials show (the "gap"), and checks the gap against later outcome
   reference numbers in docs/FACTS.md.
 - Cost estimates use list prices; real costs come from the Billing report.
 
-## Top gotchas (the full list will live in docs/LESSONS.md)
+## Top gotchas (the full list is in docs/LESSONS.md)
 - A newline inside the HTML source is a space, not a paragraph break. This bug hid headings and cut sentences until it was fixed (decisions.md, 2026-11-10).
 - total_chars cannot detect parser changes. Compare the file count, the error count and the sentences per section.
 - The SEC full-index has one row per registrant, so joint filings repeat an accession. Always work with distinct accessions. Asset-backed issuers (SIC 6189) are not
@@ -57,10 +57,13 @@ what their financials show (the "gap"), and checks the gap against later outcome
 | Any number | docs/FACTS.md (verified numbers and open assumptions) |
 | Scope, gates, schedule, requirements | docs/PROJECT_BRIEF.md |
 | Why a choice was made, dated measurements | docs/decisions.md |
+| Commands for any operation | docs/RUNBOOK.md |
+| System design, data model, scale argument | docs/ARCHITECTURE.md |
+| Mistakes already made | docs/LESSONS.md |
 | Labeling rules and labels | docs/labeling_guideline.md, docs/labels/ |
 | Charts | docs/figures/ |
 
-Not written yet: docs/ARCHITECTURE.md, docs/RUNBOOK.md, docs/LESSONS.md, docs/RUBRIC_CHECKLIST.md. Until they exist, use docs/decisions.md and ask the owner.
+Not written yet: docs/RUBRIC_CHECKLIST.md.
 
 ## Repo map
 - src/ingest: SEC index and bulk submissions, manifests, downloaders (10-K one object per file, 8-K Parquet shards).
