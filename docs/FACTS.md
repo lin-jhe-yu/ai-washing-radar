@@ -1,7 +1,7 @@
 # Facts (verified numbers and open assumptions)
 
 Status codes: M = measured by our own scripts, E = estimated (arithmetic or a small sample), A = assumed.
-If docs/decisions.md and this file disagree, this file is current. Last updated: 2026-11-10.
+If docs/decisions.md and this file disagree, this file is current. Last updated: 2026-11-11.
 
 ## Corpus (SEC EDGAR)
 | Fact | Value | Status | Source |
@@ -34,7 +34,11 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Throttling | no HTTP 429 or 403 in the 5,000-filing benchmark, in phase 1 or in the 8-K test | M | logs |
 | Phase 1 (10-K 2022 to 2026) | 33,895 filings, 0 failures; main run 33,511 files, 95.84 GB, 6,723 s | M | phase1.log |
 | 8-K shards | 1,000 filings = 39.8 MB raw, 8.0 MB written (about 5x compression) | M | first shard |
-| 8-K phases 2 and 3 | 329 shards, about 2.6 GB, about 18.2 h at 5 requests per second | E | one shard plus arithmetic |
+| 8-K phases 2 and 3 | 329 shards, about 2.6 GB, about 18.2 h at 5 requests per second | E, superseded by the measured rows below | one shard plus arithmetic |
+| 8-K phases 2 and 3 downloaded | 327,796 filings ok, 0 failed; 329 shards (87 in phase2, 242 in phase3); 65,978 s (about 18.3 h, E by arithmetic); finished about 2026-11-11 10:46 on the VM clock (E, arithmetic: start 2026-11-10 about 16:27 plus 65,978 s); 4.97 requests per second; HTTP 200: 327,796 and 503: 115 (retried, none failed) | M | DONE line of phase23.log; shard count checked separately in the bucket |
+| Size of raw8k/v1-s1000/ | 2,649,969,372 bytes; raw content reported by the script 13.25 GB, so Parquet compression about 5x (E, arithmetic); about 8.05 MB per shard (E, arithmetic) | M (size), E (ratios) | bucket listing, script report |
+| Corpus floor in Cloud Storage | 33,895 10-K + 327,796 8-K = 361,691 filings, complete | M | phase1.log, phase23.log |
+| Storage cost of the bucket | about 100 GB at $0.020 per GB-month, about $2 per month | E | list price |
 
 ## Parsing and data quality
 | Fact | Value | Status | Source |
@@ -69,6 +73,12 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Spark on GKE | SparkPi 61.6 s end to end; parse of 57 filings with the old parser: spark-submit 80.4 s, job 30.6 s (2 executors with 2 cores) | M | decisions.md |
 | Image spark-parse:v2 | built in 63 s; not yet run on the cluster (expected 391 sentences on the 57 filings) | M | |
 | Laptop baseline, 57 filings | local_parse.py 6.6 s with 1 process, 2.5 s with 4, 2.2 s with 8 | M | |
+| Single-machine parse, 6,431 10-Ks of filing year 2025, n2-standard-8, parser v2, Cloud Storage mode, 4 procs | elapsed 449.3 s (read and parse 448.4 s); files=6431 errors=0 sentences=39818 by_section={'Business': 12903, 'MD&A': 3039, 'Risk Factors': 23876} total_chars=2330371992 | M, one run (n=1) | gs://<bucket>/logs/run4.log |
+| Same, 8 procs | elapsed 296.9 s (read and parse 296.0 s); RESULT line identical to the 4-proc run except elapsed_s | M, one run (n=1) | gs://<bucket>/logs/run8.log |
+| First Cloud Storage mode check, 57 filings of 2025 | files=57 errors=0 sentences=391 total_chars=21386857, elapsed 5.2 s; matches the reference numbers | M | decisions.md 2026-11-10 |
+| Speedup of 8 procs over 4 procs | about 1.51x (449.3 / 296.9) | E (arithmetic) | |
+| Core-seconds per 10-K (procs x elapsed / 6,431) | about 0.28 with 4 procs, about 0.37 with 8 procs; cause of the difference unknown, no conclusion drawn | E (arithmetic) | |
+| Benchmark VM billing | ran about 4.7 hours; about $1.8 at list price; replace with the Billing Reports figure when known | E | |
 
 ## Cloud Storage layout (bucket aiwr-<project id>)
 - raw/10-K/<year>/<accession>.htm or .txt: phase 1 documents. 2025/: the 57 filings used for the first Spark test. out/parse_2025/: output of that test (old parser).

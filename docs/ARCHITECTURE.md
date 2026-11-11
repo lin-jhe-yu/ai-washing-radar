@@ -48,7 +48,7 @@ Rules: asset-backed issuers (SIC 6189) are excluded from company_year and blank-
 
 ## Scale argument and what is measured
 - Ingest is limited by the SEC rate, not by compute: 4.99 requests per second achieved; one request per filing gives about 20 hours for the 361,691 filings of the floor (estimate).
-- Parsing alone is cheap: about 0.075 s per 10-K, about 1.3 core-hours for all 10-Ks (estimate). One machine can parse them. Do not claim otherwise unless it is measured.
+- Parsing alone is cheap: about 0.075 s per 10-K, about 1.3 core-hours for all 10-Ks (estimate). One machine can parse them. Do not claim otherwise unless it is measured. [superseded, see decisions.md 2026-11-10: measured about 0.28 core-seconds per 10-K, about 2.6 core-hours for 33,895 10-Ks]
 - Data volume: about 112 GB of main documents for the floor against 16 GB of laptop memory (estimate). Workers read from Cloud Storage in parallel.
 - The 8-K documents are packed in shards of 1,000 filings (about 8 MB each) to avoid the small-file problem of 330,000 files.
 - Cluster limits: 12 vCPU in total; two n2-standard-4 nodes give 4 task slots next to the driver and system pods. The cluster may not beat one machine at equal slots; a fair comparison on the

@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-11-10 (Tuesday). Update this file at the end of every session.
+Last updated: 2026-11-11 (Wednesday). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
@@ -9,7 +9,7 @@ Last updated: 2026-11-10 (Tuesday). Update this file at the end of every session
 - The GCP free trial ends 2027-01-01 (credit left about $262 of $300 on 2026-11-08).
 
 ## Where we are (week C of weeks A to G)
-Gate 1 (labels): PASS on 2026-11-08. Gate 2 (minimal end-to-end flow, end of week C): not reached yet. Gate 3 (corpus floor): in progress.
+Gate 1 (labels): PASS on 2026-11-08. Gate 2 (minimal end-to-end flow, end of week C): not reached yet. Gate 3 (corpus floor): files for the floor are in the bucket; the owner decides the gate with criteria, evidence and fallback. The criterion in docs/PROJECT_BRIEF.md is "full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB)"; parsing at that scale has not been run.
 
 Done
 - Sources and counts verified: the SEC full-index and the bulk submissions file agree on distinct filings (docs/FACTS.md).
@@ -19,25 +19,21 @@ Done
 - Dev corpus of 469 filings, 1,587 AI sentences, 256 labeled sentences (guideline v0.5, adjudication log), 13 EDA figures.
 - Spark on GKE ran a parse job on 57 filings (with the old parser). Image spark-parse:v2 (fixed parser) is built but not yet run on the cluster.
 - Single-machine baseline script src/parse/local_parse.py validated locally on 57 filings.
+- Single-machine baseline measured on the 6,431 10-Ks of 2025 (n2-standard-8, parser v2, Cloud Storage mode): 4 procs 449.3 s, 8 procs 296.9 s, identical RESULT lines (M, n=1 each). Details in docs/FACTS.md and decisions.md 2026-11-10.
+- 8-K download (phases 2 and 3) finished about 2026-11-11 10:46 on the VM clock (E, arithmetic: start 2026-11-10 about 16:27 plus 65,978 s): 327,796 filings ok, 0 failed, 329 shards (87 in phase2, 242 in phase3), 65,978 s (about 18.3 h, E), 4.97 requests per second, HTTP 200 x 327,796 and 503 x 115 (retried, none failed) (M). The corpus floor (33,895 10-K + 327,796 8-K = 361,691 filings) is complete in Cloud Storage (M). Details in docs/FACTS.md and decisions.md 2026-11-11.
+- VM aiwr-dl is stopped (TERMINATED), not deleted, because phases 4 and 5 (the 2020 and 2021 filings) still need it; only its disk is billed while it is stopped.
 - Repo memory documents written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Cold-start tests in Claude Code passed: CLAUDE.md and STATUS.md load automatically; the framing, status, runbook and architecture questions were answered from the repo alone.
 - The claude.ai project "scalable data final project" has the project instructions (docs/ONBOARDING_PROMPT.md) and a synced copy of the key files. A new chat read STATUS.md (last updated 2026-11-10) and answered correctly. The GitHub connector tool of a chat still returns 404 for the private repository; syncing the files into project knowledge replaces it. Click "Sync now" after pushes.
 
 Running now
-- 8-K download (phases 2 and 3: 327,796 filings in 329 Parquet shards of 1,000) on VM aiwr-dl (e2-standard-2, zone us-central1-a), tmux session s8k.
-  Started 2026-11-10 at about 16:27 (VM clock), expected about 18.2 hours at 5 requests per second.
-- Output: gs://<bucket>/raw8k/v1-s1000/phase2 and phase3 (bucket name is aiwr-<project id>). Log on the VM: ~/phase23.log.
-- Check progress: `gcloud compute ssh aiwr-dl --zone us-central1-a --command "tail -n 2 phase23.log"`. Fallback: the SSH button in the console, then `tail -n 2 ~/phase23.log`.
-  Healthy means about 4.9 to 5.0 filings per second and fail 0.
-- Pause: `tmux attach -t s8k`, then Ctrl+C (loses at most the shard in progress). Resume with the same command; finished shards are skipped
-  (after `source ~/venv/bin/activate` and exporting SEC_USER_AGENT):
-  `python gcs_shard_downloader.py --manifest download_manifest.parquet --bucket $BUCKET --phases 2,3 --rate 5 --threads 6 2>&1 | tee -a phase23.log`
-  If it stops with HTTP 403, wait about 10 minutes first.
-- When it finishes: check the DONE line and the shard count (329), then stop the VM.
+- Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order)
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
 2. Fair single-machine versus cluster comparison on the 6,431 10-Ks of filing year 2025: same parser, same data, equal task slots, and the results must match exactly.
    It needs a second VM (n2-standard-8) and a GKE cluster, run one after the other because of the 12 vCPU quota. Delete both afterwards.
+   Update 2026-11-10: the single-machine half is done. The cluster half (image spark-parse:v2, same 6,431 filings, 4 task slots, compare with 449.3 s) is still open.
+   Gate 3 follow-up: the Spark job reads whole files and the 8-K shards are Parquet. Checked in spark/parse_job.py (M): it only has a whole-file reader (binaryFiles) that passes each file's bytes to html_to_text; it has no Parquet reader and no 8-K handling, so it cannot read the 8-K shards yet. A shard reader is needed before a full-scale run.
 3. Classifier baselines (rules, embeddings plus logistic regression, LLM) evaluated on the 256 labels. Measure the Claude API cost per sentence before any full run.
 4. Atlas free tier: test Search and Vector indexes and the capacity. The Anthropic API key and the Atlas connection string go in .env only.
 5. Check-in deck: follow docs/CHECKIN_DECK.md (data model, what is built, EDA, what is not working yet, plan).

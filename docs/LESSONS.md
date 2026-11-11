@@ -29,3 +29,6 @@
     otherwise a new session reads a stale claim.
 23. In claude.ai the GitHub connector tool of a chat is separate from the GitHub sync of a project. The connector was logged in as the repository owner and still returned 404 for the private repository, so an account mismatch was ruled out.
     The project sync (project knowledge, plus, GitHub) worked. Its copy is static and read in fragments, so click Sync now after pushes and check the Last updated date of docs/STATUS.md in every new chat.
+24. tmux starts a new shell without the virtual environment. Run `source ~/venv/bin/activate` inside tmux, and start long jobs in tmux from the beginning
+    (the first 4-proc benchmark run lost its output when Cloud Shell disconnected).
+25. `gcloud compute instances delete` and `list` fail with 403 inside a VM. Run them only in Cloud Shell.

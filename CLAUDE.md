@@ -27,6 +27,7 @@ what their financials show (the "gap"), and checks the gap against later outcome
   skip classifier evaluation or gap validation.
 - An assistant may run in an environment that cannot reach sec.gov or GCP. Say so, give scripts for the owner to run, and never pretend to have run something.
 - Prefer choices that produce honest evaluation evidence and measured scale-out results over optional extras.
+- All repository content (documents, code, comments, commit messages) is written in English. The owner chats in Traditional Chinese, but nothing in Chinese goes into the repo.
 
 ## Hard rules
 - No keys, passwords, tokens, connection strings, personal e-mail addresses or GCP project IDs in the repo, the zip, the slides or the recording.

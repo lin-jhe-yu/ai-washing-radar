@@ -35,7 +35,7 @@ for cited Q&A, Streamlit on Cloud Run for the dashboard. Airflow (minimal DAG) a
 ## Scale argument (be honest)
 The main proof of scale is a batch Spark pass over the whole corpus: the floor is 361,691 filings and about 112 GB of main documents, about 7 times a 16 GB laptop's memory.
 Record per stage: documents, GB in and out, wall-clock time and cost, for one machine versus the cluster, in one table. Do not claim that one machine cannot do it unless it was
-measured. Downloading is limited by the SEC rate, not by compute. Parsing alone is cheap (about 0.075 s per 10-K), so the heavier stages (cross-year passage diff, XBRL join)
+measured. Downloading is limited by the SEC rate, not by compute. Parsing alone is cheap (about 0.075 s per 10-K; superseded, see decisions.md 2026-11-10), so the heavier stages (cross-year passage diff, XBRL join)
 and data volume carry the argument. The stream only shows that the pipeline stays current.
 
 ## Gates
@@ -43,7 +43,7 @@ and data volume carry the argument. The stream only shows that the pipeline stay
 |---|---|---|---|
 | 1 Labels (week B) | labels can be applied consistently | collapse to concrete and vague | PASS 2026-11-08 |
 | 2 Minimal end-to-end flow (week C) | one small slice flows from download to a stored, queryable result | cut to 2022 and later, simple poller instead of streaming | not reached |
-| 3 Corpus floor (week E) | full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB) | cut other things first (Neo4j, dashboard polish), never the corpus | 10-K floor downloaded, 8-K floor downloading, not yet processed at scale |
+| 3 Corpus floor (week E) | full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB) | cut other things first (Neo4j, dashboard polish), never the corpus | 10-K floor and 8-K floor (phases 2 and 3) downloaded, 0 failures; not yet processed at scale |
 
 ## Schedule
 A (Oct 26 to Nov 1) setup. B (Nov 2 to 8) labels and agreement. C (Nov 9 to 15) classifier baselines, minimal flow, Spark smoke test, check-in deck.

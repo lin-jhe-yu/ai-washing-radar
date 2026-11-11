@@ -46,10 +46,11 @@ Throughput benchmark (5,000 random filings, writes to data/bench): `python src/i
 Objects: raw/10-K/<year>/<accession>.<ext>. Safe to stop with Ctrl+C and rerun; existing objects are skipped. Check completeness: rerun with `--limit 5`; it must print
 "already in bucket 33,895 | to do 0". Result of the real run: 33,895 files, 0 failures, about 1.9 hours. Phase 4 (10-K 2020 and 2021, about 0.75 hours) [not tested]: the same command with `--phases 4`.
 
-## 5. 8-K download in shards, phases 2 and 3 [partly tested: small test and first shard ran; the full run was in progress]
+## 5. 8-K download in shards, phases 2 and 3 [tested]
 Copy gcs_shard_downloader.py to the VM the same way, then:
     python gcs_shard_downloader.py --manifest download_manifest.parquet --bucket $BUCKET --phases 2,3 --rate 5 --threads 6 2>&1 | tee -a phase23.log
 - Output: raw8k/v1-s1000/phase<N>/shard-<k>.parquet (1,000 filings each; the shard size is part of the path). Expect 87 shards in phase2 and 242 in phase3.
+- Result of the real run (M): 327,796 filings ok, 0 failed, 329 shards (87 in phase2, 242 in phase3), 65,978 s, 4.97 requests per second.
 - Small test first: add `--phases 2 --shard-size 100 --limit-shards 2` (path raw8k/v1-s100), then remove it with `gcloud storage rm -r gs://$BUCKET/raw8k/v1-s100/`.
   A test without GCP: `--local-out /tmp/shards_test --shard-size 20 --limit-shards 2` on the MAC.
 - Progress: `tail -n 2 phase23.log` (healthy: 4.9 to 5.0 filings per second, fail 0). Pause: attach to tmux and press Ctrl+C (the shard in progress is lost, finished shards stay); resume with the same command.

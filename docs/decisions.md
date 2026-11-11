@@ -122,3 +122,23 @@
 - Do not mix this up with the later source line wrap fix: ix:header changes total_chars but not the sentences; the line wraps change the sentences but not total_chars.
 - The cold-start test of 2026-11-10 (a new session reading only the repository) answered the framing, status, runbook and architecture questions correctly and found
   this stale statement. CLAUDE.md and docs/STATUS.md are loaded automatically at the start of a Claude Code session.
+
+## 2026-11-10  Single-machine baseline on the 6,431 10-Ks of 2025 (measured)
+- The Cloud Storage mode of local_parse.py ran for the first time (n2-standard-8, parser v2) and matched the expected 57-filing numbers: files=57 errors=0 sentences=391 total_chars=21386857 (M).
+- The first 4-proc run on the full 6,431 filings lost its output when Cloud Shell disconnected and was discarded. The valid numbers come from the rerun inside tmux.
+- Results (M, one run each, n=1): 4 procs 449.3 s; 8 procs 296.9 s. Both RESULT lines are identical except elapsed_s: files=6431 errors=0 sentences=39818
+  by_section={'Business': 12903, 'MD&A': 3039, 'Risk Factors': 23876} total_chars=2330371992. Speedup of 8 over 4 procs about 1.51x (E, arithmetic).
+- Superseded: the earlier estimate "about 0.075 s per 10-K, about 1.3 core-hours for all 10-Ks". Measured: about 0.28 core-seconds per 10-K with 4 procs (about 0.37 with 8),
+  so about 2.6 core-hours for 33,895 10-Ks (E, arithmetic). The cause of the higher cost per file with 8 procs is unknown; no conclusion is drawn.
+- Extrapolation, not measured: at about 21.7 files per second (8 procs), one machine would parse 33,895 10-Ks in about 26 minutes (E). This weakens any claim that one machine
+  cannot do the work. The scale argument must rest on the heavier stages and the data volume, not on parsing alone.
+- The cluster must be compared with the 4-proc time (449.3 s), which matches 4 task slots. The 8-proc time (296.9 s) is the best result of this machine.
+  Report both in the comparison table. The cluster half (image spark-parse:v2, same 6,431 filings, 4 task slots) is still open.
+- The benchmark VM ran about 4.7 hours, about $1.8 at list price (E); the real figure comes from the Billing Reports.
+
+## 2026-11-11  8-K download of phases 2 and 3 finished (measured)
+- The download finished without failures: 327,796 filings ok, 0 failed, 329 shards (87 in phase2, 242 in phase3), 65,978 s, 4.97 requests per second (M).
+  115 HTTP 503 responses were retried and none ended as a failure (M). The earlier estimate of about 18.2 h (E) is replaced by the measured 65,978 s (about 18.3 h, E by arithmetic).
+- raw8k/v1-s1000/ is 2,649,969,372 bytes against 13.25 GB of raw content reported by the script, so Parquet compression is about 5x (E); about 8.05 MB per shard (E).
+- The corpus floor (33,895 10-K + 327,796 8-K = 361,691 filings) is now complete in Cloud Storage. Gate 3 is not decided: its criterion needs a full-scale run over the floor.
+- VM aiwr-dl was stopped, not deleted, to keep the option of phases 4 and 5 (the 2020 and 2021 filings). While it is stopped only its disk is billed.
