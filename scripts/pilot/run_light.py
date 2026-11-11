@@ -1,24 +1,26 @@
 """
-SEC 資料漏斗測量 (單一檔案輕量版): 原始資料多大 → 處理後真正使用的資料多大 (2020-2026)
-抽樣: 每年 8 份 10-K + 8 份 8-K。10-K 整份掃描並標註章節 (Item 1 / 1A / 7 / other);
-8-K 量主文件與 EX-99 附件，並標記是否為財報公告 (Item 2.02)。XBRL 改用 API 抽樣，不下載 zip。
-用法: python3 sec_light.py      輸出: 畫面摘要 + funnel_10k.csv, funnel_8k.csv
+SEC data funnel measurement (single-file light version): how large the raw data is → how large the data actually used after processing is (2020-2026)
+Sampling: 8 10-K + 8 8-K filings per year. Each 10-K is scanned in full and its sections are tagged (Item 1 / 1A / 7 / other);
+for 8-K, the main document and the EX-99 exhibits are measured, and earnings releases (Item 2.02) are flagged. XBRL uses API sampling instead of downloading the zip.
+Usage: python3 sec_light.py      Output: console summary + funnel_10k.csv, funnel_8k.csv
 """
 import gzip, random, re, time, os, json, zipfile, collections
 import requests
 import pandas as pd
 import lxml.html
 
-UA = {"User-Agent": "Lawrence Lin jheyu@uchicago.edu"}
+if "SEC_USER_AGENT" not in os.environ:
+    raise SystemExit("Error: the environment variable SEC_USER_AGENT is not set. Set it to the contact string the SEC requires (a name and an e-mail address) and run again.")
+UA = {"User-Agent": os.environ["SEC_USER_AGENT"]}
 YEARS = list(range(2020, 2027))
-N = 8                       # 每年每種表單抽幾份 (輕量版)
+N = 8                       # number of filings sampled per form per year (light version)
 SLEEP = 0.25
-DO_XBRL = False             # 輕量版: 不下載 1.4 GB 的 zip，改用 API 抽樣
+DO_XBRL = False             # light version: do not download the 1.4 GB zip, sample through the API instead
 XBRL_PATH = "companyfacts.zip"
 MAX_EX99 = 3
 random.seed(11)
 
-# 你的實測份數 (sec_survey.py)
+# Your measured counts (sec_survey.py)
 COUNTS_10K = {2020: 6769, 2021: 7181, 2022: 7792, 2023: 7366, 2024: 6878, 2025: 6690, 2026: 6404}
 COUNTS_8K = {2020: 72329, 2021: 74563, 2022: 69685, 2023: 72028, 2024: 68462, 2025: 67651, 2026: 52952}
 
@@ -33,7 +35,7 @@ SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z“\"(])")
 RD_TAGS = ("ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost")
 CAPEX_TAGS = ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets")
 
-# ---------------------------------------------------------------- 網路
+# ---------------------------------------------------------------- network
 def get(url, **kw):
     for a in range(4):
         try:
@@ -61,9 +63,9 @@ def load_master(year):
                 out[p[2]].append(p)
     return out
 
-# ---------------------------------------------------------------- 解析
+# ---------------------------------------------------------------- parsing
 def index_rows(html):
-    """索引頁表格 → [(type, href, size)]"""
+    """Index page table → [(type, href, size)]"""
     doc = lxml.html.fromstring(html)
     rows = []
     for tr in doc.xpath("//table//tr"):
@@ -101,7 +103,7 @@ def find_span(text, pats, min_len=3000):
     return best if best and best[1] - best[0] >= min_len else None
 
 def ai_tagged(text, spans):
-    """回傳 [(章節標籤, 句子)]; spans = {'1':(s,e), ...}"""
+    """Return [(section tag, sentence)]; spans = {'1':(s,e), ...}"""
     out, pos = [], 0
     bounds = []
     for m in SENT_SPLIT.finditer(text):
@@ -195,19 +197,19 @@ def bench_8k(row, year):
     out["ok"] = True
     return out
 
-# ---------------------------------------------------------------- XBRL (完整版, 輕量版不使用)
+# ---------------------------------------------------------------- XBRL (full version, not used by the light version)
 def xbrl_stats(ciks):
     if not os.path.exists(XBRL_PATH):
-        print("下載 companyfacts.zip (約 1.4 GB) ...")
+        print("Downloading companyfacts.zip (about 1.4 GB) ...")
         r = get("https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip", stream=True)
         if r is None or r.status_code != 200:
-            print("下載失敗"); return None
+            print("Download failed"); return None
         done = 0
         with open(XBRL_PATH, "wb") as f:
             for chunk in r.iter_content(1 << 22):
                 f.write(chunk); done += len(chunk)
                 if done // (1 << 28) != (done - len(chunk)) // (1 << 28):
-                    print(f"  已下載 {done/1e9:.2f} GB")
+                    print(f"  downloaded {done/1e9:.2f} GB")
     z = zipfile.ZipFile(XBRL_PATH)
     infos = {i.filename: i for i in z.infolist()}
     res = dict(n_files=len(infos), unzipped_gb=sum(i.file_size for i in infos.values()) / 1e9,
@@ -248,9 +250,9 @@ def xbrl_stats(ciks):
     res.update(sampled_filers=len(ciks), found_in_zip=found, rd=rd, capex=cx, either=either)
     return res
 
-# ---------------------------------------------------------------- 主程式
+# ---------------------------------------------------------------- main program
 def project(df, counts, fn):
-    """每年樣本平均 × 該年實際份數，加總。fn: 對一份樣本回傳要累加的量"""
+    """Sample mean per year × actual filing count of that year, summed. fn: returns the quantity to accumulate for one sample"""
     tot = 0.0
     for y, n in counts.items():
         d = df[(df.year == y) & df.ok]
@@ -264,7 +266,7 @@ def main():
         m = load_master(y)
         s10 = random.sample(m["10-K"], min(N, len(m["10-K"])))
         s8 = random.sample(m["8-K"], min(N, len(m["8-K"])))
-        print(f"== {y}: 量測 {len(s10)} 份 10-K 與 {len(s8)} 份 8-K")
+        print(f"== {y}: measuring {len(s10)} 10-K and {len(s8)} 8-K filings")
         for r in s10: rows10.append(bench_10k(r, y))
         for r in s8: rows8.append(bench_8k(r, y))
     d10, d8 = pd.DataFrame(rows10), pd.DataFrame(rows8)
@@ -273,30 +275,30 @@ def main():
     o10, o8 = d10[d10.ok].copy(), d8[d8.ok].copy()
     o8["text_202"] = (o8.text_main + o8.text_ex99) * o8.is_202
 
-    print("\n失敗原因 10-K:", dict(d10[~d10.ok].reason.value_counts()), "| 8-K:", dict(d8[~d8.ok].reason.value_counts()))
-    print("\n--- 10-K 每年樣本平均 ---")
+    print("\nFailure reasons 10-K:", dict(d10[~d10.ok].reason.value_counts()), "| 8-K:", dict(d8[~d8.ok].reason.value_counts()))
+    print("\n--- 10-K yearly sample means ---")
     for y in YEARS:
         d = o10[o10.year == y]
         if d.empty: continue
-        print(f"{y} n={len(d)} 原始={d.raw_bytes.mean()/1e6:.2f}MB 純文字={d.text_bytes.mean()/1e6:.2f}MB "
-              f"章節(1+1A+7)={d.sec_bytes.mean()/1e3:.0f}KB 有AI={ (d.n_ai>0).mean():.0%} AI句={d.n_ai.mean():.1f} "
-              f"抽取成功 1:{d.has_1.mean():.0%} 1A:{d.has_1A.mean():.0%} 7:{d.has_7.mean():.0%}")
-    print("\n--- 8-K 每年樣本平均 ---")
+        print(f"{y} n={len(d)} raw={d.raw_bytes.mean()/1e6:.2f}MB plain text={d.text_bytes.mean()/1e6:.2f}MB "
+              f"sections (1+1A+7)={d.sec_bytes.mean()/1e3:.0f}KB has AI={ (d.n_ai>0).mean():.0%} AI sentences={d.n_ai.mean():.1f} "
+              f"extraction success 1:{d.has_1.mean():.0%} 1A:{d.has_1A.mean():.0%} 7:{d.has_7.mean():.0%}")
+    print("\n--- 8-K yearly sample means ---")
     for y in YEARS:
         d = o8[o8.year == y]
         if d.empty: continue
-        print(f"{y} n={len(d)} 主文件={d.raw_main.mean()/1e3:.0f}KB EX-99={d.raw_ex99.mean()/1e3:.0f}KB "
-              f"財報公告(2.02)={d.is_202.mean():.0%} 有AI={(d.n_ai>0).mean():.0%} AI句={d.n_ai.mean():.1f}")
+        print(f"{y} n={len(d)} main document={d.raw_main.mean()/1e3:.0f}KB EX-99={d.raw_ex99.mean()/1e3:.0f}KB "
+              f"earnings release (2.02)={d.is_202.mean():.0%} has AI={(d.n_ai>0).mean():.0%} AI sentences={d.n_ai.mean():.1f}")
 
-    # AI 句子的章節分佈
+    # Section distribution of AI sentences
     tot = {k: o10[f"ai_{k}"].sum() for k in ("1", "1A", "7", "other")}
     s = sum(tot.values()) or 1
-    print("\n10-K 的 AI 句子章節分佈:", {k: f"{v/s:.0%}" for k, v in tot.items()}, f"(樣本共 {s} 句)")
+    print("\nSection distribution of AI sentences in 10-K:", {k: f"{v/s:.0%}" for k, v in tot.items()}, f"(sample total {s} sentences)")
     allsents = [x for l in o10.sents for x in l]
     if allsents:
-        print(f"10-K 樣本內去重比例: {len(set(allsents))/len(allsents):.0%}（跨公司，低估跨年重複）")
+        print(f"Share of unique sentences within the 10-K sample: {len(set(allsents))/len(allsents):.0%} (across companies; underestimates repetition across years)")
 
-    # ---------------- 漏斗 (推算 2020–2026) ----------------
+    # ---------------- funnel (projected 2020–2026) ----------------
     G = 1e9
     raw10 = project(o10, COUNTS_10K, lambda d: d.raw_bytes)
     raw8m = project(o8, COUNTS_8K, lambda d: d.raw_main)
@@ -309,27 +311,27 @@ def main():
     ai8 = project(o8, COUNTS_8K, lambda d: d.n_ai)
     aib10 = project(o10, COUNTS_10K, lambda d: d.ai_bytes)
     aib8 = project(o8, COUNTS_8K, lambda d: d.ai_bytes)
-    print("\n================ 資料漏斗：2020–2026 推算（樣本外推，誤差不小）================")
-    print(f"[1] 原始 HTML 下載量  10-K 主文件 {raw10/G:6.1f} GB | 8-K 主文件 {raw8m/G:5.1f} GB | 8-K EX-99(最多取{MAX_EX99}個) {raw8e/G:5.1f} GB"
-          f"  → 合計 {(raw10+raw8m+raw8e)/G:.1f} GB")
-    print(f"[2] 去標籤後純文字    10-K {txt10/G:6.1f} GB | 8-K(主文件+EX-99) {txt8/G:5.1f} GB → 合計 {(txt10+txt8)/G:.1f} GB   ← 實際「掃描」的量")
-    print(f"[3] 長期工作集        10-K 的 Item 1+1A+7 {sec10/G:5.1f} GB + 8-K 財報公告(2.02)文字 {txt202/G:5.1f} GB → 合計 {(sec10+txt202)/G:.1f} GB")
-    print(f"[4] AI 候選句         10-K {ai10:,.0f} 句 + 8-K {ai8:,.0f} 句 = {ai10+ai8:,.0f} 句, 約 {(aib10+aib8)/1e6:,.0f} MB (未去重)")
-    print(f"[5] 公司×年度分數表   約 {sum(COUNTS_10K.values()):,} 列 (每份 10-K 一列)")
+    print("\n================ Data funnel: 2020–2026 projection (extrapolated from the sample, large error) ================")
+    print(f"[1] Raw HTML download  10-K main documents {raw10/G:6.1f} GB | 8-K main documents {raw8m/G:5.1f} GB | 8-K EX-99 (at most {MAX_EX99} each) {raw8e/G:5.1f} GB"
+          f"  → total {(raw10+raw8m+raw8e)/G:.1f} GB")
+    print(f"[2] Plain text after removing tags  10-K {txt10/G:6.1f} GB | 8-K (main document+EX-99) {txt8/G:5.1f} GB → total {(txt10+txt8)/G:.1f} GB   ← amount actually 'scanned'")
+    print(f"[3] Long-term working set  10-K Item 1+1A+7 {sec10/G:5.1f} GB + 8-K earnings release (2.02) text {txt202/G:5.1f} GB → total {(sec10+txt202)/G:.1f} GB")
+    print(f"[4] AI candidate sentences  10-K {ai10:,.0f} + 8-K {ai8:,.0f} = {ai10+ai8:,.0f} sentences, about {(aib10+aib8)/1e6:,.0f} MB (not deduplicated)")
+    print(f"[5] Company × year score table  about {sum(COUNTS_10K.values()):,} rows (one row per 10-K)")
 
     if DO_XBRL:
         x = xbrl_stats(list(o10.cik.unique()))
         if x:
             print("\n================ XBRL companyfacts ================")
-            print(f"壓縮檔 {x['zip_gb']:.2f} GB → 解壓後 {x['unzipped_gb']:.1f} GB, 共 {x['n_files']:,} 家公司檔")
-            print(f"平均每家 {x['avg_facts_per_company']:,.0f} 筆事實, 全部約 {x['est_total_facts']/1e6:,.0f} 百萬筆（200 家抽樣推算）")
+            print(f"Zip {x['zip_gb']:.2f} GB → unzipped {x['unzipped_gb']:.1f} GB, {x['n_files']:,} company files in total")
+            print(f"Average {x['avg_facts_per_company']:,.0f} facts per company, about {x['est_total_facts']/1e6:,.0f} million in total (extrapolated from a sample of 200 companies)")
             n = x["sampled_filers"]
-            print(f"抽樣的 10-K 申報公司 {n} 家: 在 XBRL 檔內 {x['found_in_zip']} 家 | "
-                  f"有研發費用(FY2020+) {x['rd']} | 有資本支出 {x['capex']} | 至少一個 {x['either']}")
-    print("\n完成。funnel_10k.csv、funnel_8k.csv 已存檔。")
+            print(f"Sampled 10-K filers {n}: {x['found_in_zip']} found in the XBRL file | "
+                  f"with R&D expense (FY2020+) {x['rd']} | with capital expenditure {x['capex']} | at least one {x['either']}")
+    print("\nDone. funnel_10k.csv and funnel_8k.csv were saved.")
 
-# ---------------------------------------------------------------- XBRL 輕量版 (API 抽樣)
-N_FILES_ASSUMED = 15000   # companyfacts.zip 內的公司檔數: 舊社群回報 (未驗證)
+# ---------------------------------------------------------------- XBRL light version (API sampling)
+N_FILES_ASSUMED = 15000   # number of company files in companyfacts.zip: old community report (unverified)
 
 def facts_count(d):
     n = 0
@@ -361,16 +363,16 @@ def xbrl_light(ciks, k=30):
         rd += a; cx += b; either += (a or b)
     n = len(sizes)
     if not n:
-        print("XBRL API 沒有回應，略過"); return
-    print("\n================ XBRL（API 抽樣，未下載 zip）================")
-    print(f"抽 {k} 家申報公司, 成功 {n} 家")
-    print(f"平均每家 JSON {sum(sizes)/n/1e6:.2f} MB, {sum(facts)/n:,.0f} 筆事實")
-    print(f"若全部約 {N_FILES_ASSUMED:,} 家(假設): 解壓後約 {sum(sizes)/n*N_FILES_ASSUMED/1e9:.0f} GB, 約 {sum(facts)/n*N_FILES_ASSUMED/1e6:,.0f} 百萬筆事實")
-    print("  ↑ 樣本是『有申報 10-K 的公司』，比 zip 裡所有公司(含小型/停止申報)偏大，這個推算偏高")
-    print(f"有研發費用(FY2020+): {rd}/{n} | 有資本支出: {cx}/{n} | 至少一個: {either}/{n}")
+        print("The XBRL API did not respond, skipping"); return
+    print("\n================ XBRL (API sampling, zip not downloaded) ================")
+    print(f"Sampled {k} filers, {n} succeeded")
+    print(f"Average JSON per company {sum(sizes)/n/1e6:.2f} MB, {sum(facts)/n:,.0f} facts")
+    print(f"If all about {N_FILES_ASSUMED:,} companies (assumed): about {sum(sizes)/n*N_FILES_ASSUMED/1e9:.0f} GB unzipped, about {sum(facts)/n*N_FILES_ASSUMED/1e6:,.0f} million facts")
+    print("  ↑ The sample is 'companies that filed a 10-K', which is larger than all companies in the zip (including small and inactive ones), so this projection is too high")
+    print(f"With R&D expense (FY2020+): {rd}/{n} | with capital expenditure: {cx}/{n} | at least one: {either}/{n}")
 
 if __name__ == "__main__":
     main()
     d10 = pd.read_csv("funnel_10k.csv")
     xbrl_light(d10[d10.ok].cik.unique())
-    print("\n=== 全部完成 ===")
+    print("\n=== All done ===")

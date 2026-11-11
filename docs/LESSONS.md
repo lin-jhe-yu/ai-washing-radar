@@ -32,3 +32,4 @@
 24. tmux starts a new shell without the virtual environment. Run `source ~/venv/bin/activate` inside tmux, and start long jobs in tmux from the beginning
     (the first 4-proc benchmark run lost its output when Cloud Shell disconnected).
 25. `gcloud compute instances delete` and `list` fail with 403 inside a VM. Run them only in Cloud Shell.
+26. The shell of Claude Code does not have the owner's conda environment. Run tests that need lxml in the owner's terminal, or give Claude Code the interpreter path.

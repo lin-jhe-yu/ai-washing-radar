@@ -1,20 +1,23 @@
 """
-SEC 10-K 基準測試: 解析耗時、章節縮小比例、章節抽取成功率、AI 候選句數量。
-抽樣 2019 與 2025 各 100 份 10-K。
-用法: python3 sec_bench.py        輸出: 畫面摘要 + bench.csv
+SEC 10-K benchmark: parse time, section shrink ratio, section extraction success rate and number of AI candidate sentences.
+Samples 100 10-K filings each from 2019 and 2025.
+Usage: python3 sec_bench.py        Output: console summary + bench.csv
 """
 import gzip, random, re, time, statistics, collections
+import os
 import requests
 import pandas as pd
 import lxml.html
 
-UA = {"User-Agent": "Lawrence Lin jheyu@uchicago.edu"}
+if "SEC_USER_AGENT" not in os.environ:
+    raise SystemExit("Error: the environment variable SEC_USER_AGENT is not set. Set it to the contact string the SEC requires (a name and an e-mail address) and run again.")
+UA = {"User-Agent": os.environ["SEC_USER_AGENT"]}
 YEARS = (2019, 2025)
 N_PER_YEAR = 100
 SLEEP = 0.25
 random.seed(7)
 
-# 全量 10-K 份數 (你的實測): 用於推算
+# Total number of 10-K filings (your measurement): used for the projection
 TOTALS = {"2018–2026": 63095, "2020–2026": 49080, "2022–2026": 35130}
 
 SEC1A = (r"item\s*1a\b[\.\s\-–—:]*risk\s+factors", r"item\s*1b\b|item\s*2\b[\.\s\-–—:]*properties")
@@ -50,7 +53,7 @@ def sample_filings(year):
     return random.sample(rows, min(N_PER_YEAR, len(rows)))
 
 def main_doc_path(index_html, form="10-K"):
-    """從索引頁表格找主文件連結（處理 /ix?doc=... 格式）。"""
+    """Find the main document link in the index page table (handles the /ix?doc=... format)."""
     doc = lxml.html.fromstring(index_html)
     for tr in doc.xpath("//table//tr"):
         tds = tr.xpath("./td")
@@ -67,7 +70,7 @@ def html_to_text(raw):
     doc = lxml.html.fromstring(raw)
     for bad in doc.xpath("//script|//style"):
         bad.drop_tree()
-    # 移除 inline XBRL 的隱藏區塊
+    # Remove the hidden inline XBRL blocks
     for hid in doc.xpath("//*[contains(translate(@style,' ',''),'display:none')]"):
         hid.drop_tree()
     text = doc.text_content()
@@ -133,7 +136,7 @@ def main():
     results, all_sents = [], collections.defaultdict(list)
     for y in YEARS:
         rows = sample_filings(y)
-        print(f"== {y}: 抽到 {len(rows)} 份 10-K，開始量測（每份約 1 到 3 秒）")
+        print(f"== {y}: sampled {len(rows)} 10-K filings, starting measurement (about 1 to 3 seconds each)")
         for i, row in enumerate(rows, 1):
             res, sents = bench_one(row, y)
             results.append(res)
@@ -144,33 +147,33 @@ def main():
     df.to_csv("bench.csv", index=False)
 
     ok = df[df.ok]
-    print("\n================ 結果 ================")
-    print("失敗原因:", dict(df[~df.ok].reason.value_counts()))
+    print("\n================ Results ================")
+    print("Failure reasons:", dict(df[~df.ok].reason.value_counts()))
     for y in YEARS:
         d, a = ok[ok.year == y], df[df.year == y]
-        print(f"\n--- {y} ---  成功 {len(d)}/{len(a)}")
+        print(f"\n--- {y} ---  succeeded {len(d)}/{len(a)}")
         if d.empty: continue
-        print(f"Item 1A 抽取成功率: {d.has_1a.mean():.0%} | Item 7 抽取成功率: {d.has_7.mean():.0%}")
-        print(f"原始 HTML 平均: {d.raw_bytes.mean()/1e6:.2f} MB | 純文字平均: {d.text_bytes.mean()/1e6:.2f} MB "
-              f"(純文字/原始 = {d.text_bytes.sum()/d.raw_bytes.sum():.0%})")
+        print(f"Item 1A extraction success rate: {d.has_1a.mean():.0%} | Item 7 extraction success rate: {d.has_7.mean():.0%}")
+        print(f"Raw HTML mean: {d.raw_bytes.mean()/1e6:.2f} MB | plain text mean: {d.text_bytes.mean()/1e6:.2f} MB "
+              f"(plain text / raw = {d.text_bytes.sum()/d.raw_bytes.sum():.0%})")
         sec = (d.s1a_bytes + d.s7_bytes)
-        print(f"1A+7 章節平均: {sec.mean()/1e3:.0f} KB (章節/原始 = {sec.sum()/d.raw_bytes.sum():.1%})")
-        print(f"解析耗時(單核): 平均 {d.parse_sec.mean():.2f}s, 中位 {d.parse_sec.median():.2f}s, 最慢 {d.parse_sec.max():.2f}s")
-        print(f"每份 AI 候選句: 平均 {d.n_ai_sents.mean():.1f}, 中位 {d.n_ai_sents.median():.0f}, 有提到的比例 {(d.n_ai_sents>0).mean():.0%}")
+        print(f"1A+7 sections mean: {sec.mean()/1e3:.0f} KB (sections / raw = {sec.sum()/d.raw_bytes.sum():.1%})")
+        print(f"Parse time (single core): mean {d.parse_sec.mean():.2f}s, median {d.parse_sec.median():.2f}s, slowest {d.parse_sec.max():.2f}s")
+        print(f"AI candidate sentences per filing: mean {d.n_ai_sents.mean():.1f}, median {d.n_ai_sents.median():.0f}, share mentioning AI {(d.n_ai_sents>0).mean():.0%}")
         ss = all_sents[y]
         if ss:
             uniq = len({s.lower() for s in ss})
-            print(f"此樣本內候選句 {len(ss)} 句，去重後 {uniq} 句 ({uniq/len(ss):.0%})（跨公司去重，低估跨年重複）")
+            print(f"Candidate sentences in this sample {len(ss)}, after deduplication {uniq} ({uniq/len(ss):.0%}) (deduplicated across companies; underestimates repetition across years)")
 
-    print("\n===== 全量推算（用兩年樣本平均；僅供量級參考）=====")
+    print("\n===== Projection to the full corpus (mean of the two sample years; order of magnitude only) =====")
     mp = ok.parse_sec.mean()
     ms = ok.n_ai_sents.mean()
-    print(f"平均解析 {mp:.2f}s/份, 平均 AI 候選句 {ms:.1f}/份")
+    print(f"Mean parse {mp:.2f}s/filing, mean AI candidate sentences {ms:.1f}/filing")
     for k, n in TOTALS.items():
         core_h = n * mp / 3600
-        print(f"{k}: 10-K {n:,} 份 → 解析約 {core_h:.1f} 核心小時 (16 核約 {core_h/16:.1f} 小時); "
-              f"AI 候選句約 {n*ms:,.0f} 句(未去重)")
-    print("注意: 此推算只含 10-K；8-K 很小，解析量可忽略；樣本各 100 份，誤差不小。")
+        print(f"{k}: 10-K {n:,} filings → parse about {core_h:.1f} core-hours (16 cores about {core_h/16:.1f} hours); "
+              f"AI candidate sentences about {n*ms:,.0f} (not deduplicated)")
+    print("Note: this projection covers 10-K only; 8-K is small and its parse volume is negligible; samples of 100 each, so the error is not small.")
 
 if __name__ == "__main__":
     main()

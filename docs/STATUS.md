@@ -40,6 +40,14 @@ Running now
 6. Then: XBRL features, company-year table, gap score v1, validation with time-based splits, ask-it-twice check, MCP Q&A, dashboard, minimal Airflow DAG,
    Pub/Sub replay demo (lowest priority), final README and recording.
 
+## Submission checklist (due 2026-12-11)
+- Commit author e-mail: all 42 commits (counted 2026-11-11) have a personal address as author (domain gmail.com, M). Default plan: export the submission with `git archive` so .git is not included.
+  Rewrite the history only if the assignment requires the repository itself. Check the assignment text before 2026-12-11. Do not write the address in any file.
+- After the pilot scripts read SEC_USER_AGENT from the environment, an export of HEAD with `git archive` contains no personal e-mail. The history still contains the Gmail author address (42 commits, M) and the university address in the three pilot scripts. Rewrite the history only if the assignment requires the repository itself.
+- Repository language rule: three tracked files contain Han characters (M, scan of tracked text files on 2026-11-11): scripts/pilot/run_light.py (52 lines), scripts/pilot/sec_bench.py (22), scripts/pilot/sec_survey.py (21).
+  Task: translate to English, no behavior change; check each string before changing it, because a printed or parsed string is behavior. The 13 PNG figures were not scanned.
+- Billing: look up the actual cost of the benchmark VM and the download VM in the Billing Reports and replace the estimates (E) in docs/FACTS.md with measured values (M). Owner task, not done.
+
 ## Open questions and risks
 - Do Airflow and Pub/Sub count toward the three-tool rule or earn extra credit? The assignment lists Atlas, Spark, GKE, DuckDB and Claude with the MongoDB MCP server.
   Ask the teaching staff.
