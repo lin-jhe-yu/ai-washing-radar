@@ -142,3 +142,15 @@
 - raw8k/v1-s1000/ is 2,649,969,372 bytes against 13.25 GB of raw content reported by the script, so Parquet compression is about 5x (E); about 8.05 MB per shard (E).
 - The corpus floor (33,895 10-K + 327,796 8-K = 361,691 filings) is now complete in Cloud Storage. Gate 3 is not decided: its criterion needs a full-scale run over the floor.
 - VM aiwr-dl was stopped, not deleted, to keep the option of phases 4 and 5 (the 2020 and 2021 filings). While it is stopped only its disk is billed.
+
+## 2026-11-12  Grouped evaluation harness and two floor baselines (measured)
+- Built src/classify/eval_harness.py (data loading, splits, metrics, cluster bootstrap), src/classify/run_floors.py and tests/test_eval_harness.py (14 tests, including the leakage assertion for every fold of every seed).
+  Results are in docs/results/floors.md. Nothing was trained; no model, no API call.
+- Evaluation set: ids 1 to 20 excluded (they calibrated the guideline, so they are not independent test data) and not_ai excluded (n = 2, ids 36 and 180, too few to evaluate or learn a class).
+  This gives n = 234 (60 concrete, 59 vague, 115 risk) from 97 companies and 99 filings (M). Labels are used as they stand; generic_capability (17 rows) is only flagged, the strict versus loose comparison is not done yet.
+- Splits: StratifiedGroupKFold, 5 folds, shuffled, groups = cik, stratified on label, 10 seeds. Reason for grouping by cik: 99 companies give 256 sentences (up to 6 sentences per filing), so sentences of one company are not independent and a random split would leak company wording into the test part.
+  Intervals: cluster bootstrap over ciks (2,000 resamples, seed 0) on the out-of-fold predictions of seed 0, not over sentences, for the same reason.
+- Floors (M): majority class accuracy 49.1% [bootstrap 42.2 to 57.1], macro-F1 22.0% [19.8 to 24.2]; section rule accuracy 68.8% [62.6 to 75.0], macro-F1 51.4% [47.5 to 55.0].
+  The range over the 10 seeds is zero for both floors because the training majority never changes between folds; the seeds only matter for models that learn more than a majority.
+- The section rule never predicts vague (F1 vague 0). It is an in-sample 68.4% on all 256 rows without any split, which confirms the earlier arithmetic estimate; that number is not a held-out result.
+- A model is only interesting if it clearly beats the section rule, above all on vague versus concrete inside Business and MD&A, where the section rule has no information. Not tested: any trained model.

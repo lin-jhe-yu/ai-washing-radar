@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-11-11 (Wednesday). Update this file at the end of every session.
+Last updated: 2026-11-12 (Thursday). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
@@ -22,6 +22,7 @@ Done
 - Single-machine baseline measured on the 6,431 10-Ks of 2025 (n2-standard-8, parser v2, Cloud Storage mode): 4 procs 449.3 s, 8 procs 296.9 s, identical RESULT lines (M, n=1 each). Details in docs/FACTS.md and decisions.md 2026-11-10.
 - 8-K download (phases 2 and 3) finished about 2026-11-11 10:46 on the VM clock (E, arithmetic: start 2026-11-10 about 16:27 plus 65,978 s): 327,796 filings ok, 0 failed, 329 shards (87 in phase2, 242 in phase3), 65,978 s (about 18.3 h, E), 4.97 requests per second, HTTP 200 x 327,796 and 503 x 115 (retried, none failed) (M). The corpus floor (33,895 10-K + 327,796 8-K = 361,691 filings) is complete in Cloud Storage (M). Details in docs/FACTS.md and decisions.md 2026-11-11.
 - VM aiwr-dl is stopped (TERMINATED), not deleted, because phases 4 and 5 (the 2020 and 2021 filings) still need it; only its disk is billed while it is stopped.
+- Grouped evaluation harness and two floors done (src/classify/eval_harness.py, run_floors.py, tests/test_eval_harness.py, results in docs/results/floors.md): n = 234 sentences from 97 companies, majority class accuracy 49.1%, section rule accuracy 68.8% and macro-F1 51.4% (M, grouped 5-fold CV, 10 seeds). Nothing trained yet.
 - Repo memory documents written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Cold-start tests in Claude Code passed: CLAUDE.md and STATUS.md load automatically; the framing, status, runbook and architecture questions were answered from the repo alone.
 - The claude.ai project "scalable data final project" has the project instructions (docs/ONBOARDING_PROMPT.md) and a synced copy of the key files. A new chat read STATUS.md (last updated 2026-11-10) and answered correctly. The GitHub connector tool of a chat still returns 404 for the private repository; syncing the files into project knowledge replaces it. Click "Sync now" after pushes.
 
@@ -35,6 +36,7 @@ Running now
    Update 2026-11-10: the single-machine half is done. The cluster half (image spark-parse:v2, same 6,431 filings, 4 task slots, compare with 449.3 s) is still open.
    Gate 3 follow-up: the Spark job reads whole files and the 8-K shards are Parquet. Checked in spark/parse_job.py (M): it only has a whole-file reader (binaryFiles) that passes each file's bytes to html_to_text; it has no Parquet reader and no 8-K handling, so it cannot read the 8-K shards yet. A shard reader is needed before a full-scale run.
 3. Classifier baselines (rules, embeddings plus logistic regression, LLM) evaluated on the 256 labels. Measure the Claude API cost per sentence before any full run.
+   Update 2026-11-12: the harness and the two floors are done. Next: rule baseline and TF-IDF with logistic regression, then embeddings, all evaluated with src/classify/eval_harness.py and compared with the section rule (68.8% accuracy).
 4. Atlas free tier: test Search and Vector indexes and the capacity. The Anthropic API key and the Atlas connection string go in .env only.
 5. Check-in deck: follow docs/CHECKIN_DECK.md (data model, what is built, EDA, what is not working yet, plan).
 6. Then: XBRL features, company-year table, gap score v1, validation with time-based splits, ask-it-twice check, MCP Q&A, dashboard, minimal Airflow DAG,

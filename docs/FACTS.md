@@ -1,7 +1,7 @@
 # Facts (verified numbers and open assumptions)
 
 Status codes: M = measured by our own scripts, E = estimated (arithmetic or a small sample), A = assumed.
-If docs/decisions.md and this file disagree, this file is current. Last updated: 2026-11-11.
+If docs/decisions.md and this file disagree, this file is current. Last updated: 2026-11-12.
 
 ## Corpus (SEC EDGAR)
 | Fact | Value | Status | Source |
@@ -62,6 +62,11 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Provenance of ids 51 to 256 | human adjudicated 16, two AIs agree 57, Claude only 133 | M | |
 | Blind agreement on ids 21 to 50 | Claude versus owner 23 of 29 (kappa about 0.67); second AI versus owner 22 of 29 (kappa about 0.63) | M, n small, AI labelers | decisions.md |
 | Tags | generic_capability 17 rows (strict versus loose sensitivity analysis), financial_link 6 rows (proposal) | M | |
+| Evaluation set (ids 1 to 20 and not_ai excluded) | n = 234 sentences, 97 companies (cik), 99 filings; concrete 60, vague 59, risk 115; Risk Factors 120, Business 85, MD&A 29; generic_capability 17 rows inside; excluded not_ai ids 36 and 180 | M | docs/results/floors.md |
+| Floor: majority class (grouped CV, 5 folds, 10 seeds) | accuracy 49.1% (range over seeds 49.1 to 49.1; bootstrap 95% interval 42.2 to 57.1); macro-F1 22.0% (22.0 to 22.0; interval 19.8 to 24.2); predicts risk only | M | docs/results/floors.md |
+| Floor: section rule (grouped CV, 5 folds, 10 seeds) | accuracy 68.8% (68.8 to 68.8; interval 62.6 to 75.0); macro-F1 51.4% (51.4 to 51.4; interval 47.5 to 55.0); never predicts vague (F1 vague 0); concrete precision 50.9%, recall 96.7% | M | docs/results/floors.md |
+| Spread over seeds of the two floors | zero: the training majority never changes between folds, so predictions are identical in all 10 seeds; the uncertainty is in the cluster bootstrap (2,000 resamples over ciks, seed 0) | M | docs/results/floors.md |
+| Section rule, no split (not held-out) | 68.4% on all 256 rows (matches the earlier arithmetic estimate of about 68.4%); 68.8% on the 234 evaluation rows | M, in-sample | docs/results/floors.md |
 
 ## Compute and GCP
 | Fact | Value | Status | Source |
