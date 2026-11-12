@@ -67,6 +67,11 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Floor: section rule (grouped CV, 5 folds, 10 seeds) | accuracy 68.8% (68.8 to 68.8; interval 62.6 to 75.0); macro-F1 51.4% (51.4 to 51.4; interval 47.5 to 55.0); never predicts vague (F1 vague 0); concrete precision 50.9%, recall 96.7% | M | docs/results/floors.md |
 | Spread over seeds of the two floors | zero: the training majority never changes between folds, so predictions are identical in all 10 seeds; the uncertainty is in the cluster bootstrap (2,000 resamples over ciks, seed 0) | M | docs/results/floors.md |
 | Section rule, no split (not held-out) | 68.4% on all 256 rows (matches the earlier arithmetic estimate of about 68.4%); 68.8% on the 234 evaluation rows | M, in-sample | docs/results/floors.md |
+| Rule A (unfitted, fixed pattern list; grouped CV, 10 seeds) | accuracy 66.2% (interval 59.4 to 72.7); macro-F1 62.1% (54.4 to 68.9); range over seeds zero; concrete F1 48.6, vague F1 55.7, risk F1 82.0 | M | docs/results/baselines.md |
+| Model B: TF-IDF (1 to 2-grams, min_df=2) + logistic regression, text only | median accuracy 73.1% [70.1 to 75.6 over seeds] (seed 0 interval 68.9 to 81.7); macro-F1 67.8% [64.5 to 70.3] (interval 62.1 to 77.1); F1 concrete 64.3, vague 52.6, risk 89.1; untuned | M | docs/results/baselines.md |
+| Model C: model B plus section one-hot | median accuracy 70.5% [69.7 to 73.1] (interval 66.4 to 77.2); macro-F1 62.9% [60.6 to 65.9] (interval 56.9 to 70.4); F1 concrete 64.8, vague 36.9, risk 87.7; untuned | M | docs/results/baselines.md |
+| Paired macro-F1 difference per seed, model minus section rule | B: median +16.4 points (range +13.1 to +18.9); C: median +11.4 points (+9.2 to +14.4); n = 234, 97 companies, intervals of the models are wide | M | docs/results/baselines.md |
+| Hard question: Business and MD&A, concrete vs vague (model D, own splits) | n = 102 sentences, 51 companies (concrete 58, vague 44); D median accuracy 52.9% [46.1 to 56.9], macro-F1 52.2% [44.5 to 55.5]; section-agnostic floor (training majority) accuracy 56.9%, macro-F1 36.2%; accuracy intervals overlap, macro-F1 intervals do not; too few rows to conclude | M | docs/results/baselines.md |
 
 ## Compute and GCP
 | Fact | Value | Status | Source |

@@ -73,14 +73,14 @@ def oof_predictions(df, fit_predict, splits, seed):
     return pred
 
 
-def metrics(y_true, y_pred):
+def metrics(y_true, y_pred, classes=CLASSES):
     """Accuracy, macro-F1 and per-class precision, recall, F1 (0 when a class is never predicted)."""
     out = {
         "accuracy": accuracy_score(y_true, y_pred),
-        "macro_f1": f1_score(y_true, y_pred, labels=CLASSES, average="macro", zero_division=0),
+        "macro_f1": f1_score(y_true, y_pred, labels=classes, average="macro", zero_division=0),
     }
-    p, r, f, _ = precision_recall_fscore_support(y_true, y_pred, labels=CLASSES, zero_division=0)
-    for i, c in enumerate(CLASSES):
+    p, r, f, _ = precision_recall_fscore_support(y_true, y_pred, labels=classes, zero_division=0)
+    for i, c in enumerate(classes):
         out[f"precision_{c}"], out[f"recall_{c}"], out[f"f1_{c}"] = p[i], r[i], f[i]
     return out
 
@@ -92,15 +92,15 @@ def summarize(per_seed):
                 float(max(m[k] for m in per_seed))) for k in per_seed[0]}
 
 
-def cluster_bootstrap(y_true, y_pred, groups, n_boot=N_BOOT, seed=BOOT_SEED):
+def cluster_bootstrap(y_true, y_pred, groups, n_boot=N_BOOT, seed=BOOT_SEED, classes=CLASSES):
     """Percentile bootstrap that resamples whole groups (ciks) with replacement, never single sentences.
 
     Returns {metric: (point, low, high)} for accuracy and macro-F1, with a 95 percent interval.
     """
-    t = pd.Categorical(np.asarray(y_true), categories=CLASSES).codes
-    p = pd.Categorical(np.asarray(y_pred), categories=CLASSES).codes
+    t = pd.Categorical(np.asarray(y_true), categories=classes).codes
+    p = pd.Categorical(np.asarray(y_pred), categories=classes).codes
     g, uniq = pd.factorize(np.asarray(groups))
-    k = len(CLASSES)
+    k = len(classes)
     conf = np.zeros((len(uniq), k, k))
     np.add.at(conf, (g, t, p), 1)
 

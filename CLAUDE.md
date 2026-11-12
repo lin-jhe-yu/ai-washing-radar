@@ -70,7 +70,7 @@ Not written yet: docs/RUBRIC_CHECKLIST.md.
 ## Repo map
 - src/ingest: SEC index and bulk submissions, manifests, downloaders (10-K one object per file, 8-K Parquet shards).
 - src/parse: parse_lib.py (shared parser), extraction and sampling scripts, local_parse.py (single-machine baseline).
-- src/analysis: EDA figures and data-quality diagnostics. src/classify, src/gap, src/serve: not started.
+- src/analysis: EDA figures and data-quality diagnostics. src/classify: grouped evaluation harness, floors, rule and TF-IDF baselines. src/gap, src/serve: not started.
 - spark/: Dockerfile and parse_job.py (Spark on GKE). tests/: regression tests for the parser.
 - docs/: documentation, labels, figures. data/ (git-ignored): local data. dags/ and infra/: empty so far.
 
