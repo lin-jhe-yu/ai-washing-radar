@@ -25,6 +25,7 @@ Done
 - Grouped evaluation harness and two floors done (src/classify/eval_harness.py, run_floors.py, tests/test_eval_harness.py, results in docs/results/floors.md): n = 234 sentences from 97 companies, majority class accuracy 49.1%, section rule accuracy 68.8% and macro-F1 51.4% (M, grouped 5-fold CV, 10 seeds). Nothing trained yet.
 - Rule and TF-IDF baselines done (src/classify/baselines.py, run_baselines.py, tests/test_baselines.py, results in docs/results/baselines.md; untuned, M): rule A macro-F1 62.1%; TF-IDF text only (B) accuracy 73.1%, macro-F1 67.8%; with section (C) 70.5% and 62.9%; section rule 68.8% and 51.4%. Paired median macro-F1 difference to the section rule: B +16.4, C +11.4 points. Hard question (Business and MD&A, n = 102): D macro-F1 52.2%, accuracy 52.9% against a 56.9% floor; too few rows to conclude. Intervals are wide.
 - Gate 2 slice test (2026-11-16, M): the 57 dev 10-Ks of 2025 were parsed on the laptop (local_parse.py, 1 process, 6.9 s), the two Parquet files were uploaded to Cloud Storage by hand and downloaded back with equal sha256, and DuckDB SQL (src/analysis/gate2_query.py) reproduced files=57, sentences=391, total_chars=21,386,857 (GATE2 QUERY PASS). Limits and criteria: decisions.md 2026-11-16.
+- Model E (MiniLM embeddings + logistic regression, untuned) done: macro-F1 70.3 versus 67.8 for model B, median paired difference +2.0 points (positive in 10 of 10 seeds), below the +3.0 rule, so NOT IMPROVED (M; decisions.md 2026-11-16, docs/results/embeddings.md). Model B stays the reference.
 - Check-in deck uploaded 2026-11-16 (17 slides: 11 main and an appendix; the file is kept outside the repository); slides 2 and 8 stay as they are (say orally: the unit is 10-K filings, about 51 per year). The deck plan is docs/CHECKIN_DECK.md.
 - Repo memory documents written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Cold-start tests in Claude Code passed: CLAUDE.md and STATUS.md load automatically; the framing, status, runbook and architecture questions were answered from the repo alone.
 - The claude.ai project "scalable data final project" has the project instructions (docs/ONBOARDING_PROMPT.md) and a synced copy of the key files. A new chat read STATUS.md (last updated 2026-11-10) and answered correctly. The GitHub connector tool of a chat still returns 404 for the private repository; syncing the files into project knowledge replaces it. Click "Sync now" after pushes.
@@ -33,7 +34,7 @@ Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-16)
-1. Classifier improvement, in this order: embeddings with logistic regression; then an LLM baseline (measure the API cost per sentence first); then more labels in Business and MD&A if needed. Keep the untuned numbers in docs/results/baselines.md as the reference (decisions.md 2026-11-16).
+1. LLM baseline (costs money: measure the API cost per sentence first and tell the owner the estimate).
 2. Cluster half of the single-machine comparison (costs money: tell the owner the estimate first, delete everything afterwards).
 3. Atlas free tier test (Search and Vector indexes, capacity).
 4. A shard reader for the 8-K Parquet shards in Spark (needed for Gate 3).
