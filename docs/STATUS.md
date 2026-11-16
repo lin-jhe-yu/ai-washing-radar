@@ -9,7 +9,7 @@ Last updated: 2026-11-16 (Monday). Update this file at the end of every session.
 - The GCP free trial ends 2027-01-01 (credit left $253.58 of $300 on 2026-11-16, M; earlier about $262 on 2026-11-08).
 
 ## Where we are (week C of weeks A to G)
-Gate 1 (labels): PASS on 2026-11-08. Gate 2 (minimal end-to-end flow, end of week C): not reached yet. Gate 3 (corpus floor): files for the floor are in the bucket; the owner decides the gate with criteria, evidence and fallback. The criterion in docs/PROJECT_BRIEF.md is "full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB)"; parsing at that scale has not been run.
+Gate 1 (labels): PASS on 2026-11-08. Gate 2 (one small slice, download to stored and queryable): not reached on 2026-11-15 (M); passed on 2026-11-16 after the slice test (M, decisions.md 2026-11-16). Gate 3 (corpus floor): files for the floor are in the bucket; the owner decides the gate with criteria, evidence and fallback. The criterion in docs/PROJECT_BRIEF.md is "full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB)"; parsing at that scale has not been run.
 
 Done
 - Sources and counts verified: the SEC full-index and the bulk submissions file agree on distinct filings (docs/FACTS.md).
@@ -24,6 +24,7 @@ Done
 - VM aiwr-dl is stopped (TERMINATED), not deleted, because phases 4 and 5 (the 2020 and 2021 filings) still need it; only its disk is billed while it is stopped.
 - Grouped evaluation harness and two floors done (src/classify/eval_harness.py, run_floors.py, tests/test_eval_harness.py, results in docs/results/floors.md): n = 234 sentences from 97 companies, majority class accuracy 49.1%, section rule accuracy 68.8% and macro-F1 51.4% (M, grouped 5-fold CV, 10 seeds). Nothing trained yet.
 - Rule and TF-IDF baselines done (src/classify/baselines.py, run_baselines.py, tests/test_baselines.py, results in docs/results/baselines.md; untuned, M): rule A macro-F1 62.1%; TF-IDF text only (B) accuracy 73.1%, macro-F1 67.8%; with section (C) 70.5% and 62.9%; section rule 68.8% and 51.4%. Paired median macro-F1 difference to the section rule: B +16.4, C +11.4 points. Hard question (Business and MD&A, n = 102): D macro-F1 52.2%, accuracy 52.9% against a 56.9% floor; too few rows to conclude. Intervals are wide.
+- Gate 2 slice test (2026-11-16, M): the 57 dev 10-Ks of 2025 were parsed on the laptop (local_parse.py, 1 process, 6.9 s), the two Parquet files were uploaded to Cloud Storage by hand and downloaded back with equal sha256, and DuckDB SQL (src/analysis/gate2_query.py) reproduced files=57, sentences=391, total_chars=21,386,857 (GATE2 QUERY PASS). Limits and criteria: decisions.md 2026-11-16.
 - Check-in deck uploaded 2026-11-16 (17 slides: 11 main and an appendix; the file is kept outside the repository); slides 2 and 8 stay as they are (say orally: the unit is 10-K filings, about 51 per year). The deck plan is docs/CHECKIN_DECK.md.
 - Repo memory documents written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Cold-start tests in Claude Code passed: CLAUDE.md and STATUS.md load automatically; the framing, status, runbook and architecture questions were answered from the repo alone.
 - The claude.ai project "scalable data final project" has the project instructions (docs/ONBOARDING_PROMPT.md) and a synced copy of the key files. A new chat read STATUS.md (last updated 2026-11-10) and answered correctly. The GitHub connector tool of a chat still returns 404 for the private repository; syncing the files into project knowledge replaces it. Click "Sync now" after pushes.
@@ -32,11 +33,10 @@ Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-16)
-1. Decide Gate 2 (minimal end-to-end flow) with criteria, evidence and fallback (fallback in docs/PROJECT_BRIEF.md: cut to 2022 and later, simple poller).
-2. Classifier improvement, in this order: embeddings with logistic regression; then an LLM baseline (measure the API cost per sentence first); then more labels in Business and MD&A if needed. Keep the untuned numbers in docs/results/baselines.md as the reference (decisions.md 2026-11-16).
-3. Cluster half of the single-machine comparison (costs money: tell the owner the estimate first, delete everything afterwards).
-4. Atlas free tier test (Search and Vector indexes, capacity).
-5. A shard reader for the 8-K Parquet shards in Spark (needed for Gate 3).
+1. Classifier improvement, in this order: embeddings with logistic regression; then an LLM baseline (measure the API cost per sentence first); then more labels in Business and MD&A if needed. Keep the untuned numbers in docs/results/baselines.md as the reference (decisions.md 2026-11-16).
+2. Cluster half of the single-machine comparison (costs money: tell the owner the estimate first, delete everything afterwards).
+3. Atlas free tier test (Search and Vector indexes, capacity).
+4. A shard reader for the 8-K Parquet shards in Spark (needed for Gate 3).
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
@@ -55,8 +55,8 @@ Earlier list (kept for reference; superseded 2026-11-16 by the list above where 
 - Commit author e-mail: all 42 commits (counted 2026-11-11) have a personal address as author (domain gmail.com, M). Default plan: export the submission with `git archive` so .git is not included.
   Rewrite the history only if the assignment requires the repository itself. Check the assignment text before 2026-12-11. Do not write the address in any file.
 - After the pilot scripts read SEC_USER_AGENT from the environment, an export of HEAD with `git archive` contains no personal e-mail. The history still contains the Gmail author address (42 commits, M) and the university address in the three pilot scripts. Rewrite the history only if the assignment requires the repository itself.
-- Repository language rule: three tracked files contain Han characters (M, scan of tracked text files on 2026-11-11): scripts/pilot/run_light.py (52 lines), scripts/pilot/sec_bench.py (22), scripts/pilot/sec_survey.py (21).
-  Task: translate to English, no behavior change; check each string before changing it, because a printed or parsed string is behavior. The 13 PNG figures were not scanned.
+- Repository language rule: done. Commit c33e20e translated the comments in the three pilot scripts; a Han scan of all tracked text files on 2026-11-16 found no hits (M).
+  The 13 PNG figures were not checked: Han glyphs inside image pixels need a visual check (open).
 - Billing: look up the actual cost of the benchmark VM and the download VM in the Billing Reports and replace the estimates (E) in docs/FACTS.md with measured values (M). Owner task: done 2026-11-16 for the totals (docs/FACTS.md). Billing does not split Compute Engine ($3.90, all VMs of the shared project) by VM, so the per-VM estimates stay E.
 - Composer note: a Cloud Composer environment ("adsp-airflow") cost about $15.14 of usage before credits (covered by the free trial). The owner states the first run was for this project and the second for another assignment; none exists now (list returned 0 items, M). Check Composer at the end of every job (LESSONS 28).
 
@@ -69,5 +69,4 @@ Earlier list (kept for reference; superseded 2026-11-16 by the list above where 
 - 220 main documents are plain text (.txt) rather than HTML; the parser does not handle them yet.
 - Claude API accuracy and cost for classification are unknown.
 - Verify the GitHub connector in a fresh chat; narrow its access to one repository.
-- FACTS.md has 4.3 s and 6.6 s for 57 filings on the laptop; 4.3 s is 57 x 0.075, an older estimate. Mark it superseded.
 - Check whether the submission must include .git (see the Submission checklist).

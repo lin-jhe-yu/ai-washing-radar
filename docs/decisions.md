@@ -176,3 +176,10 @@
 - Decision: report usage cost, and state that the credits paid for it, instead of reporting a charge of $0. Figures for this project (about $18.6, E) are upper bounds because the GCP project is shared with other coursework.
 - Decision: do not split the shared project now, because the data and the images live in it. The end-of-job check now includes Composer (LESSONS 28).
 - Superseded: the credit figure of about $262 on 2026-11-08 and the open task "replace the VM estimates with Billing figures": Billing gives only the Compute Engine total, so the per-VM estimates stay E.
+
+## 2026-11-16 Gate 2 re-judged: passed (slice test)
+Gate 2 was "not reached" on 2026-11-15 (M). Re-judged after a slice test whose pass criteria were written before the run. Criterion (PROJECT_BRIEF): one small slice flows from download to a stored, queryable result. Definition used: stored = parsed output as Parquet in Cloud Storage (gs://<bucket>/slice/gate2/); queryable = DuckDB SQL on that Parquet. The brief does not require Atlas.
+- Slice: the 57 dev 10-Ks of 2025 (data/dev/raw/10-K/2025), parsed on the laptop with src/parse/local_parse.py (1 process, 6.9 s, n=1, M). Output: stats.parquet (7,711 bytes) and sentences.parquet (46,783 bytes), uploaded by hand through the web console.
+- Evidence (M): both files were downloaded back and their sha256 equals the originals (sentences 6fd29b5ccbb6ff084a21f540ea536e31c1a12e14a4a43313f0e41323de046c56; stats 6548f102913826d84183209997714cd95cac59955966f728d3714367b9341de9). src/analysis/gate2_query.py, run with the owner's conda Python on the downloaded copies, printed files=57, sentences=391, Business 109, MD&A 18, Risk Factors 264, total_chars=21386857 and GATE2 QUERY PASS. files and total_chars come from stats.parquet; sentence counts from sentences.parquet.
+- Limits: the query ran on a downloaded copy, not in place in the cloud (no HMAC key, owner decision). The slice was parsed on the laptop and uploaded by hand: it is not an automatic cloud pipeline. Automated cloud execution is left for the large-scale parse (Gate 3).
+- Fallback: unchanged (close to the current state).

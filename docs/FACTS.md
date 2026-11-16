@@ -43,7 +43,7 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 ## Parsing and data quality
 | Fact | Value | Status | Source |
 |---|---|---|---|
-| Parse time | about 0.075 s per 10-K on the laptop | M | 57 filings in 4.3 s |
+| Parse time | about 0.075 s per 10-K on the laptop (old estimate, 57 x 0.075 = 4.3 s; superseded by the measured 6.6 s for 57 filings with 1 process, M; re-run 2026-11-16: 6.9 s, M, n=1) | E | 57 filings in 4.3 s (estimate) |
 | Reference numbers, 57 10-Ks of 2025, fixed parser | files 57, errors 0, sentences 391 (Business 109, Risk Factors 264, MD&A 18), total_chars 21,386,857 | M | local run; the cluster must match |
 | Same filings, old parser | 380 sentences (109, 253, 18) | M | |
 | total_chars on the cluster versus the laptop with the old image (v1) | 23,027,532 versus 21,386,857 (+7.7%); cause confirmed: ix:header was not dropped in the container; fixed by a regular expression, image v2 | M | decisions.md 2026-11-10 |
@@ -90,6 +90,7 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Spark on GKE | SparkPi 61.6 s end to end; parse of 57 filings with the old parser: spark-submit 80.4 s, job 30.6 s (2 executors with 2 cores) | M | decisions.md |
 | Image spark-parse:v2 | built in 63 s; not yet run on the cluster (expected 391 sentences on the 57 filings) | M | |
 | Laptop baseline, 57 filings | local_parse.py 6.6 s with 1 process, 2.5 s with 4, 2.2 s with 8 | M | |
+| Gate 2 slice, 57 10-Ks of 2025 | parsed on the laptop (1 process, 6.9 s); stats.parquet 7,711 bytes and sentences.parquet 46,783 bytes uploaded by hand to Cloud Storage; sha256 equal after download; DuckDB query on the downloaded copy: files=57, sentences=391 (Business 109, MD&A 18, Risk Factors 264), total_chars=21,386,857, GATE2 QUERY PASS | M | decisions.md 2026-11-16; src/analysis/gate2_query.py |
 | Single-machine parse, 6,431 10-Ks of filing year 2025, n2-standard-8, parser v2, Cloud Storage mode, 4 procs | elapsed 449.3 s (read and parse 448.4 s); files=6431 errors=0 sentences=39818 by_section={'Business': 12903, 'MD&A': 3039, 'Risk Factors': 23876} total_chars=2330371992 | M, one run (n=1) | gs://<bucket>/logs/run4.log |
 | Same, 8 procs | elapsed 296.9 s (read and parse 296.0 s); RESULT line identical to the 4-proc run except elapsed_s | M, one run (n=1) | gs://<bucket>/logs/run8.log |
 | First Cloud Storage mode check, 57 filings of 2025 | files=57 errors=0 sentences=391 total_chars=21386857, elapsed 5.2 s; matches the reference numbers | M | decisions.md 2026-11-10 |
