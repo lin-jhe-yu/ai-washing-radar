@@ -35,4 +35,4 @@
 26. The shell of Claude Code does not have the owner's conda environment. Run tests that need lxml in the owner's terminal, or give Claude Code the interpreter path.
 27. Pre-commit checks must scan the whole tracked tree, not only the diff.
 28. The GCP project is shared with other coursework, so billing, free-trial credits and quota are shared. The end-of-job check must include Cloud Composer (`gcloud composer environments list --locations us-central1`) as well as VMs, clusters and disks.
-    In November 2026 a Composer environment cost about $15 of the credits (usage, covered by the free trial) and was not on the planned list (which coursework created it is still being checked). Before creating the GKE cluster, check what else is running, because the 12 vCPU quota is shared.
+    In November 2026 a Composer environment cost about $15 of the credits (usage, covered by the free trial) and was not on the planned list (owner states: the first run, 2026-11-07 to 08, was for this project; the run of 2026-11-15 was for another assignment). Before creating the GKE cluster, check what else is running, because the 12 vCPU quota is shared.

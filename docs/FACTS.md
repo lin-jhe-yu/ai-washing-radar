@@ -1,7 +1,7 @@
 # Facts (verified numbers and open assumptions)
 
 Status codes: M = measured by our own scripts, E = estimated (arithmetic or a small sample), A = assumed.
-If docs/decisions.md and this file disagree, this file is current. Last updated: 2026-11-12.
+If docs/decisions.md and this file disagree, this file is current. Last updated: 2026-11-16.
 
 ## Corpus (SEC EDGAR)
 | Fact | Value | Status | Source |
@@ -76,7 +76,14 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 ## Compute and GCP
 | Fact | Value | Status | Source |
 |---|---|---|---|
-| Free trial credit | about $262 of $300 left on 2026-11-08; ends 2027-01-01; no upgrade | M | billing page |
+| Free trial credit (superseded 2026-11-16 by the rows below) | about $262 of $300 left on 2026-11-08; ends 2027-01-01; no upgrade | M | billing page |
+| Free-trial credits, 2026-11-16 | $253.58 remaining of $300.00 (M); credits used to date $46.42 (E, arithmetic) | M, E | Billing Reports page, read by the owner on 2026-11-16 about 10:20 CT |
+| Usage cost 2026-11-01 to 11-16 before credits | Compute Engine $3.90, Cloud Storage $0.43, Networking $0.13, Kubernetes Engine $0.09, Cloud Monitoring $0.00, Pub/Sub $0.00, Cloud Composer $15.14; total $19.68 (the lines add to $19.69 by rounding). Charged to the owner: $0.00, because the credits paid all of it (usage cost equals the credits applied) | M | Billing Reports page |
+| Compute Engine cost is not split by VM | $3.90 is the total of all VMs in the shared GCP project; Billing does not split it by VM. The earlier estimates for the benchmark VM (about $1.8) and the download VM stay E | M | Billing Reports page |
+| Cloud Composer environment "adsp-airflow" (times in UTC) | first run created about 2026-11-07 20:45 to 21:06, deletion started 2026-11-08 20:05 and finished 20:12 (about 23 h, E); second run created about 2026-11-15 22:18 to 22:38, deletion started 2026-11-16 00:32 and finished 00:40 (about 1.9 h, E); a list of Composer environments in us-central1 returned 0 items | M (audit log read by the owner), E (durations) | audit log |
+| Composer cost split | about $14.0 on 2026-11-07 to 08 and about $1.1 on 2026-11-15, read by eye from the daily chart (E). Ownership is owner-stated, not verified: the first run was for this project and the second for another assignment | E | Billing Reports chart |
+| Cost of this project, 2026-11-01 to 11-16 | about $18.6 (E): $19.68 minus about $1.1. Credits used to date minus the second Composer run: about $45.3 (E). The GCP project is shared with other coursework, so these figures are upper-bound estimates | E | arithmetic |
+| Composer and the pipeline | the Composer environment was not used by the pipeline (dags/ is empty; Airflow is a lowest-priority item) | M | repository |
 | Quotas | 12 vCPU in total (binding), N2 32, E2 8, instances 8, external IPs 4, SSD 250 GB, disks 2,048 GB, no GPU | M | gcloud; may change, re-check |
 | List prices | n2-standard-4 about $0.194 per hour; e2-standard-2 about $0.07 per hour; standard storage $0.020 per GB-month | E | price pages |
 | GKE management fee | $0.10 per hour, offset by a monthly free tier for one zonal cluster | E, not verified on the trial | |

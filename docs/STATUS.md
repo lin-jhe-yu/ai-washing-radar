@@ -1,12 +1,12 @@
 # Status (read this first)
 
-Last updated: 2026-11-12 (Thursday). Update this file at the end of every session.
+Last updated: 2026-11-16 (Monday). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
 - Thu 2026-11-26: Thanksgiving. Fri 2026-12-04: feature freeze. GCP work finished by 2026-12-09.
 - Fri 2026-12-11 23:59: final submission (200 pts): GitHub link, README, zip, recording of about 10 minutes.
-- The GCP free trial ends 2027-01-01 (credit left about $262 of $300 on 2026-11-08).
+- The GCP free trial ends 2027-01-01 (credit left $253.58 of $300 on 2026-11-16, M; earlier about $262 on 2026-11-08).
 
 ## Where we are (week C of weeks A to G)
 Gate 1 (labels): PASS on 2026-11-08. Gate 2 (minimal end-to-end flow, end of week C): not reached yet. Gate 3 (corpus floor): files for the floor are in the bucket; the owner decides the gate with criteria, evidence and fallback. The criterion in docs/PROJECT_BRIEF.md is "full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB)"; parsing at that scale has not been run.
@@ -57,7 +57,8 @@ Earlier list (kept for reference; superseded 2026-11-16 by the list above where 
 - After the pilot scripts read SEC_USER_AGENT from the environment, an export of HEAD with `git archive` contains no personal e-mail. The history still contains the Gmail author address (42 commits, M) and the university address in the three pilot scripts. Rewrite the history only if the assignment requires the repository itself.
 - Repository language rule: three tracked files contain Han characters (M, scan of tracked text files on 2026-11-11): scripts/pilot/run_light.py (52 lines), scripts/pilot/sec_bench.py (22), scripts/pilot/sec_survey.py (21).
   Task: translate to English, no behavior change; check each string before changing it, because a printed or parsed string is behavior. The 13 PNG figures were not scanned.
-- Billing: look up the actual cost of the benchmark VM and the download VM in the Billing Reports and replace the estimates (E) in docs/FACTS.md with measured values (M). Owner task, not done.
+- Billing: look up the actual cost of the benchmark VM and the download VM in the Billing Reports and replace the estimates (E) in docs/FACTS.md with measured values (M). Owner task: done 2026-11-16 for the totals (docs/FACTS.md). Billing does not split Compute Engine ($3.90, all VMs of the shared project) by VM, so the per-VM estimates stay E.
+- Composer note: a Cloud Composer environment ("adsp-airflow") cost about $15.14 of usage before credits (covered by the free trial). The owner states the first run was for this project and the second for another assignment; none exists now (list returned 0 items, M). Check Composer at the end of every job (LESSONS 28).
 
 ## Open questions and risks
 - Do Airflow and Pub/Sub count toward the three-tool rule or earn extra credit? The assignment lists Atlas, Spark, GKE, DuckDB and Claude with the MongoDB MCP server.
