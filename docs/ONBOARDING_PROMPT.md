@@ -7,7 +7,7 @@ to check: in the desktop app the text "/memory" started a memory-import skill.
 ## claude.ai chat in the project "scalable data final project"
 Project knowledge holds a synced copy of CLAUDE.md, docs/STATUS.md, docs/FACTS.md, docs/PROJECT_BRIEF.md, docs/WORKFLOW.md and docs/decisions.md. It is a static copy that the chat reads in fragments.
 After every push that changes these files: open the project, select the repository in the project knowledge, and click "Sync now". The GitHub connector tool of a chat returned 404 for this private
-repository (the connected account is the owner's), so do not rely on it.
+repository. Cause found on 2026-11-16: the GitHub app "Claude Github MCP Connector" was authorized but not installed on the account ("has not been installed on any accounts you have access to"). The owner then installed it with access to all repositories; a chat opened before that still returned 404. Status: unverified in a fresh chat. Suggested: narrow the access to the one repository. Until it is verified, do not rely on the connector; use the project knowledge.
 If the synced copy is missing or old, paste it by hand: from the repository root run `cat docs/STATUS.md docs/FACTS.md | pbcopy` and paste the result as the first message.
 
 Project instructions (paste into the project settings):

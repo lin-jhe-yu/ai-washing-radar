@@ -36,3 +36,7 @@
 27. Pre-commit checks must scan the whole tracked tree, not only the diff.
 28. The GCP project is shared with other coursework, so billing, free-trial credits and quota are shared. The end-of-job check must include Cloud Composer (`gcloud composer environments list --locations us-central1`) as well as VMs, clusters and disks.
     In November 2026 a Composer environment cost about $15 of the credits (usage, covered by the free trial) and was not on the planned list (owner states: the first run, 2026-11-07 to 08, was for this project; the run of 2026-11-15 was for another assignment). Before creating the GKE cluster, check what else is running, because the 12 vCPU quota is shared.
+29. Project knowledge in claude.ai is served through a search tool, not as files. A folder listing in a chat shows only syncs.json and metadata.json; this is normal and does not mean the sync failed.
+    A chat that has no search tool (for example one opened in another app or account) cannot read it. Fallback: paste docs/STATUS.md and docs/FACTS.md (`cat docs/STATUS.md docs/FACTS.md | pbcopy`).
+30. Type the intro sentence of a new chat instead of copying it: copying a second text overwrites the clipboard. Check what is in the clipboard with `pbpaste | wc -c`.
+31. The owner has two Claude accounts. Use the one that has the project; a chat opened in the other account or app gives an empty project.
