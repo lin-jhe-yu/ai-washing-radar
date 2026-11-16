@@ -24,13 +24,21 @@ Done
 - VM aiwr-dl is stopped (TERMINATED), not deleted, because phases 4 and 5 (the 2020 and 2021 filings) still need it; only its disk is billed while it is stopped.
 - Grouped evaluation harness and two floors done (src/classify/eval_harness.py, run_floors.py, tests/test_eval_harness.py, results in docs/results/floors.md): n = 234 sentences from 97 companies, majority class accuracy 49.1%, section rule accuracy 68.8% and macro-F1 51.4% (M, grouped 5-fold CV, 10 seeds). Nothing trained yet.
 - Rule and TF-IDF baselines done (src/classify/baselines.py, run_baselines.py, tests/test_baselines.py, results in docs/results/baselines.md; untuned, M): rule A macro-F1 62.1%; TF-IDF text only (B) accuracy 73.1%, macro-F1 67.8%; with section (C) 70.5% and 62.9%; section rule 68.8% and 51.4%. Paired median macro-F1 difference to the section rule: B +16.4, C +11.4 points. Hard question (Business and MD&A, n = 102): D macro-F1 52.2%, accuracy 52.9% against a 56.9% floor; too few rows to conclude. Intervals are wide.
+- Check-in deck exists (17 slides: 11 main and an appendix; the file is kept outside the repository, state 2026-11-16). Pending edits: the owner's name on slide 1; replace the "15% to 76%" wording with the yearly values 15, 4, 19, 18, 31, 62, 76 percent of 10-K filings (the unit is filings, not companies; M, FACTS.md); say that the blue line in figure 07 is "Items 1, 1A or 7". The deck plan is docs/CHECKIN_DECK.md.
 - Repo memory documents written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Cold-start tests in Claude Code passed: CLAUDE.md and STATUS.md load automatically; the framing, status, runbook and architecture questions were answered from the repo alone.
 - The claude.ai project "scalable data final project" has the project instructions (docs/ONBOARDING_PROMPT.md) and a synced copy of the key files. A new chat read STATUS.md (last updated 2026-11-10) and answered correctly. The GitHub connector tool of a chat still returns 404 for the private repository; syncing the files into project knowledge replaces it. Click "Sync now" after pushes.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
-## Next (in this order)
+## Next (in this order, set 2026-11-16)
+1. Decide Gate 2 (minimal end-to-end flow) with criteria, evidence and fallback (fallback in docs/PROJECT_BRIEF.md: cut to 2022 and later, simple poller).
+2. Classifier improvement, in this order: embeddings with logistic regression; then an LLM baseline (measure the API cost per sentence first); then more labels in Business and MD&A if needed. Keep the untuned numbers in docs/results/baselines.md as the reference (decisions.md 2026-11-16).
+3. Cluster half of the single-machine comparison (costs money: tell the owner the estimate first, delete everything afterwards).
+4. Atlas free tier test (Search and Vector indexes, capacity).
+5. A shard reader for the 8-K Parquet shards in Spark (needed for Gate 3).
+
+Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
 2. Fair single-machine versus cluster comparison on the 6,431 10-Ks of filing year 2025: same parser, same data, equal task slots, and the results must match exactly.
    It needs a second VM (n2-standard-8) and a GKE cluster, run one after the other because of the 12 vCPU quota. Delete both afterwards.
@@ -59,3 +67,5 @@ Running now
 - Outcome events for validation are few and partly SPAC related. Count them for operating companies before promising a validation design.
 - 220 main documents are plain text (.txt) rather than HTML; the parser does not handle them yet.
 - Claude API accuracy and cost for classification are unknown.
+- Date check of the documentation: several "Last updated" and "Superseded" dates are older than 2026-11-16 (list in the session report of 2026-11-16). Review them.
+- Check whether the submission must include .git (see the Submission checklist).

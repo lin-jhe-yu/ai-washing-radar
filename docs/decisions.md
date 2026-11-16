@@ -164,3 +164,8 @@
 - Coefficients of B trained on all rows are descriptive only (words such as platform, powered and customers lean concrete; infrastructure, software and business lean vague). They are not an evaluation result.
 - Harness change: metrics() and cluster_bootstrap() got an optional classes argument (default unchanged) so that D is averaged over two classes; existing tests unchanged and passing.
 - Pilot scripts (scripts/pilot/run_light.py, sec_bench.py, sec_survey.py): the hard-coded contact address in the User-Agent was replaced by the environment variable SEC_USER_AGENT (the scripts exit with an English message if it is unset) and Chinese comments were translated to English (commit c33e20e). The git history is not rewritten; the old commits still contain the earlier address. The scripts were not run against sec.gov after the change (AST comparison and py_compile only).
+
+## 2026-11-16  Order of classifier improvements
+- Order: (1) embeddings with logistic regression, (2) an LLM baseline after measuring the API cost per sentence, (3) more labels in Business and MD&A only if needed.
+- Reason: the hard question (concrete versus vague inside Business and MD&A) has only 102 sentences from 51 companies (M, docs/results/baselines.md). Tuning on it risks overfitting to a very small set, so no hyperparameter search yet; the untuned numbers of rule A and models B, C and D stay as the reference that later models must beat. More labels come only if the improved models still cannot be separated from the baselines by the intervals.
+- The check-in deck (state 2026-11-16) is kept outside the repository; its plan is docs/CHECKIN_DECK.md.
