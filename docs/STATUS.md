@@ -44,6 +44,7 @@ Running now
 5. Check a 2024 to 2026 8-K shard (name prefix filter in the bucket page) if the 8-K role needs it, then decide the 8-K role.
 6. Find the cause of the 485-character total_chars difference (needs per-file stats from a single-machine run; do it when aiwr-dl is started for phases 4 and 5).
 7. Replace the cluster cost estimate with the Billing figure (check the Billing report a day later).
+8. Run the 10-K floor parse on the VM (years 2022 to 2026, 33,895 filings): code and run sheet are ready (docs/RUNBOOK.md section 10); the owner starts aiwr-dl and runs it.
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.

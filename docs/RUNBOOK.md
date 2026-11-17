@@ -137,3 +137,56 @@ Cost estimate: n2-standard-8 is about $0.39 per hour at list price (estimate); t
     gcloud container clusters list
     gcloud compute disks list
 Nothing should be running unless a download is meant to run. Look at Billing, Reports once a week and write the real numbers into docs/FACTS.md.
+
+## 10. 10-K floor parse on one VM, years 2022 to 2026 [not tested on the VM; the code ran locally on the 57 dev files]
+Goal: parse all 33,895 10-K main documents of filing years 2022 to 2026 (raw/10-K/<year>/) with src/parse/local_parse.py, one year per call, 8 processes, and keep per-year outputs. The parser logic is unchanged; the 57 dev files give the reference numbers (decisions.md, FACTS.md) on the laptop with the new options.
+Placeholders: <PROJECT> and <BUCKET> (on SHELL and VM: PROJECT=$(gcloud config get-value project), BUCKET=aiwr-$PROJECT; never write the real values into a file). Where each step runs: MAC, SHELL (Cloud Shell), VM (inside tmux).
+New options of local_parse.py: `--year Y` reads raw/10-K/Y/ and writes out/parse10k/Y/ (stats.parquet with one row per file and the columns key and n_sentences, sentences.parquet, result.txt); a year with result.txt is skipped on a rerun (`--force` runs it again); the RESULT line has the same format as before. Output stays on the VM disk until you copy it (step 8).
+Stop rules: (1) if the 2025 result differs from the earlier single-machine result in any field except elapsed_s, STOP and report before any other year; (2) if the whole run is not finished within 2 hours of the start, stop the VM (step 9) and report. Expected cost about 0.4 to 0.6 USD (E: n2-standard-8 list price about $0.39 per hour, not re-checked; about 1 to 1.5 hours including set-up). The real figure is read from the Billing report a day later.
+
+1. SHELL, free: check that nothing else runs and see the VM state.
+       gcloud compute instances list
+       gcloud container clusters list
+       gcloud compute instances describe aiwr-dl --zone us-central1-a --format="value(status,machineType.basename())"
+   Expected: no cluster, and aiwr-dl TERMINATED (nothing else may be running). The docs record aiwr-dl as e2-standard-2 (section 3). If it prints e2-standard-2, change the type while it is stopped (one-time, costs nothing; n2-standard-8 uses 8 of the 12 vCPU quota, so nothing else may run while this VM runs):
+       gcloud compute instances set-machine-type aiwr-dl --zone us-central1-a --machine-type n2-standard-8
+2. MAC, free: upload the two files to the bucket folder code/ in the console (the same way as section 8; the old local_parse.py there is replaced): src/parse/local_parse.py and src/parse/parse_lib.py. The docs do not record a git clone on the VM (A), and a clone of the private repository needs credentials, which must not be pasted; this copy route is the one that was tested. Expected: the console lists local_parse.py and parse_lib.py in code/.
+3. SHELL, costs money from now (about $0.39 per hour): start the VM, wait 30 to 60 seconds, connect (LESSONS 2, 3).
+       gcloud compute instances start aiwr-dl --zone us-central1-a
+       gcloud compute ssh aiwr-dl --zone us-central1-a
+   Expected: the start command prints the VM as RUNNING and the ssh prompt shows aiwr-dl. The prompt must show aiwr-dl before you paste anything. Fallback: the SSH button in the console.
+4. VM, costs money (the VM bills until step 9; no other charge): environment and files (the virtual environment from section 3 has no lxml).
+       tmux new -s parse10k
+       source ~/venv/bin/activate
+       pip install -q lxml pandas pyarrow google-cloud-storage
+       BUCKET=aiwr-$(gcloud config get-value project)
+       mkdir -p ~/parse10k && cd ~/parse10k
+       gcloud storage cp gs://$BUCKET/code/local_parse.py gs://$BUCKET/code/parse_lib.py .
+       nproc
+       python local_parse.py --help | grep -E "year|force"
+   Expected: nproc prints 8 (if it prints 2 the machine type was not changed: stop); the help lists --year and --force. Inside tmux, press Ctrl+b then d to leave and `tmux attach -t parse10k` to return (LESSONS 4, 24).
+5. VM, VM billing only: object counts per year (the expected number of files), and a check that the output folder is new.
+       for Y in 2022 2023 2024 2025 2026; do echo $Y $(gcloud storage ls gs://$BUCKET/raw/10-K/$Y/ | wc -l); done
+       gcloud storage ls gs://$BUCKET/out/parse10k/
+   Expected: 2025 is 6431 and the five numbers add to 33,895; the second command reports that nothing matches (never overwrite an existing output). Write down the start time: `date`.
+6. VM, VM billing only: the reproduction check, 2025 first (expected about 297 s, E, from the earlier 8-proc run).
+       python local_parse.py --bucket $BUCKET --year 2025 --procs 8 2>&1 | tee -a run10k.log
+   Expected RESULT (all fields except elapsed_s): files=6431 errors=0 sentences=39818 by_section={'Business': 12903, 'MD&A': 3039, 'Risk Factors': 23876} total_chars=2330371992. Any difference: STOP, run step 9, paste the RESULT line.
+7. VM, VM billing only: the other years, one after another (about 5 to 8 minutes each, E from 21.7 files per second). A finished year is skipped if you run the loop again after an interruption.
+       for Y in 2022 2023 2024 2026; do python local_parse.py --bucket $BUCKET --year $Y --procs 8 2>&1 | tee -a run10k.log; done
+   Expected: per year files equal the count from step 5, errors 0 or very few. Check the total: `grep -h '^RESULT' out/parse10k/*/result.txt | awk '{split($2,a,"="); s+=a[2]} END {print s}'` prints 33895. Keep the log lines: `grep -h '^RESULT' out/parse10k/*/result.txt > results10k.txt`.
+8. VM, VM billing plus a few cents of storage (E): copy the outputs and the log to the bucket, then check them.
+       gcloud storage cp -r out/parse10k gs://$BUCKET/out/
+       gcloud storage cp run10k.log results10k.txt gs://$BUCKET/out/parse10k/
+       gcloud storage ls gs://$BUCKET/out/parse10k/2025/
+   Expected: stats.parquet, sentences.parquet and result.txt in each of the five year folders. Costs: a few cents at most (E). Then `exit` the tmux session and the VM (two times).
+9. SHELL, stops the billing (do it also when a stop rule fires): stop the VM, verify, and check that no other resource is left running.
+       gcloud compute instances stop aiwr-dl --zone us-central1-a
+       gcloud compute instances describe aiwr-dl --zone us-central1-a --format="value(status)"
+       gcloud compute instances list
+       gcloud container clusters list
+       gcloud compute disks list
+       gcloud composer environments list --locations us-central1
+   Expected: TERMINATED; no cluster; only the disk of aiwr-dl; Composer 0 items. Run these commands in SHELL, never inside the VM (LESSONS 25). A stopped VM costs only its disk.
+10. Follow-up (assistant, no cloud): the cluster half wrote per-file stats too (out/cluster_half/s4/stats, A: the folder is named in decisions.md 2026-11-17). Joining the two stats tables on accession shows which files carry the 485-character total_chars difference (STATUS Next).
+
