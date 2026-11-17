@@ -1,7 +1,7 @@
 # Facts (verified numbers and open assumptions)
 
 Status codes: M = measured by our own scripts, E = estimated (arithmetic or a small sample), A = assumed.
-If docs/decisions.md and this file disagree, this file is current. Last updated: 2026-11-16.
+If docs/decisions.md and this file disagree, this file is current. Last updated: 2026-11-17.
 
 ## Corpus (SEC EDGAR)
 | Fact | Value | Status | Source |
@@ -92,11 +92,16 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Composer cost split | about $14.0 on 2026-11-07 to 08 and about $1.1 on 2026-11-15, read by eye from the daily chart (E). Ownership is owner-stated, not verified: the first run was for this project and the second for another assignment | E | Billing Reports chart |
 | Cost of this project, 2026-11-01 to 11-16 | about $18.6 (E): $19.68 minus about $1.1. Credits used to date minus the second Composer run: about $45.3 (E). The GCP project is shared with other coursework, so these figures are upper-bound estimates | E | arithmetic |
 | Composer and the pipeline | the Composer environment was not used by the pipeline (dags/ is empty; Airflow is a lowest-priority item) | M | repository |
-| Quotas | 12 vCPU in total (binding), N2 32, E2 8, instances 8, external IPs 4, SSD 250 GB, disks 2,048 GB, no GPU | M | gcloud; may change, re-check |
+| Quotas | global CPUS_ALL_REGIONS 12 (the binding one, usage 0 on 2026-11-17); regional CPUS 32 and N2_CPUS 32 (usage 0); IN_USE_ADDRESSES 4; earlier read: E2 8, instances 8, SSD 250 GB, disks 2,048 GB, no GPU | M | gcloud; may change, re-check |
 | List prices | n2-standard-4 about $0.194 per hour; e2-standard-2 about $0.07 per hour; standard storage $0.020 per GB-month | E | price pages |
 | GKE management fee | $0.10 per hour, offset by a monthly free tier for one zonal cluster | E, not verified on the trial | |
 | Spark on GKE | SparkPi 61.6 s end to end; parse of 57 filings with the old parser: spark-submit 80.4 s, job 30.6 s (2 executors with 2 cores) | M | decisions.md |
-| Image spark-parse:v2 | built in 63 s; not yet run on the cluster (expected 391 sentences on the 57 filings) | M | |
+| Image spark-parse:v2 | built in 63 s on 2026-11-10; run on the cluster on 2026-11-17: 57 files an exact match (391 sentences, total_chars 21,386,857); 6,431 files identical to the single machine except total_chars +485 | M | decisions.md 2026-11-17 |
+| Cluster run 1, 6,431 10-Ks of 2025, 4 slots (2 executors x 2 cores, 3g, 2 n2-standard-4 nodes) | elapsed_s 654.5, submit wall 713 s (start-up about 58 s, E); files=6431 errors=0 sentences=39818 by_section={'MD&A': 3039, 'Risk Factors': 23876, 'Business': 12903} total_chars=2330372477 | M, n=1 | single machine 449.3 s (cluster about 1.46x as long, E) |
+| Cluster run 2, same input, 8 slots (8 executors x 1 core, 1500m, 3 nodes) | elapsed_s 608.9, submit wall 650 s (start-up about 41 s, E); RESULT identical to run 1 | M, n=1 | single machine 296.9 s (cluster about 2.05x as long); 8 versus 4 slots only about 7.5 percent faster (E) |
+| Cluster run on 57 filings (prefix 2025/, 4 slots) | elapsed_s 30.8, wall 50 s; identical to the laptop reference | M, n=1 | |
+| total_chars, cluster versus single machine on the 6,431 filings | 2,330,372,477 versus 2,330,371,992: +485 (about 0.00002 percent, E); all other fields equal; not localized | M | open, decisions.md 2026-11-17 |
+| Cost of the cluster half | about $0.9 to $1.3 at list prices for about 1.8 h (cluster existed 18:06 to 19:54 UTC); replace with the Billing figure | E | docs/CLUSTER_RUN_PLAN.md section 6 |
 | Laptop baseline, 57 filings | local_parse.py 6.6 s with 1 process, 2.5 s with 4, 2.2 s with 8 | M | |
 | Gate 2 slice, 57 10-Ks of 2025 | parsed on the laptop (1 process, 6.9 s); stats.parquet 7,711 bytes and sentences.parquet 46,783 bytes uploaded by hand to Cloud Storage; sha256 equal after download; DuckDB query on the downloaded copy: files=57, sentences=391 (Business 109, MD&A 18, Risk Factors 264), total_chars=21,386,857, GATE2 QUERY PASS | M | decisions.md 2026-11-16; src/analysis/gate2_query.py |
 | Single-machine parse, 6,431 10-Ks of filing year 2025, n2-standard-8, parser v2, Cloud Storage mode, 4 procs | elapsed 449.3 s (read and parse 448.4 s); files=6431 errors=0 sentences=39818 by_section={'Business': 12903, 'MD&A': 3039, 'Risk Factors': 23876} total_chars=2330371992 | M, one run (n=1) | gs://<bucket>/logs/run4.log |
@@ -115,7 +120,7 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 - Claude API classification accuracy and cost per sentence.
 - Whether the Atlas free tier supports Search and Vector indexes, and its capacity for sentences and vectors.
 - Whether the gap relates to later outcomes, and how many usable outcome events exist for operating companies.
-- Single-machine versus cluster time on the same 6,431 filings (planned).
+- Single-machine versus cluster time on the same 6,431 filings: done 2026-11-17 (see the rows above); n = 1 each.
 - Volume of 8-K exhibit text (only whole-package size is known). Total AI sentences in the full corpus (about 200,000 is a rough extrapolation) and the cross-year duplicate rate. The 8-K main documents contribute little AI text (E, one shard of 2022: 2 AI sentences in 1,000 filings). Estimate for the 8-K floor (327,796 filings): about 650 to 1,300 AI sentences if every shard looked like the two checked (E); both shards are from 2022 to early 2023, so 2024 to 2026 are not covered and later rates may be higher.
 - Whether Airflow and Pub/Sub earn credit.
 - Effect of fiscal-year alignment on the XBRL join. XBRL coverage: in a 27-company pilot R&D was reported by 8 and capex by 19.

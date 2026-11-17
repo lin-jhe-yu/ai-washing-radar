@@ -259,3 +259,30 @@ Written before any model call. Code: src/classify/llm_gemini.py, src/classify/ru
 - Side by side: shard 00000 (2022-01) 2 AI sentences per 1,000 filings, mean total_chars 4,703; shard-p3-00049 4 per 1,000, mean 6,629.
 - Estimate (E): if every shard looked like these two, the 8-K floor (327,796 filings) holds about 650 to 1,300 AI sentences; a hand-computed Poisson interval on 6 events in 2,000 filings gives about 360 to 2,100. Both shards are from 2022 to early 2023, so 2024 to 2026 are not covered; the share of dev 10-K filings with AI language rose from 18% (2022) to 76% (2026), so later 8-Ks may be higher. 8-K main documents are very unlikely to matter for the AI sentence counts compared with the roughly 200,000 expected from 10-Ks (E). Single-process time for 329 shards: about 11 to 15 minutes (E).
 - Open decisions (owner): the role of the 8-K (outcome events through the items column, or AI text); whether the 8-K needs the cluster at all; how Gate 3 counts the 8-K.
+
+## 2026-11-17 Cluster half of the single-machine comparison
+- Times are UTC, 2026-11-17 (M unless marked). Cluster aiwr-spark created 18:06:03 to 18:12:19, deleted 19:49:06 to 19:54:10 (about 1.8 h in total, E). The third node was added between about 18:56 and 19:24 (exact time not recorded).
+  Teardown verified: clusters, forwarding rules, addresses and Composer empty; instances only aiwr-dl (TERMINATED); disks only the disk of aiwr-dl.
+- Pre-checks: regional CPUS limit 32 usage 0, N2_CPUS 32 usage 0, IN_USE_ADDRESSES limit 4, global CPUS_ALL_REGIONS limit 12 usage 0 (the binding quota). raw/10-K/2025/ holds 6,431 objects. Images spark-parse v2 (built 2026-11-10) and v1 exist.
+- Run 1 (4 slots, 2 executors x 2 cores, 3g, 2 n2-standard-4 nodes), all 6,431 files, started 18:27:30, submit returned 18:39:23 (wall 713 s). RESULT files=6431 errors=0 sentences=39818
+  by_section={'MD&A': 3039, 'Risk Factors': 23876, 'Business': 12903} total_chars=2330372477 elapsed_s=654.5.
+- Diagnostic run (57 filings under the bucket prefix 2025/, 4 slots), 18:54:46 to 18:55:36 (wall 50 s): files=57 errors=0 sentences=391 by_section={'MD&A': 18, 'Risk Factors': 264, 'Business': 109} total_chars=21386857 elapsed_s=30.8, identical to the laptop reference.
+- Run 2 (8 slots, 8 executors x 1 core, 1500m, 3 nodes), 19:24:26 to 19:35:16 (wall 650 s). RESULT identical to run 1 including total_chars=2330372477, elapsed_s=608.9.
+
+Comparison (n = 1 each):
+
+| Setup | Task slots | vCPU | elapsed_s | Submit wall time | RESULT matches the single machine? | Tag |
+|---|---|---|---|---|---|---|
+| One VM n2-standard-8, local_parse.py, Cloud Storage mode | 4 procs | 8 | 449.3 | n/a | reference | M |
+| One VM n2-standard-8 | 8 procs | 8 | 296.9 | n/a | identical to the 4-proc run | M |
+| GKE, 2 x n2-standard-4, 2 executors x 2 cores x 3g | 4 | 8 | 654.5 | 713 s | files, errors, sentences, by_section equal; total_chars +485 | M, n = 1 |
+| GKE, 3 x n2-standard-4, 8 executors x 1 core x 1500m | 8 | 12 | 608.9 | 650 s | identical to the cluster 4-slot run | M, n = 1 |
+| GKE, same 4-slot setup, 57 filings (diagnostic) | 4 | 8 | 30.8 | 50 s | exact match to the laptop reference (391 sentences, total_chars 21,386,857) | M, n = 1 |
+
+- Difference to the single machine: total_chars is 485 higher on the cluster (2330372477 versus 2330371992, about 0.00002 percent, E); files, errors, sentences and by_section are identical. The 57-file run matches exactly, so the cluster image behaves like the laptop; the difference lies in other files and is NOT localized (the single-machine per-file output was lost with the VM). By the plan's rule a difference means the timing does not count strictly; it is reported with this caveat.
+- Arithmetic (E): cluster 4 slots 654.5 s versus single 449.3 s is about 1.46 times as long; cluster 8 slots 608.9 s versus single 296.9 s is about 2.05 times as long; cluster 8 versus 4 slots is only about 7.5 percent faster (654.5 / 608.9 = 1.075), while the single machine went about 1.51 times faster from 4 to 8 procs. Start-up (wall minus elapsed_s, E): about 58 s in run 1, about 41 s in run 2, 19 s for the 57 files.
+- Causes of the slowness at equal slots and of the weak 4 to 8 gain are not diagnosed. Candidates, all assumptions: only 16 partitions with stragglers, the way Cloud Storage is read, 1-core executors.
+- Cost estimate (E): about 0.9 to 1.3 USD at list prices for about 1.8 h (see docs/CLUSTER_RUN_PLAN.md section 6); to be replaced by the Billing figure.
+- Incidents: Cloud Shell credentials expired during the run ("no active account"), fixed with gcloud auth login; SPARK_HOME was empty in the new Cloud Shell session and was set to the existing spark-3.5.9-bin-hadoop3 folder; Cloud Shell was already inside tmux. Logs are in the bucket under out/cluster_half/s4_logs/ and s8_logs/; outputs under out/cluster_half/s4, s8 and c57 (placeholders for the bucket, never the real name).
+- What the numbers do not show: each cell is one run (n = 1), so there is no spread; the setups differ in more than slots (cluster start-up, network path, partition balance, output location, executor shape, and 12 vCPU against 8 for the 8-slot rows); only one year of 10-Ks was parsed and only the parse step was timed. They do not show how the cluster behaves at the 361,691-filing floor, and they do not support a claim that the cluster is faster; here it was slower at equal slots.
+- Open: cause of the 485-character difference (needs per-file stats from a single-machine run; do it when aiwr-dl is started for phases 4 and 5); why 8 slots are only 7.5 percent faster than 4 (not diagnosed).

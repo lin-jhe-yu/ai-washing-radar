@@ -40,3 +40,6 @@
     A chat that has no search tool (for example one opened in another app or account) cannot read it. Fallback: paste docs/STATUS.md and docs/FACTS.md (`cat docs/STATUS.md docs/FACTS.md | pbcopy`).
 30. Type the intro sentence of a new chat instead of copying it: copying a second text overwrites the clipboard. Check what is in the clipboard with `pbpaste | wc -c`.
 31. The owner has two Claude accounts. Use the one that has the project; a chat opened in the other account or app gives an empty project.
+32. After a long spark-submit, check `gcloud config list account` at once; if it is empty (Cloud Shell credentials expired during the 2026-11-17 run), run `gcloud auth login` before the teardown, because the cluster cannot be deleted without credentials.
+33. In a new Cloud Shell session SPARK_HOME is empty. Set it explicitly (`export SPARK_HOME=$HOME/spark-3.5.9-bin-hadoop3`) before spark-submit.
+34. In zsh write `${m}:text` in a message or command; `$m:text` is read as a variable with a modifier and the output is wrong.

@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-11-16 (Monday). Update this file at the end of every session.
+Last updated: 2026-11-17 (Tuesday). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
@@ -31,6 +31,7 @@ Done
 - Check-in deck uploaded 2026-11-16 (17 slides: 11 main and an appendix; the file is kept outside the repository); slides 2 and 8 stay as they are (say orally: the unit is 10-K filings, about 51 per year). The deck plan is docs/CHECKIN_DECK.md.
 - Repo memory documents written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Cold-start tests in Claude Code passed: CLAUDE.md and STATUS.md load automatically; the framing, status, runbook and architecture questions were answered from the repo alone.
 - The claude.ai project "scalable data final project" has the project instructions (docs/ONBOARDING_PROMPT.md) and a synced copy of the key files. A new chat read STATUS.md (last updated 2026-11-10) and answered correctly. The GitHub connector tool of a chat still returns 404 for the private repository; syncing the files into project knowledge replaces it. Click "Sync now" after pushes.
+- Cluster half of the single-machine comparison done 2026-11-17 (M, n = 1 each, 6,431 10-Ks of 2025, image v2): 4 slots 654.5 s against 449.3 s on one machine with 4 procs; 8 slots 608.9 s against 296.9 s with 8 procs (the cluster took about 1.46 and 2.05 times as long, E); 8 versus 4 slots on the cluster only about 7.5 percent faster, cause not diagnosed. Caveat: total_chars is 485 higher on the cluster (+0.00002 percent); files, errors, sentences and by_section are identical and a 57-file run matches exactly; the difference is not localized. Cluster deleted, teardown verified (clusters, forwarding rules, addresses, Composer empty; only aiwr-dl stopped). Cost about $0.9 to $1.3 (E). Details: decisions.md 2026-11-17, docs/CLUSTER_RUN_PLAN.md.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
@@ -38,10 +39,11 @@ Running now
 ## Next (in this order, set 2026-11-16)
 1. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 2. Decide a gold subset labeled by the owner (hard question) to measure agreement with an independent labeler.
-3. Cluster half of the single-machine comparison (costs money: tell the owner the estimate first, delete everything afterwards).
-4. Atlas free tier test (Search and Vector indexes, capacity).
-5. Spark run of the 8-K shard job (needs an image rebuild with a new tag and a first cluster run compared with the local wrapper; optional for speed, since one process takes about 11 to 15 minutes).
-6. Check a 2024 to 2026 8-K shard (name prefix filter in the bucket page) if the 8-K role needs it, then decide the 8-K role.
+3. Atlas free tier test (Search and Vector indexes, capacity).
+4. Spark run of the 8-K shard job (needs an image rebuild with a new tag and a first cluster run compared with the local wrapper; optional for speed, since one process takes about 11 to 15 minutes).
+5. Check a 2024 to 2026 8-K shard (name prefix filter in the bucket page) if the 8-K role needs it, then decide the 8-K role.
+6. Find the cause of the 485-character total_chars difference (needs per-file stats from a single-machine run; do it when aiwr-dl is started for phases 4 and 5).
+7. Replace the cluster cost estimate with the Billing figure (check the Billing report a day later).
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.

@@ -1,6 +1,6 @@
 # Plan: cluster half of the single-machine comparison
 
-Status: plan only, written 2026-11-17. Nothing in this file has been run. The owner runs every cloud command by hand; an assistant in the repo does not run gcloud.
+Status: Run done on 2026-11-17, teardown verified (results in section 4, details in docs/decisions.md 2026-11-17). Plan written 2026-11-17. The owner ran every cloud command by hand; an assistant in the repo does not run gcloud.
 Tags: M measured, E estimated or arithmetic, A assumed (not checked in the docs).
 Where to run: SHELL = Cloud Shell, MAC = laptop terminal. Check the prompt contains "cloudshell" before pasting. Placeholders: `$PROJECT`, `$BUCKET`, region us-central1, zone us-central1-a.
 Do not paste a line with a trailing "# comment" into zsh (LESSONS 7).
@@ -144,14 +144,15 @@ Then read it as in 3.3 with the names s8 (driver_s8.log, s8_logs/). Check first 
 Differences from the single-machine 8-proc run, to state in the write-up: executors of 1 core instead of 2; 12 vCPU in the cluster against 8 vCPU on the VM (E).
 
 ## 4. Comparison table to fill in
-All rows use the same 6,431 10-Ks of filing year 2025 and parser v2. The single-machine rows are measured (M, n = 1, decisions.md 2026-11-10); the cluster rows are blank until the owner runs them.
+All rows use the same 6,431 10-Ks of filing year 2025 and parser v2. The single-machine rows are measured (M, n = 1, decisions.md 2026-11-10); the cluster rows were filled in on 2026-11-17 (measured). The cluster RESULT lines differ from the single-machine one in total_chars only (+485, about 0.00002 percent; cause not localized), so by the rule of section 3.3 the timing counts only with this caveat.
 
-| Setup | Task slots | vCPU | elapsed_s | Submit wall time | RESULT matches? | Tag |
+| Setup | Task slots | vCPU | elapsed_s | Submit wall time | RESULT matches the single machine? | Tag |
 |---|---|---|---|---|---|---|
-| One VM n2-standard-8, local_parse.py, Cloud Storage mode | 4 procs | 8 | 449.3 | n/a | yes (reference) | M |
-| One VM n2-standard-8 | 8 procs | 8 | 296.9 | n/a | yes (identical to 4 procs) | M |
-| GKE, 2 x n2-standard-4, 2 executors x 2 cores | 4 | 8 | ___ | ___ | ___ | M when filled |
-| GKE, 3 x n2-standard-4, 8 executors x 1 core (optional) | 8 | 12 | ___ | ___ | ___ | M when filled |
+| One VM n2-standard-8, local_parse.py, Cloud Storage mode | 4 procs | 8 | 449.3 | n/a | reference | M |
+| One VM n2-standard-8 | 8 procs | 8 | 296.9 | n/a | identical to the 4-proc run | M |
+| GKE, 2 x n2-standard-4, 2 executors x 2 cores x 3g | 4 | 8 | 654.5 | 713 s | files, errors, sentences, by_section equal; total_chars +485 | M, n = 1 |
+| GKE, 3 x n2-standard-4, 8 executors x 1 core x 1500m | 8 | 12 | 608.9 | 650 s | identical to the cluster 4-slot run | M, n = 1 |
+| GKE, same 4-slot setup, 57 filings (diagnostic) | 4 | 8 | 30.8 | 50 s | exact match to the laptop reference (391 sentences, total_chars 21,386,857) | M, n = 1 |
 
 What the numbers show and do not show: each cell is one run (n = 1), so there is no spread and a difference of a few percent is not a finding. They compare the parse step of one year of 10-Ks at 4 and 8 slots only. They do not show how a cluster scales to the 361,691-filing floor, and they say nothing about cost per filing unless the billed hours are added. The single machine and the cluster differ in more than slots (start-up, network path, partition balance, output location, and for 8 slots the vCPU count), so the ratio is a measurement of this setup, not a general speedup. A cluster that is slower at equal slots is an acceptable result and is reported as measured. Earlier extrapolation: one machine would parse all 33,895 10-Ks in about 26 minutes at 8 procs (E, decisions.md), so this table cannot by itself support a claim that the cluster is needed for parsing.
 
@@ -186,3 +187,10 @@ Remaining free-trial credit was $253.58 on 2026-11-16 (M). The run duration (15 
 | Anything that looks like billing you did not expect | stop, run section 0, paste the list outputs |
 
 Never paste the project ID or bucket name in the repo; when you paste output to the assistant in chat, replace them with the placeholders.
+
+## 8. Deviations and incidents (2026-11-17)
+- A diagnostic run on the 57 dev filings (prefix 2025/, 4 slots, output c57) was added before the 8-slot run; it matched the laptop reference exactly (wall 50 s, elapsed_s 30.8).
+- The third node was added between about 18:56 and 19:24 (exact time not recorded), so the cost estimate has an uncertain node-hour count.
+- SPARK_HOME was empty in the new Cloud Shell session and had to be set to the existing spark-3.5.9-bin-hadoop3 folder.
+- Cloud Shell credentials expired during the run ("no active account"); fixed with gcloud auth login.
+- Cloud Shell was already inside tmux, so no new tmux session was started.
