@@ -38,7 +38,7 @@ Running now
 
 ## Next (in this order, set 2026-11-16)
 1. Optional: run gemini-3.8-flash as an extra report if it becomes available.
-2. Decide a gold subset labeled by the owner (hard question) to measure agreement with an independent labeler.
+2. Decide a gold subset labeled by the owner (hard question) to measure agreement with an independent labeler. Step 1 (sheet and pre-registration) is built (decisions.md 2026-11-17) and waits for the owner's labels.
 3. Atlas free tier test (Search and Vector indexes, capacity).
 4. Spark run of the 8-K shard job (needs an image rebuild with a new tag and a first cluster run compared with the local wrapper; optional for speed, since one process takes about 11 to 15 minutes).
 5. Check a 2024 to 2026 8-K shard (name prefix filter in the bucket page) if the 8-K role needs it, then decide the 8-K role.
