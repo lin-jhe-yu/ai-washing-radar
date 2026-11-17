@@ -4,8 +4,9 @@ All numbers are measured (M). Values are percentages. One run per sentence, so t
 
 ## Fixed settings
 
-- Models: primary gemini-3.8-flash (used for the decision), secondary gemini-3.5-flash-lite (reported only). Free tier. Date of this report: 2026-11-16.
-- Prompt: src/classify/prompts/llm_v1.txt, sha256 0becbdaa05dce14687895eab6a7be7e9e9a97274beb784a95bc5f870d15e6711. Input: the sentence only (no section). Frozen; developed on ids 1 to 20 only.
+- Models: primary gemini-3.5-flash-lite (used for the decision), secondary gemini-3.8-flash (reported only). Free tier. Date of this report: 2026-11-16.
+- The primary model was replaced for availability: gemini-3.5-flash-lite became primary after gemini-3.8-flash was unavailable on 2026-11-16, and the owner decided this after the result of gemini-3.5-flash-lite was known (decisions.md, Amendment 4); gemini-3.8-flash is an extra report if it becomes available. The verdict is therefore post-hoc, not a clean pre-registered pass.
+- Prompt: src/classify/prompts/llm_v1.txt, sha256 0becbdaa05dce14687895eab6a7be7e9e9a97274beb784a95bc5f870d15e6711. Input: the sentence only (no section). Frozen. The examples and the instruction wording were developed on ids 1 to 20 only; the guideline text is the project's labeling standard and was refined by adjudicating labeled sentences (decisions.md, Clarification and Amendment 2).
 - Request: temperature 0 (may be silently ignored by these models), thinking level gemini-3.5-flash-lite: minimal (thinking cannot be turned off and counts as output tokens), max output tokens 2048, JSON response restricted to the three labels.
 - An invalid output is retried once; if still invalid it counts as wrong (never as a correct label).
 - Models run for this report: gemini-3.5-flash-lite (the other model was not run).
@@ -77,9 +78,10 @@ Prices in USD per 1M tokens (Google pricing page, read by the owner on 2026-11-1
 
 ## Decision
 
-Models in this report: gemini-3.5-flash-lite. The primary model gemini-3.8-flash was not run, so the rule is not applied.
+Primary model gemini-3.5-flash-lite: macro-F1 88.9 against the threshold 70.8.
 
-LLM DECISION: not evaluated (primary model gemini-3.8-flash not run)
+LLM DECISION: IMPROVED
+(post-hoc: the primary model was replaced after its result was known, decisions.md Amendment 4)
 
 ## What this says and does not say
 

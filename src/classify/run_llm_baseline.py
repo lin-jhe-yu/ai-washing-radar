@@ -28,6 +28,7 @@ OUT_PATH = "docs/results/llm_baseline.md"
 EXPECTED_ROWS = 234
 B_REFERENCE_MACRO_F1 = 67.8  # median over seeds, docs/results/baselines.md
 # Decision rule (fixed before any call): primary model macro-F1 at least B plus 3.0 points. Not a significance test.
+# The primary model is gemini-3.5-flash-lite since Amendment 4 (post-hoc, for availability); see llm_gemini.PRIMARY.
 LLM_MIN_MACRO_F1 = 70.8
 HARD_FLOOR_ACCURACY_PCT = 56.9
 NEAR_DUP_RATIO = 0.85  # assumption: a sentence pair at or above this similarity is treated as a near-duplicate
@@ -43,9 +44,10 @@ ABORT_AFTER_FAILURES = 3
 # Paid-tier list prices in USD per 1M tokens (Google pricing page, read by the owner on 2026-11-16).
 # (valid through date, input, output); thinking tokens are billed as output. The free tier costs 0.
 PRICES = {
-    G.PRIMARY: [("2026-12-31", 0.75, 3.75), ("9999-12-31", 1.50, 7.50)],
-    G.SECONDARY: [("9999-12-31", 0.30, 2.50)],
+    G.MODEL_FLASH: [("2026-12-31", 0.75, 3.75), ("9999-12-31", 1.50, 7.50)],
+    G.MODEL_LITE: [("9999-12-31", 0.30, 2.50)],
 }
+POST_HOC_NOTE = "(post-hoc: the primary model was replaced after its result was known, decisions.md Amendment 4)"
 PRICE_SOURCE = "Google pricing page, read by the owner on 2026-11-16"
 pct = R.pct
 
@@ -205,7 +207,10 @@ def build_report(df, preds, usage, prompt_hash, args_info, b_row, b_subset=None)
              "the uncertainty is the cluster bootstrap over ciks (2,000 resamples, seed 0). Same 234 evaluation sentences as the other baselines.", "",
              "## Fixed settings", "",
              f"- Models: primary {G.PRIMARY} (used for the decision), secondary {G.SECONDARY} (reported only). Free tier. Date of this report: {today}.",
-             f"- Prompt: {G.PROMPT_PATH}, sha256 {prompt_hash}. Input: the sentence only (no section). Frozen; developed on ids 1 to 20 only.",
+             f"- The primary model was replaced for availability: {G.PRIMARY} became primary after {G.SECONDARY} was unavailable on 2026-11-16, "
+             "and the owner decided this after the result of " + G.PRIMARY + " was known (decisions.md, Amendment 4); "
+             + G.SECONDARY + " is an extra report if it becomes available. The verdict is therefore post-hoc, not a clean pre-registered pass.",
+             f"- Prompt: {G.PROMPT_PATH}, sha256 {prompt_hash}. Input: the sentence only (no section). Frozen. The examples and the instruction wording were developed on ids 1 to 20 only; the guideline text is the project's labeling standard and was refined by adjudicating labeled sentences (decisions.md, Clarification and Amendment 2).",
              f"- Request: temperature {G.TEMPERATURE} (may be silently ignored by these models), thinking level "
              + ", ".join(f"{m}: {G.THINKING_LEVEL[m]}" for m in names)
              + f" (thinking cannot be turned off and counts as output tokens), max output tokens {G.MAX_OUTPUT_TOKENS}, "
@@ -264,7 +269,7 @@ def build_report(df, preds, usage, prompt_hash, args_info, b_row, b_subset=None)
     primary = G.PRIMARY
     if primary in res:
         decision = [f"Primary model {primary}: macro-F1 {pct(res[primary][0]['macro_f1'])} against the threshold {LLM_MIN_MACRO_F1:.1f}.", "",
-                    f"LLM DECISION: {decide(100 * res[primary][0]['macro_f1'])}", ""]
+                    f"LLM DECISION: {decide(100 * res[primary][0]['macro_f1'])}", POST_HOC_NOTE, ""]
     else:  # the decision rule belongs to the primary model only; never give a verdict for another model
         decision = [f"Models in this report: {', '.join(names)}. The primary model {primary} was not run, so the rule is not applied.", "",
                     f"LLM DECISION: not evaluated (primary model {primary} not run)", ""]

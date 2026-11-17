@@ -21,10 +21,14 @@ PROMPT_PATH = "src/classify/prompts/llm_v1.txt"
 CACHE_DIR = "data/llm_cache"  # git-ignored
 USAGE_LOG = "data/llm_usage.jsonl"  # git-ignored
 
-PRIMARY = "gemini-3.8-flash"
-SECONDARY = "gemini-3.5-flash-lite"
+MODEL_FLASH = "gemini-3.8-flash"
+MODEL_LITE = "gemini-3.5-flash-lite"
+# Roles: the primary model is the one the decision rule applies to. gemini-3.5-flash-lite became primary for availability
+# (docs/decisions.md, Amendment 4); gemini-3.8-flash is an extra report if it becomes available.
+PRIMARY = MODEL_LITE
+SECONDARY = MODEL_FLASH
 # Lowest thinking level the documentation lists for each model; thinking cannot be turned off.
-THINKING_LEVEL = {PRIMARY: "low", SECONDARY: "minimal"}
+THINKING_LEVEL = {MODEL_FLASH: "low", MODEL_LITE: "minimal"}
 TEMPERATURE = 0  # may be silently ignored on newer models
 MAX_OUTPUT_TOKENS = 2048  # thinking tokens count against it
 TIMEOUT_S = 60

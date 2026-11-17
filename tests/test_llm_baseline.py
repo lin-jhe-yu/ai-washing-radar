@@ -60,17 +60,18 @@ def test_parse_label():
 
 
 def test_request_body_fields():
-    b = G.build_request_body("PROMPT", "A sentence.", G.PRIMARY)
+    b = G.build_request_body("PROMPT", "A sentence.", G.MODEL_FLASH)
     assert b["systemInstruction"]["parts"][0]["text"] == "PROMPT"
     assert b["contents"] == [{"role": "user", "parts": [{"text": "A sentence."}]}]
     gc = b["generationConfig"]
     assert gc["temperature"] == 0 and gc["thinkingConfig"]["thinkingLevel"] == "low"
     assert gc["responseMimeType"] == "application/json"
     assert gc["responseJsonSchema"]["properties"]["label"]["enum"] == ["concrete", "vague", "risk"]
-    assert G.build_request_body("P", "S", G.SECONDARY)["generationConfig"]["thinkingConfig"]["thinkingLevel"] == "minimal"
-    no = G.build_request_body("P", "S", G.PRIMARY, use_schema=False)["generationConfig"]
+    assert G.build_request_body("P", "S", G.MODEL_LITE)["generationConfig"]["thinkingConfig"]["thinkingLevel"] == "minimal"
+    no = G.build_request_body("P", "S", G.MODEL_FLASH, use_schema=False)["generationConfig"]
     assert "responseMimeType" not in no and "responseJsonSchema" not in no and "responseSchema" not in no
-    assert G.request_url(G.PRIMARY) == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
+    assert G.request_url(G.MODEL_FLASH) == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
+    assert G.request_url(G.MODEL_LITE).endswith("/models/gemini-3.5-flash-lite:generateContent")
     assert FAKE_KEY not in json.dumps(b)
 
 
@@ -191,11 +192,11 @@ def test_pacing_between_calls():
 
 def test_cost_arithmetic():
     u = {"input": 1_000_000, "output": 1_000_000, "thinking": 0}
-    assert abs(RL.cost_usd(G.PRIMARY, u, "2026-12-31") - (0.75 + 3.75)) < 1e-9
-    assert abs(RL.cost_usd(G.PRIMARY, u, "2027-01-01") - (1.50 + 7.50)) < 1e-9
-    assert abs(RL.cost_usd(G.SECONDARY, u, "2026-11-16") - (0.30 + 2.50)) < 1e-9
+    assert abs(RL.cost_usd(G.MODEL_FLASH, u, "2026-12-31") - (0.75 + 3.75)) < 1e-9
+    assert abs(RL.cost_usd(G.MODEL_FLASH, u, "2027-01-01") - (1.50 + 7.50)) < 1e-9
+    assert abs(RL.cost_usd(G.MODEL_LITE, u, "2026-11-16") - (0.30 + 2.50)) < 1e-9
     think = {"input": 0, "output": 500_000, "thinking": 500_000}  # thinking is billed as output
-    assert abs(RL.cost_usd(G.PRIMARY, think, "2026-12-31") - 3.75) < 1e-9
+    assert abs(RL.cost_usd(G.MODEL_FLASH, think, "2026-12-31") - 3.75) < 1e-9
 
 
 def test_decision_rule_boundaries():
@@ -329,18 +330,19 @@ def _report_for(models, noisy=False):
 def test_report_secondary_only_gives_no_verdict():
     for noisy in (False, True):
         rep = _report_for([G.SECONDARY], noisy)
-        assert "LLM DECISION: not evaluated (primary model gemini-3.8-flash not run)" in rep
+        assert "LLM DECISION: not evaluated (primary model gemini-3.5-flash-lite not run)" in rep
         assert "LLM DECISION: IMPROVED" not in rep and "LLM DECISION: NOT IMPROVED" not in rep
-        assert "Models run for this report: gemini-3.5-flash-lite" in rep
-        assert "| gemini-3.5-flash-lite |" in rep and "| gemini-3.8-flash |" not in rep  # tables hold the secondary only
+        assert RL.POST_HOC_NOTE not in rep  # the post-hoc note belongs to a verdict only
+        assert "Models run for this report: gemini-3.8-flash" in rep
+        assert "| gemini-3.8-flash |" in rep and "| gemini-3.5-flash-lite |" not in rep  # tables hold the secondary only
         for block in ("Hard question", "Sensitivity: excluding exposed ids", "Bias check by label provenance", "Tokens and equivalent cost"):
             assert block in rep
 
 
 def test_report_primary_only_has_a_verdict_and_no_secondary_rows():
     rep = _report_for([G.PRIMARY])
-    assert "LLM DECISION: IMPROVED" in rep and "Models run for this report: gemini-3.8-flash" in rep
-    assert "| gemini-3.5-flash-lite |" not in rep
+    assert "LLM DECISION: IMPROVED" in rep and "Models run for this report: gemini-3.5-flash-lite" in rep
+    assert "| gemini-3.8-flash |" not in rep
     assert _report_for([G.PRIMARY], noisy=True).count("LLM DECISION:") == 1
 
 
@@ -351,6 +353,20 @@ def test_report_both_models_unchanged_in_structure():
     assert rep.count("LLM DECISION:") == 1 and "LLM DECISION: IMPROVED" in rep
     sec = _report_for([G.PRIMARY, G.SECONDARY], noisy=True)  # the verdict follows the primary model only
     assert sec.count("LLM DECISION:") == 1
+
+
+def test_primary_is_flash_lite_and_the_post_hoc_note_follows_the_verdict():
+    assert G.PRIMARY == "gemini-3.5-flash-lite" and G.SECONDARY == "gemini-3.8-flash"
+    assert G.THINKING_LEVEL[G.PRIMARY] == "minimal" and G.THINKING_LEVEL[G.SECONDARY] == "low"
+    assert RL.MODELS == {"primary": G.MODEL_LITE, "secondary": G.MODEL_FLASH}
+    for models in ([G.PRIMARY], [G.PRIMARY, G.SECONDARY]):
+        lines = _report_for(models).split("\n")
+        k = next(i for i, l in enumerate(lines) if l.startswith("LLM DECISION: "))
+        assert lines[k + 1] == RL.POST_HOC_NOTE  # the note is on the line directly below the verdict
+    for noisy in (False, True):
+        rep = _report_for([G.PRIMARY], noisy)
+        assert "replaced for availability" in rep and "post-hoc" in rep  # settings section and verdict note
+    assert RL.LLM_MIN_MACRO_F1 == 70.8 and RL.EXPOSED_IDS == [44, 46, 147, 230]
 
 
 def test_complete_cache_needs_no_key_and_no_network():
