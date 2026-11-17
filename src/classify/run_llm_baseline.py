@@ -32,6 +32,9 @@ LLM_MIN_MACRO_F1 = 70.8
 HARD_FLOOR_ACCURACY_PCT = 56.9
 NEAR_DUP_RATIO = 0.85  # assumption: a sentence pair at or above this similarity is treated as a near-duplicate
 PREFIX_CHARS = 60
+# Evaluation ids whose content is paraphrased in the prompt's guideline text (owner finding 2026-11-16). Report only:
+# the sensitivity block excludes them; the decision rule still uses all 234 sentences.
+EXPOSED_IDS = [44, 46, 147, 230]
 INVALID = "invalid"
 DEV_MAX_ID = H.CALIBRATION_MAX_ID
 MODELS = {"primary": G.PRIMARY, "secondary": G.SECONDARY}
@@ -145,6 +148,28 @@ def evaluate_predictions(y_true, y_pred, groups, classes):
     return m, boot
 
 
+def sensitivity_rows(df, preds):
+    """Report only: accuracy and macro-F1 of each model on the evaluation rows that are not in EXPOSED_IDS."""
+    keep = ~df["id"].isin(EXPOSED_IDS).to_numpy()
+    y = df["label"].to_numpy()[keep]
+    out = {}
+    for name, p in preds.items():
+        m = H.metrics(y, np.array(p, dtype=object)[keep], H.CLASSES)
+        out[name] = {"n": int(keep.sum()), "accuracy": m["accuracy"], "macro_f1": m["macro_f1"]}
+    return out
+
+
+def model_b_subset(df, splits):
+    """Model B on the same subset: median over seeds of the harness out-of-fold predictions (B is still trained on all training folds)."""
+    keep = ~df["id"].isin(EXPOSED_IDS).to_numpy()
+    per_seed = []
+    for seed in H.SEEDS:
+        oof = H.oof_predictions(df, B.fit_predict_tfidf, splits, seed)
+        per_seed.append(H.metrics(df["label"].to_numpy()[keep], oof[keep], H.CLASSES))
+    summ = H.summarize(per_seed)
+    return {"n": int(keep.sum()), "accuracy": summ["accuracy"][0], "macro_f1": summ["macro_f1"][0]}
+
+
 def source_of(notes):
     m = re.search(r"source=(\w+)", notes)
     return m.group(1) if m else "no_source_tag"
@@ -170,7 +195,7 @@ def provenance_table(df, preds):
     return rows
 
 
-def build_report(df, preds, usage, prompt_hash, args_info, b_row):
+def build_report(df, preds, usage, prompt_hash, args_info, b_row, b_subset=None):
     """preds: {model: list of labels in df order (INVALID allowed)}; usage: {model: summed usage}; pure, no network."""
     today = datetime.date.today().isoformat()
     names = list(preds)
@@ -217,8 +242,18 @@ def build_report(df, preds, usage, prompt_hash, args_info, b_row):
               "| provenance | rows | classes | " + " | ".join(names) + " |", "|---|---|---|" + "---|" * len(names)]
     for g, n_rows, classes, cells in provenance_table(df, preds):
         lines.append(f"| {g} | {n_rows} | {classes} | " + " | ".join(cells) + " |")
-    lines += ["", "Small groups give unstable numbers; read them as a check for a gap, not as results.", "",
-              "## Tokens and equivalent cost", "",
+    lines += ["", "Small groups give unstable numbers; read them as a check for a gap, not as results.", ""]
+    sens = sensitivity_rows(df, preds)
+    lines += ["## Sensitivity: excluding exposed ids (report only, not part of the decision rule)", "",
+              f"Evaluation ids {EXPOSED_IDS} are paraphrased in the prompt's guideline text (decisions.md, Amendment 2) and are removed here; "
+              f"n = {next(iter(sens.values()))['n']} sentences. The decision below still uses all {len(df)}.", "",
+              "| model | accuracy | macro-F1 |", "|---|---|---|"]
+    for n in names:
+        lines.append(f"| {n} | {pct(sens[n]['accuracy'])} | {pct(sens[n]['macro_f1'])} |")
+    if b_subset:
+        lines.append(f"| B TF-IDF + LR (median over seeds, trained on all training folds) | {pct(b_subset['accuracy'])} | {pct(b_subset['macro_f1'])} |")
+    lines += [""]
+    lines += ["## Tokens and equivalent cost", "",
               f"Prices in USD per 1M tokens ({PRICE_SOURCE}); thinking tokens are billed as output. The free tier cost 0; the paid-tier equivalent is shown.", "",
               "| model | input tokens | output tokens | thinking tokens | equivalent cost through 2026-12-31 | from 2027-01-01 |", "|---|---|---|---|---|---|"]
     for n in names:
@@ -341,7 +376,7 @@ def do_run(prompt, prompt_hash, args):
             if i % 20 == 0:
                 print(f"{model}: {i}/{len(df)}", flush=True)
         preds[model], usage[model] = out, tot
-    report = build_report(df, preds, usage, prompt_hash, {"schema": not args.no_schema}, b_row)
+    report = build_report(df, preds, usage, prompt_hash, {"schema": not args.no_schema}, b_row, model_b_subset(df, splits))
     print(report)
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:

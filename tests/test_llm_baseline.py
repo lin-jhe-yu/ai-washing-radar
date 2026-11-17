@@ -297,6 +297,26 @@ def test_report_builds_from_fake_predictions_without_network():
     assert "LLM DECISION: NOT IMPROVED" in RL.build_report(df, preds, usage, PROMPT_HASH, {"schema": False}, b_row)
 
 
+def test_sensitivity_excludes_exposed_ids():
+    df, _ = H.load_eval_data()
+    assert RL.EXPOSED_IDS == [44, 46, 147, 230] and set(RL.EXPOSED_IDS) <= set(df["id"])
+    truth = list(df["label"])
+    wrong = [("vague" if t != "vague" else "risk") if i in RL.EXPOSED_IDS else t for i, t in zip(df["id"], truth)]
+    sens = RL.sensitivity_rows(df, {"perfect_outside": wrong, "all_truth": truth})
+    assert sens["perfect_outside"]["n"] == 230 and sens["perfect_outside"]["accuracy"] == 1.0  # exposed rows are not scored
+    assert sens["all_truth"]["n"] == 230
+    rep = RL.build_report(df, {G.PRIMARY: truth}, {G.PRIMARY: {"input": 1, "output": 1, "thinking": 1}}, PROMPT_HASH, {"schema": True},
+                          {k: 0.5 for k in RL.RB.metric_rows(H.CLASSES)}, {"accuracy": 0.7, "macro_f1": 0.6})
+    assert "Sensitivity: excluding exposed ids (report only" in rep and "[44, 46, 147, 230]" in rep and "n = 230" in rep
+
+
+def test_frozen_prompt_no_longer_contains_the_exposed_wording():
+    for text in ("IoT, 5G and AI are driving", "synthesize data sets", "New AI laws may raise compliance costs",
+                 "We currently use AI solutions, and AI may become important"):
+        assert text not in PROMPT
+    assert "Generic data-analysis purposes" in PROMPT
+
+
 def test_provenance_groups_cover_all_rows():
     df, _ = H.load_eval_data()
     rows = RL.provenance_table(df, {"m": list(df["label"])})

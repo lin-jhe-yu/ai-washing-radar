@@ -42,10 +42,10 @@ A specific about the industry or the world, not the company, does not count.
 
 - Generic aspiration: "We intend to leverage AI to enhance our offerings."
 - Buzzword framing with no mechanism: "AI is transforming the way we do business."
-- Market or industry statements, including AI listed among other technologies driving change (for example "IoT, 5G and AI are driving digital transformation").
+- Market or industry statements, including AI listed among other technologies driving change.
 - "We currently use / are investing in / are focused on AI" with no product, object, amount, or date.
 - A list of product categories or target customers presented as plans, without saying the product exists.
-- Generic data-analysis purposes: "use machine learning to synthesize data sets and derive actionable insights".
+- Generic data-analysis purposes
 - Descriptions of a person's role or background (for example an executive biography that mentions leading AI programs).
 - A sentence about technology change in general that lists AI among many technologies and is not framed as a threat.
 - Marketing tone ("virtuous cycle", "differentiated") never turns a sentence into `concrete` by itself, and never turns a concrete sentence into `vague`. Look at the checkable content only.
@@ -77,14 +77,11 @@ A specific about the industry or the world, not the company, does not count.
 | Machine-learning credit models enabling faster deployment and better underwriting | `concrete` | Specific task (credit underwriting) in a specific process. |
 | An executive oversees transformation using AI and digital technology | `vague` | A person's role, nothing actual. |
 | An internal tool suite used to train and validate AI models | `concrete` | Named, existing tool and what it does. |
-| New AI laws may raise compliance costs | `risk` | Regulatory exposure. |
 | AI use may expose confidential information to third parties | `risk` | Confidentiality risk. |
 | No assurance that our analytics will predict every issue | `risk` | Disclaimer. |
 | Expansion driven by customers adopting a named AI agent platform | `concrete` + `weak_specific` | Named existing product; AI's role not stated. |
 | Our learning platform, described only as AI-driven | `concrete` + `weak_specific` | Named existing product plus an adjective. |
 | A regulator adopted a bulletin on insurers' use of AI | `risk` | Regulatory environment. |
-| IoT, 5G, autonomous vehicles and AI are driving digital transformation | `vague` | Market statement. |
-| We currently use AI solutions, and AI may become important over time | `vague` | No product, number, date, or action. |
 | X Edge AI differs from the competitors above in the following ways: | `not_ai` | AI appears only in a product name; the sentence says nothing about AI. |
 
 ## v0.5 amendments (override v0.4 where they conflict)
