@@ -46,3 +46,5 @@
 35. A VM cannot stop itself: stop and list commands run inside the VM fail with 403 because its service account lacks the permission (see also lesson 25). Run them in Cloud Shell, or press Stop in the Console, which needs no gcloud login and is the fastest way to stop billing.
 36. After Cloud Shell credentials expire, run `gcloud auth list` and select the account that owns the project (`gcloud config set account <account>`), not just any logged-in account: a Google account without access to the project gives 403 on every command. On 2026-11-17 this cost about 7 minutes of extra VM time (E).
 37. Run `gcloud auth login` (and check `gcloud auth list`) before a long run, not at the end, so the stop step does not depend on a fresh login.
+38. Use the same library version in every environment: the apt package python3-lxml and pip lxml decode HTML entities differently (libxml2 2.9 against 2.14), which changed total_chars in 17 of 6,431 files between the VM and the cluster. Pin versions (requirements.txt, Dockerfile).
+39. Print library versions (ENV line) in every run log, so a difference between environments can be explained without a rerun.

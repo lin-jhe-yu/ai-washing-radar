@@ -122,6 +122,7 @@ def main(argv=None):
         print("usage: python src/parse/shard_parse.py <shard.parquet or folder> <out_dir>")
         raise SystemExit(2)
     import pandas as pd
+    print("ENV " + P.env_versions(), flush=True)
     t0 = time.time()
     files = shard_files(argv[0])
     if not files:

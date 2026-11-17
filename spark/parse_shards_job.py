@@ -30,6 +30,9 @@ def add_counts(a, b):
 def main():
     src, out = sys.argv[1], sys.argv[2]
     spark = SparkSession.builder.appName("parse-8k-shards").getOrCreate()
+    print("ENV driver " + S.P.env_versions(), flush=True)
+    execs = spark.sparkContext.parallelize(range(64), 64).mapPartitions(lambda _: [S.P.env_versions()]).distinct().collect()
+    print("ENV executors " + "; ".join(sorted(execs)), flush=True)
     t0 = time.time()
     df = spark.read.parquet(src).select(*S.INPUT_COLS)
     n_shards = len(df.inputFiles())

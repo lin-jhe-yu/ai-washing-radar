@@ -1,5 +1,6 @@
 """Parsing functions shared by the local script and the Spark job (same logic as extract_ai_sentences.py)."""
 import re
+import lxml.etree
 import lxml.html
 
 BLOCK_END = re.compile(rb"(?i)</(?:p|div|tr|td|th|li|h[1-6]|table)>|<br\s*/?>")
@@ -15,6 +16,12 @@ AI_OTHER = re.compile(
 IX_HEADER = re.compile(rb"(?is)<ix:header\b.*?</ix:header>")
 SRC_NEWLINES = re.compile(rb"[\r\n]+")
 SECTION_NAME = {"1": "Business", "1a": "Risk Factors", "7": "MD&A"}
+
+
+def env_versions() -> str:
+    """Library versions that change HTML decoding, for run logs, e.g. 'lxml 6.1.3 libxml2 2.14.6'."""
+    lx = ".".join(str(x) for x in lxml.etree.LXML_VERSION[:3])
+    return f"lxml {lx} libxml2 " + ".".join(str(x) for x in lxml.etree.LIBXML_VERSION[:3])
 
 
 def html_to_text(raw: bytes) -> str:

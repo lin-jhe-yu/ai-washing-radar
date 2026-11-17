@@ -37,6 +37,9 @@ def proc(kv):
 def main():
     src, out = sys.argv[1], sys.argv[2]
     spark = SparkSession.builder.appName("parse-10k").getOrCreate()
+    print("ENV driver " + P.env_versions(), flush=True)
+    execs = spark.sparkContext.parallelize(range(64), 64).mapPartitions(lambda _: [P.env_versions()]).distinct().collect()
+    print("ENV executors " + "; ".join(sorted(execs)), flush=True)
     t0 = time.time()
     res = spark.sparkContext.binaryFiles(src, 16).map(proc).cache()
     stats = spark.createDataFrame(res.map(lambda r: r[0]), STAT_SCHEMA)

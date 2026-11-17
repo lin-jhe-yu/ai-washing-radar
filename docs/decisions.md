@@ -324,3 +324,24 @@ Per-year results (errors 0 everywhere, M; the last column group and the total ro
 - Gate 3: the 10-K part of the floor (33,895 of 361,691 filings) is now parsed at scale in 26.7 min on one machine (M for the times); the 8-K part (327,796 filings, 329 shards) is NOT parsed. Gate 3 is not judged; the owner decides with criteria, evidence and fallback, and the role of the 8-K is open.
 - Incidents (no account name is recorded in the repository): (1) the shell on the VM was used to run stop and list commands; they failed with 403 because the VM service account has no such permission (harmless; stopping must be done in Cloud Shell or the Console); (2) Cloud Shell credentials had expired ("no active account"); (3) gcloud auth login with a Google account that does not own the project gave 403 on every command; fixed with gcloud auth list and gcloud config set account to the project-owner account; the VM ran about 7 minutes longer than needed because of this (E).
 - Open: sample check of the 2022 sentences before any reading of the trend; cause of the +485 total_chars difference (join the per-file stats of out/parse10k/2025 with the cluster stats on accession); the earlier rough figure of about 200,000 AI sentences for the whole corpus (FACTS.md) is not revised here, since the 8-K part is not parsed.
+
+## 2026-11-17 Cause of the 485-character difference
+- Finding (M): the +485 total_chars difference between the single-machine run and the cluster half (6,431 filings of 2025) comes from the lxml and libxml2 versions. Joined on accession, the per-file stats show: the same 6,431 accessions; errors 0 on both sides; ai_1, ai_1a, ai_7 and len_7 identical in all files (so the AI sentence counts are identical in all 6,431 files); len_1 differs in 1 file (-2); len_1a in 2 files (-4 in total); total_chars differs in 17 files (0.26 percent of files; deltas from -24 to +210; 7 negative, 10 positive; sum +485).
+- Rerun of parse_lib.html_to_text on 8 of the 17 files in two environments (M): lxml 4.8.0 with libxml2 2.9.12 reproduces the cluster total_chars in all 8; lxml 6.1.3 with libxml2 2.14.6 reproduces the single-machine total_chars in all 8.
+
+| accession | single machine | cluster | lxml 4.8.0 (libxml2 2.9.12) | lxml 6.1.3 (libxml2 2.14.6) |
+|---|---|---|---|---|
+| 0001104659-25-023407 | 15037 | 15043 | 15043 | 15037 |
+| 0001104659-25-023409 | 15022 | 15046 | 15046 | 15022 |
+| 0001104659-25-023411 | 15070 | 15094 | 15094 | 15070 |
+| 0001104659-25-029616 | 16403 | 16423 | 16423 | 16403 |
+| 0001712543-25-000056 | 153367 | 153577 | 153577 | 153367 |
+| 0000950170-25-034279 | 272635 | 272633 | 272633 | 272635 |
+| 0000950170-25-017122 | 435203 | 435201 | 435201 | 435203 |
+| 0001104659-25-025600 | 313911 | 314063 | 314063 | 313911 |
+
+- Mechanism seen in the text (M): the old libxml2 leaves some entities undecoded (for example "&filig;led" and "e&fflig;ectiveness" instead of the ligature characters, and a missing dagger after "10.18"); the new one decodes them.
+- Cause in the build (M for the Dockerfile, A for the VM): spark/Dockerfile installed the system package python3-lxml (older), while the VM used pip install lxml (the latest at the time; the exact VM version was not logged, A).
+- Decision (owner agreed 2026-11-17): rebuild the image as v3 with lxml pinned by pip (lxml==6.1.3, A: assumed to reproduce the single-machine numbers) and log library versions in every run (ENV line in local_parse.py and shard_parse.py; driver and executor values in the Spark jobs). html_to_text and the RESULT line format are unchanged. The Spark jobs' ENV code is not run locally (pyspark is not installed here), only syntax-checked (M).
+- Not known (A): the other 9 differing files were not tested (assumed the same cause); the cluster's libxml2 version was not logged (assumed the apt version of the image); the exact lxml version of the VM; whether v3 reproduces the single-machine numbers on all 6,431 files (to be verified on the 57 dev files and the 17 differing accessions before the full Spark pass).
+- Side finding (A, not acted on): ligature characters are not matched by the keyword rules in either version, so a keyword written with a ligature would be missed. Unicode NFKC normalization could help but would change the baselines and needs re-baselining. Listed in STATUS Next.

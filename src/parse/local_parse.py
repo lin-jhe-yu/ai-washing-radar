@@ -73,6 +73,7 @@ def main(argv=None):
     ap.add_argument("--out-root", default=OUT_ROOT)
     ap.add_argument("--force", action="store_true", help="rerun a year that already has result.txt")
     a = ap.parse_args(argv)
+    print("ENV " + P.env_versions(), flush=True)
     out = a.out or (os.path.join(a.out_root, a.year) if a.year else "/tmp/local_parse_out")
     mark = os.path.join(out, "result.txt")
     if a.year and os.path.exists(mark) and not a.force:
