@@ -138,11 +138,12 @@ Cost estimate: n2-standard-8 is about $0.39 per hour at list price (estimate); t
     gcloud compute disks list
 Nothing should be running unless a download is meant to run. Look at Billing, Reports once a week and write the real numbers into docs/FACTS.md.
 
-## 10. 10-K floor parse on one VM, years 2022 to 2026 [not tested on the VM; the code ran locally on the 57 dev files]
+## 10. 10-K floor parse on one VM, years 2022 to 2026 [tested on the VM on 2026-11-17]
 Goal: parse all 33,895 10-K main documents of filing years 2022 to 2026 (raw/10-K/<year>/) with src/parse/local_parse.py, one year per call, 8 processes, and keep per-year outputs. The parser logic is unchanged; the 57 dev files give the reference numbers (decisions.md, FACTS.md) on the laptop with the new options.
 Placeholders: <PROJECT> and <BUCKET> (on SHELL and VM: PROJECT=$(gcloud config get-value project), BUCKET=aiwr-$PROJECT; never write the real values into a file). Where each step runs: MAC, SHELL (Cloud Shell), VM (inside tmux).
 New options of local_parse.py: `--year Y` reads raw/10-K/Y/ and writes out/parse10k/Y/ (stats.parquet with one row per file and the columns key and n_sentences, sentences.parquet, result.txt); a year with result.txt is skipped on a rerun (`--force` runs it again); the RESULT line has the same format as before. Output stays on the VM disk until you copy it (step 8).
 Stop rules: (1) if the 2025 result differs from the earlier single-machine result in any field except elapsed_s, STOP and report before any other year; (2) if the whole run is not finished within 2 hours of the start, stop the VM (step 9) and report. Expected cost about 0.4 to 0.6 USD (E: n2-standard-8 list price about $0.39 per hour, not re-checked; about 1 to 1.5 hours including set-up). The real figure is read from the Billing report a day later.
+Actual run of 2026-11-17 (M): the VM session took 47 min 6 s (start 21:11:58, stop 21:59:04 UTC), of which the five parse calls took 1,603.4 s (26.7 min, E, sum of elapsed_s: 351.3, 337.8, 304.0, 311.0, 299.3); cost about 0.31 USD (E). aiwr-dl stays n2-standard-8, so step 1 prints n2-standard-8 and the change is not needed again.
 
 1. SHELL, free: check that nothing else runs and see the VM state.
        gcloud compute instances list
@@ -154,7 +155,7 @@ Stop rules: (1) if the 2025 result differs from the earlier single-machine resul
 3. SHELL, costs money from now (about $0.39 per hour): start the VM, wait 30 to 60 seconds, connect (LESSONS 2, 3).
        gcloud compute instances start aiwr-dl --zone us-central1-a
        gcloud compute ssh aiwr-dl --zone us-central1-a
-   Expected: the start command prints the VM as RUNNING and the ssh prompt shows aiwr-dl. The prompt must show aiwr-dl before you paste anything. Fallback: the SSH button in the console.
+   Before the long run check the login with `gcloud auth list` (the active account must be the project owner; run `gcloud auth login` now if not, LESSONS 36, 37). Expected: the start command prints the VM as RUNNING and the ssh prompt shows aiwr-dl. The prompt must show aiwr-dl before you paste anything. Fallback: the SSH button in the console.
 4. VM, costs money (the VM bills until step 9; no other charge): environment and files (the virtual environment from section 3 has no lxml).
        tmux new -s parse10k
        source ~/venv/bin/activate
@@ -187,6 +188,7 @@ Stop rules: (1) if the 2025 result differs from the earlier single-machine resul
        gcloud container clusters list
        gcloud compute disks list
        gcloud composer environments list --locations us-central1
-   Expected: TERMINATED; no cluster; only the disk of aiwr-dl; Composer 0 items. Run these commands in SHELL, never inside the VM (LESSONS 25). A stopped VM costs only its disk.
+   Expected: TERMINATED; no cluster; only the disk of aiwr-dl; Composer 0 items. Run these commands in SHELL, never inside the VM (they fail with 403 there, LESSONS 25, 35). A stopped VM costs only its disk.
+   Account check first: `gcloud auth list` must show the project-owner account as active; if another account is active (every command gives 403) run `gcloud config set account <owner account>` (LESSONS 36). Fallback that needs no gcloud login and stops billing fastest: the Stop button of the VM in the Console (Compute Engine, VM instances), then check the status there.
 10. Follow-up (assistant, no cloud): the cluster half wrote per-file stats too (out/cluster_half/s4/stats, A: the folder is named in decisions.md 2026-11-17). Joining the two stats tables on accession shows which files carry the 485-character total_chars difference (STATUS Next).
 

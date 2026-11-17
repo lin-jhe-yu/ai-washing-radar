@@ -9,7 +9,7 @@ Last updated: 2026-11-17 (Tuesday). Update this file at the end of every session
 - The GCP free trial ends 2027-01-01 (credit left $253.58 of $300 on 2026-11-16, M; earlier about $262 on 2026-11-08).
 
 ## Where we are (week C of weeks A to G)
-Gate 1 (labels): PASS on 2026-11-08. Gate 2 (one small slice, download to stored and queryable): not reached on 2026-11-15 (M); passed on 2026-11-16 after the slice test (M, decisions.md 2026-11-16). Gate 3 (corpus floor): files for the floor are in the bucket; the owner decides the gate with criteria, evidence and fallback. The criterion in docs/PROJECT_BRIEF.md is "full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB)"; parsing at that scale has not been run.
+Gate 1 (labels): PASS on 2026-11-08. Gate 2 (one small slice, download to stored and queryable): not reached on 2026-11-15 (M); passed on 2026-11-16 after the slice test (M, decisions.md 2026-11-16). Gate 3 (corpus floor): files for the floor are in the bucket; the owner decides the gate with criteria, evidence and fallback. The criterion in docs/PROJECT_BRIEF.md is "full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB)"; the 10-K part (33,895 filings) was parsed at scale on 2026-11-17 in about 26.7 min of parsing on one machine (M for the times, decisions.md 2026-11-17); the 8-K part (327,796 filings, 329 shards) is not parsed; Gate 3 is not judged.
 
 Done
 - Sources and counts verified: the SEC full-index and the bulk submissions file agree on distinct filings (docs/FACTS.md).
@@ -21,7 +21,7 @@ Done
 - Single-machine baseline script src/parse/local_parse.py validated locally on 57 filings.
 - Single-machine baseline measured on the 6,431 10-Ks of 2025 (n2-standard-8, parser v2, Cloud Storage mode): 4 procs 449.3 s, 8 procs 296.9 s, identical RESULT lines (M, n=1 each). Details in docs/FACTS.md and decisions.md 2026-11-10.
 - 8-K download (phases 2 and 3) finished about 2026-11-11 10:46 on the VM clock (E, arithmetic: start 2026-11-10 about 16:27 plus 65,978 s): 327,796 filings ok, 0 failed, 329 shards (87 in phase2, 242 in phase3), 65,978 s (about 18.3 h, E), 4.97 requests per second, HTTP 200 x 327,796 and 503 x 115 (retried, none failed) (M). The corpus floor (33,895 10-K + 327,796 8-K = 361,691 filings) is complete in Cloud Storage (M). Details in docs/FACTS.md and decisions.md 2026-11-11.
-- VM aiwr-dl is stopped (TERMINATED), not deleted, because phases 4 and 5 (the 2020 and 2021 filings) still need it; only its disk is billed while it is stopped.
+- VM aiwr-dl is stopped (TERMINATED), machine type n2-standard-8 since 2026-11-17, not deleted, because phases 4 and 5 (the 2020 and 2021 filings) still need it; only its disk is billed while it is stopped.
 - Grouped evaluation harness and two floors done (src/classify/eval_harness.py, run_floors.py, tests/test_eval_harness.py, results in docs/results/floors.md): n = 234 sentences from 97 companies, majority class accuracy 49.1%, section rule accuracy 68.8% and macro-F1 51.4% (M, grouped 5-fold CV, 10 seeds). Nothing trained yet.
 - Rule and TF-IDF baselines done (src/classify/baselines.py, run_baselines.py, tests/test_baselines.py, results in docs/results/baselines.md; untuned, M): rule A macro-F1 62.1%; TF-IDF text only (B) accuracy 73.1%, macro-F1 67.8%; with section (C) 70.5% and 62.9%; section rule 68.8% and 51.4%. Paired median macro-F1 difference to the section rule: B +16.4, C +11.4 points. Hard question (Business and MD&A, n = 102): D macro-F1 52.2%, accuracy 52.9% against a 56.9% floor; too few rows to conclude. Intervals are wide.
 - Gate 2 slice test (2026-11-16, M): the 57 dev 10-Ks of 2025 were parsed on the laptop (local_parse.py, 1 process, 6.9 s), the two Parquet files were uploaded to Cloud Storage by hand and downloaded back with equal sha256, and DuckDB SQL (src/analysis/gate2_query.py) reproduced files=57, sentences=391, total_chars=21,386,857 (GATE2 QUERY PASS). Limits and criteria: decisions.md 2026-11-16.
@@ -32,6 +32,7 @@ Done
 - Repo memory documents written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Cold-start tests in Claude Code passed: CLAUDE.md and STATUS.md load automatically; the framing, status, runbook and architecture questions were answered from the repo alone.
 - The claude.ai project "scalable data final project" has the project instructions (docs/ONBOARDING_PROMPT.md) and a synced copy of the key files. A new chat read STATUS.md (last updated 2026-11-10) and answered correctly. The GitHub connector tool of a chat still returns 404 for the private repository; syncing the files into project knowledge replaces it. Click "Sync now" after pushes.
 - Cluster half of the single-machine comparison done 2026-11-17 (M, n = 1 each, 6,431 10-Ks of 2025, image v2): 4 slots 654.5 s against 449.3 s on one machine with 4 procs; 8 slots 608.9 s against 296.9 s with 8 procs (the cluster took about 1.46 and 2.05 times as long, E); 8 versus 4 slots on the cluster only about 7.5 percent faster, cause not diagnosed. Caveat: total_chars is 485 higher on the cluster (+0.00002 percent); files, errors, sentences and by_section are identical and a 57-file run matches exactly; the difference is not localized. Cluster deleted, teardown verified (clusters, forwarding rules, addresses, Composer empty; only aiwr-dl stopped). Cost about $0.9 to $1.3 (E). Details: decisions.md 2026-11-17, docs/CLUSTER_RUN_PLAN.md.
+- 10-K floor parse done 2026-11-17 (M, decisions.md 2026-11-17): all 33,895 10-Ks of filing years 2022 to 2026 parsed on aiwr-dl (n2-standard-8, 8 procs, one call per year), errors 0, 145,414 AI sentences (E, arithmetic), about 26.7 min of parsing (E), VM session 47 min, cost about 0.31 USD (E). The 2025 reproduction matches the earlier single-machine result except elapsed_s (311.0 s versus 296.9 s). Outputs in the bucket under out/parse10k/<year>/ (stats, sentences, result.txt). Sentences per filing rise from 1.08 (2022) to 10.38 (2026, partial year): an observation (A), not a finding; a manual sample of 2022 sentences is needed first.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
@@ -42,9 +43,10 @@ Running now
 3. Atlas free tier test (Search and Vector indexes, capacity).
 4. Spark run of the 8-K shard job (needs an image rebuild with a new tag and a first cluster run compared with the local wrapper; optional for speed, since one process takes about 11 to 15 minutes).
 5. Check a 2024 to 2026 8-K shard (name prefix filter in the bucket page) if the 8-K role needs it, then decide the 8-K role.
-6. Find the cause of the 485-character total_chars difference (needs per-file stats from a single-machine run; do it when aiwr-dl is started for phases 4 and 5).
-7. Replace the cluster cost estimate with the Billing figure (check the Billing report a day later).
-8. Run the 10-K floor parse on the VM (years 2022 to 2026, 33,895 filings): code and run sheet are ready (docs/RUNBOOK.md section 10); the owner starts aiwr-dl and runs it.
+6. Sample-check the 2022 sentences before interpreting the trend.
+7. Join the 2025 per-file stats (out/parse10k/2025/stats.parquet) with the cluster stats (out/cluster_half/s4, folder name unchecked, A) on accession to localize the +485 total_chars difference (download both from the Console to data/).
+8. Decide the role of the 8-K and Gate 3 handling for the 8-K shards.
+9. Replace the cost estimates of the cluster half and of the 10-K VM session with the Billing figure (check the Billing report a day later).
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
@@ -65,7 +67,7 @@ Earlier list (kept for reference; superseded 2026-11-16 by the list above where 
 - After the pilot scripts read SEC_USER_AGENT from the environment, an export of HEAD with `git archive` contains no personal e-mail. The history still contains the Gmail author address (42 commits, M) and the university address in the three pilot scripts. Rewrite the history only if the assignment requires the repository itself.
 - Repository language rule: done. Commit c33e20e translated the comments in the three pilot scripts; a Han scan of all tracked text files on 2026-11-16 found no hits (M).
   The 13 PNG figures were not checked: Han glyphs inside image pixels need a visual check (open).
-- Billing: look up the actual cost of the benchmark VM and the download VM in the Billing Reports and replace the estimates (E) in docs/FACTS.md with measured values (M). Owner task: done 2026-11-16 for the totals (docs/FACTS.md). Billing does not split Compute Engine ($3.90, all VMs of the shared project) by VM, so the per-VM estimates stay E.
+- Billing: look up the actual cost of the benchmark VM and the download VM in the Billing Reports and replace the estimates (E) in docs/FACTS.md with measured values (M). Owner task: done 2026-11-16 for the totals (docs/FACTS.md). Billing does not split Compute Engine ($3.90, all VMs of the shared project) by VM, so the per-VM estimates stay E. The cluster half (2026-11-17) and the 10-K parse VM session (2026-11-17, about 0.31 USD, E) also wait for the Billing figure.
 - Composer note: a Cloud Composer environment ("adsp-airflow") cost about $15.14 of usage before credits (covered by the free trial). The owner states the first run was for this project and the second for another assignment; none exists now (list returned 0 items, M). Check Composer at the end of every job (LESSONS 28).
 
 ## Open questions and risks

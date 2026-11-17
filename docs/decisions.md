@@ -299,3 +299,28 @@ Written before the owner labeled anything. No model output, no label value and n
 - Interpretation rule (A, assumed): if Gemini macro-F1 against owner labels is more than 10 points below its macro-F1 against existing labels on the same sentences, the report states that 88.9 mostly reflects agreement with AI labels and is not an independent accuracy. Otherwise the report says there is no clear sign of circularity, with the small-n caveat. The numbers are reported in both cases.
 - Fallback: if Gemini drops by more than 10 points, full-scale classification uses model B, or both are reported side by side, and the circularity caveat stays in the report.
 - Limits: the owner is the same person who adjudicated other rows and set the guideline, so the gold labels are independent of the AI labelers but not of the owner's own earlier decisions; 54 sentences from one section group cannot support a claim about the Risk Factors rows. Every number above is M unless marked E or A.
+
+## 2026-11-17 10-K floor parse, 2022 to 2026, on one VM
+All times UTC, 2026-11-17; M measured unless marked E (estimate or arithmetic) or A (assumed).
+- VM aiwr-dl: machine type changed from e2-standard-2 to n2-standard-8 at 21:08:41, started 21:11:58, stopped 21:59:04 (47 min 6 s = 0.785 h, E arithmetic). The type stays n2-standard-8; a stopped VM costs only its 20 GB pd-standard disk. Cost about 0.31 USD plus the disk (E: 0.785 h x about 0.39 USD per hour, list price not re-checked); to be replaced by the Billing figure. The whole session took 47 min against the plan of 60 to 90 min.
+- Code reached the VM through the bucket folder code/ (local_parse.py 5,590 bytes, parse_lib.py 2,537 bytes, uploaded 21:10 to 21:11); commit 5acb244 is the code version. Command per year: python local_parse.py --bucket <BUCKET> --year Y --procs 8 (8 vCPU, 8 processes).
+- Object counts per year under raw/10-K/ (checked 21:14): 2022 7,538; 2023 7,118; 2024 6,631; 2025 6,431; 2026 6,177; total 33,895.
+- Reproduction check, 2025 first: the RESULT line is identical to the earlier single-machine run in every field except elapsed_s (311.0 s versus 296.9 s, about 5 percent slower, E): files=6431 errors=0 sentences=39818 by_section Business 12903, MD&A 3039, Risk Factors 23876, total_chars=2330371992.
+
+Per-year results (errors 0 everywhere, M; the last column group and the total row are arithmetic, E):
+
+| Year | Files | Errors | Sentences | Business | MD&A | Risk Factors | total_chars | elapsed_s | Sentences per filing (E) | Risk Factors share (E) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2022 | 7,538 | 0 | 8,120 | 5,589 | 1,122 | 1,409 | 2,608,884,206 | 351.3 | 1.08 | 17% |
+| 2023 | 7,118 | 0 | 9,945 | 6,215 | 1,251 | 2,479 | 2,491,659,539 | 337.8 | 1.40 | 25% |
+| 2024 | 6,631 | 0 | 23,413 | 9,036 | 2,151 | 12,226 | 2,372,819,145 | 304.0 | 3.53 | 52% |
+| 2025 | 6,431 | 0 | 39,818 | 12,903 | 3,039 | 23,876 | 2,330,371,992 | 311.0 | 6.19 | 60% |
+| 2026 (partial year) | 6,177 | 0 | 64,118 | 18,470 | 4,675 | 40,973 | 2,269,234,425 | 299.3 | 10.38 | 64% |
+| Total (E, arithmetic) | 33,895 | 0 | 145,414 | 52,213 | 12,238 | 80,963 | 12,072,969,307 | 1,603.4 | | |
+
+- Totals: files 33,895 (M, the grep sum equals the bucket counts); errors 0; sentences 145,414 (E); total_chars 12,072,969,307 (E); elapsed_s sum 1,603.4 (about 26.7 min, E); about 21.1 files per second (E).
+- Outputs in the bucket: out/parse10k/<year>/ with result.txt, stats.parquet and sentences.parquet for each of the five years (15 files, 16.5 MiB), plus out/parse10k/run10k.log and results10k.txt; the five result.txt objects were confirmed. Bucket name: <BUCKET>.
+- Observation (A, not a finding): sentences per filing rise from 1.08 (2022) to 1.40, 3.53, 6.19 and 10.38 (2026) (E) and the Risk Factors share from 17 to 25, 52, 60 and 64 percent (E), while total characters stay similar. Possible causes (assumptions): real growth of AI mentions, or keyword-rule effects (for example the pattern \bLLMs?\b also matches the law degree). A manual sample of 2022 sentences is needed before any interpretation. 2026 is a partial year (filings so far).
+- Gate 3: the 10-K part of the floor (33,895 of 361,691 filings) is now parsed at scale in 26.7 min on one machine (M for the times); the 8-K part (327,796 filings, 329 shards) is NOT parsed. Gate 3 is not judged; the owner decides with criteria, evidence and fallback, and the role of the 8-K is open.
+- Incidents (no account name is recorded in the repository): (1) the shell on the VM was used to run stop and list commands; they failed with 403 because the VM service account has no such permission (harmless; stopping must be done in Cloud Shell or the Console); (2) Cloud Shell credentials had expired ("no active account"); (3) gcloud auth login with a Google account that does not own the project gave 403 on every command; fixed with gcloud auth list and gcloud config set account to the project-owner account; the VM ran about 7 minutes longer than needed because of this (E).
+- Open: sample check of the 2022 sentences before any reading of the trend; cause of the +485 total_chars difference (join the per-file stats of out/parse10k/2025 with the cluster stats on accession); the earlier rough figure of about 200,000 AI sentences for the whole corpus (FACTS.md) is not revised here, since the 8-K part is not parsed.

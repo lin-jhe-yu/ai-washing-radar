@@ -43,3 +43,6 @@
 32. After a long spark-submit, check `gcloud config list account` at once; if it is empty (Cloud Shell credentials expired during the 2026-11-17 run), run `gcloud auth login` before the teardown, because the cluster cannot be deleted without credentials.
 33. In a new Cloud Shell session SPARK_HOME is empty. Set it explicitly (`export SPARK_HOME=$HOME/spark-3.5.9-bin-hadoop3`) before spark-submit.
 34. In zsh write `${m}:text` in a message or command; `$m:text` is read as a variable with a modifier and the output is wrong.
+35. A VM cannot stop itself: stop and list commands run inside the VM fail with 403 because its service account lacks the permission (see also lesson 25). Run them in Cloud Shell, or press Stop in the Console, which needs no gcloud login and is the fastest way to stop billing.
+36. After Cloud Shell credentials expire, run `gcloud auth list` and select the account that owns the project (`gcloud config set account <account>`), not just any logged-in account: a Google account without access to the project gives 403 on every command. On 2026-11-17 this cost about 7 minutes of extra VM time (E).
+37. Run `gcloud auth login` (and check `gcloud auth list`) before a long run, not at the end, so the stop step does not depend on a fresh login.
