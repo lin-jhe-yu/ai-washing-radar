@@ -53,6 +53,7 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Dev sample | 399 10-Ks, 70 8-Ks, 1,587 AI sentences; one 10-K (C3.ai FY2026) holds 494 (31%) | M | |
 | Share of dev operating-company 10-Ks with AI language, 2020 to 2026 | 15%, 4%, 19%, 18%, 31%, 62%, 76% (about 50 filings per year, 95% intervals about plus or minus 13 points) | M, small sample | eda_figures.py |
 | Earlier pilot | 4% (2019) to 51% (2025), Items 1A and 7 only, a lower bound | M | pilot |
+| 8-K shard phase2 shard-00000 (7,967,793 bytes), local wrapper src/parse/shard_parse.py | 1,000 rows, all http_status 200; filings 1,000, skipped 0, errors 0; ai_sentences 2 (one filing, Item 2.02); total_chars 4,702,704 (mean 4,703, median 3,684, max 58,249); elapsed 1.8 s (n=1). Extrapolation to 329 shards about 10 to 14 minutes in one process (E). Observation (E, one shard of 2022): 8-K main documents hold very little AI text; extracted text is much smaller than the raw document (mean 4,703 characters against about 40 KB raw); exhibits not downloaded (assumption A) | M (shard numbers), E (extrapolation, observation) | local run 2026-11-16; decisions.md 2026-11-16 |
 
 ## Labels
 | Fact | Value | Status | Source |
@@ -114,6 +115,6 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 - Whether the Atlas free tier supports Search and Vector indexes, and its capacity for sentences and vectors.
 - Whether the gap relates to later outcomes, and how many usable outcome events exist for operating companies.
 - Single-machine versus cluster time on the same 6,431 filings (planned).
-- Volume of 8-K exhibit text (only whole-package size is known). Total AI sentences in the full corpus (about 200,000 is a rough extrapolation) and the cross-year duplicate rate.
+- Volume of 8-K exhibit text (only whole-package size is known). Total AI sentences in the full corpus (about 200,000 is a rough extrapolation) and the cross-year duplicate rate. The 8-K main documents contribute little AI text (E, one shard of 2022: 2 AI sentences in 1,000 filings).
 - Whether Airflow and Pub/Sub earn credit.
 - Effect of fiscal-year alignment on the XBRL join. XBRL coverage: in a 27-company pilot R&D was reported by 8 and capex by 19.

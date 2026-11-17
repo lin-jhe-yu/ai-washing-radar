@@ -61,7 +61,7 @@ Copy gcs_shard_downloader.py to the VM the same way, then:
 ## 6. Parser image with Cloud Build [tested]
 MAC:
     rm -rf /tmp/aiwr_build && mkdir /tmp/aiwr_build
-    cp spark/Dockerfile spark/parse_job.py src/parse/parse_lib.py /tmp/aiwr_build/
+    cp spark/Dockerfile spark/parse_job.py spark/parse_shards_job.py src/parse/parse_lib.py src/parse/shard_parse.py /tmp/aiwr_build/
     tar czf ~/Desktop/aiwr_build_vN.tgz -C /tmp aiwr_build
 SHELL (upload the file with the three-dot menu, Upload, then):
     cd ~ && rm -rf aiwr_build && tar xzf aiwr_build_vN.tgz && cd aiwr_build
