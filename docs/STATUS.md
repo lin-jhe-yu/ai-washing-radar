@@ -26,6 +26,7 @@ Done
 - Rule and TF-IDF baselines done (src/classify/baselines.py, run_baselines.py, tests/test_baselines.py, results in docs/results/baselines.md; untuned, M): rule A macro-F1 62.1%; TF-IDF text only (B) accuracy 73.1%, macro-F1 67.8%; with section (C) 70.5% and 62.9%; section rule 68.8% and 51.4%. Paired median macro-F1 difference to the section rule: B +16.4, C +11.4 points. Hard question (Business and MD&A, n = 102): D macro-F1 52.2%, accuracy 52.9% against a 56.9% floor; too few rows to conclude. Intervals are wide.
 - Gate 2 slice test (2026-11-16, M): the 57 dev 10-Ks of 2025 were parsed on the laptop (local_parse.py, 1 process, 6.9 s), the two Parquet files were uploaded to Cloud Storage by hand and downloaded back with equal sha256, and DuckDB SQL (src/analysis/gate2_query.py) reproduced files=57, sentences=391, total_chars=21,386,857 (GATE2 QUERY PASS). Limits and criteria: decisions.md 2026-11-16.
 - Model E (MiniLM embeddings + logistic regression, untuned) done: macro-F1 70.3 versus 67.8 for model B, median paired difference +2.0 points (positive in 10 of 10 seeds), below the +3.0 rule, so NOT IMPROVED (M; decisions.md 2026-11-16, docs/results/embeddings.md). Model B stays the reference.
+- LLM baseline, first evaluation (2026-11-16, M, report only): gemini-3.5-flash-lite (secondary model, one run per sentence, free tier) scored accuracy 91.0 and macro-F1 88.9 on the 234 sentences against 73.1 and 67.8 for model B; hard question (n = 102) accuracy 82.4, macro-F1 83.0. Caveat: this mostly measures agreement with AI labelers who followed the same guideline (97.7 accuracy on claude_only rows, 56.2 on the 16 human_adjudicated rows, small groups), not an independent truth. The primary model gemini-3.8-flash was unavailable, so the decision rule (macro-F1 at least 70.8) was not applied. Details: decisions.md 2026-11-16, docs/results/llm_baseline.md.
 - Check-in deck uploaded 2026-11-16 (17 slides: 11 main and an appendix; the file is kept outside the repository); slides 2 and 8 stay as they are (say orally: the unit is 10-K filings, about 51 per year). The deck plan is docs/CHECKIN_DECK.md.
 - Repo memory documents written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Cold-start tests in Claude Code passed: CLAUDE.md and STATUS.md load automatically; the framing, status, runbook and architecture questions were answered from the repo alone.
 - The claude.ai project "scalable data final project" has the project instructions (docs/ONBOARDING_PROMPT.md) and a synced copy of the key files. A new chat read STATUS.md (last updated 2026-11-10) and answered correctly. The GitHub connector tool of a chat still returns 404 for the private repository; syncing the files into project knowledge replaces it. Click "Sync now" after pushes.
@@ -34,10 +35,11 @@ Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-16)
-1. LLM baseline (costs money: measure the API cost per sentence first and tell the owner the estimate).
-2. Cluster half of the single-machine comparison (costs money: tell the owner the estimate first, delete everything afterwards).
-3. Atlas free tier test (Search and Vector indexes, capacity).
-4. A shard reader for the 8-K Parquet shards in Spark (needed for Gate 3).
+1. Retry gemini-3.8-flash daily until 2026-11-20 (decisions.md Amendment 3); if the fallback applies a small code change is needed so that gemini-3.5-flash-lite is treated as primary.
+2. Decide a gold subset labeled by the owner (hard question) to measure agreement with an independent labeler.
+3. Cluster half of the single-machine comparison (costs money: tell the owner the estimate first, delete everything afterwards).
+4. Atlas free tier test (Search and Vector indexes, capacity).
+5. A shard reader for the 8-K Parquet shards in Spark (needed for Gate 3).
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.

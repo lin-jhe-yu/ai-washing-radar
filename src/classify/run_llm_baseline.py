@@ -210,7 +210,9 @@ def build_report(df, preds, usage, prompt_hash, args_info, b_row, b_subset=None)
              + ", ".join(f"{m}: {G.THINKING_LEVEL[m]}" for m in names)
              + f" (thinking cannot be turned off and counts as output tokens), max output tokens {G.MAX_OUTPUT_TOKENS}, "
              + ("JSON response restricted to the three labels." if args_info["schema"] else "no response schema (strict parser on a one-word reply)."),
-             "- An invalid output is retried once; if still invalid it counts as wrong (never as a correct label).", "",
+             "- An invalid output is retried once; if still invalid it counts as wrong (never as a correct label).",
+             ] + ([f"- Models run for this report: {', '.join(names)} (the other model was not run)."] if len(names) < len(MODELS) else []) + [
+             "",
              "## Decision rule (fixed before any call)", "",
              f"- IMPROVED if the primary model's macro-F1 on the {len(df)} sentences is at least {LLM_MIN_MACRO_F1:.1f} (model B median {B_REFERENCE_MACRO_F1:.1f} plus 3.0 points). Otherwise NOT IMPROVED.",
              "- This is a decision rule, not a significance test.", "",
@@ -260,10 +262,13 @@ def build_report(df, preds, usage, prompt_hash, args_info, b_row, b_subset=None)
         u = usage[n]
         lines.append(f"| {n} | {u['input']} | {u['output']} | {u['thinking']} | ${cost_usd(n, u, '2026-12-31'):.4f} | ${cost_usd(n, u, '2027-01-01'):.4f} |")
     primary = G.PRIMARY
-    verdict = decide(100 * res[primary][0]["macro_f1"]) if primary in res else "NOT RUN"
-    lines += ["", "## Decision", "",
-              f"Primary model {primary}: macro-F1 {pct(res[primary][0]['macro_f1'])} against the threshold {LLM_MIN_MACRO_F1:.1f}.", "",
-              f"LLM DECISION: {verdict}", "",
+    if primary in res:
+        decision = [f"Primary model {primary}: macro-F1 {pct(res[primary][0]['macro_f1'])} against the threshold {LLM_MIN_MACRO_F1:.1f}.", "",
+                    f"LLM DECISION: {decide(100 * res[primary][0]['macro_f1'])}", ""]
+    else:  # the decision rule belongs to the primary model only; never give a verdict for another model
+        decision = [f"Models in this report: {', '.join(names)}. The primary model {primary} was not run, so the rule is not applied.", "",
+                    f"LLM DECISION: not evaluated (primary model {primary} not run)", ""]
+    lines += ["", "## Decision", ""] + decision + [
               "## What this says and does not say", "",
               "About 190 of the 256 labels come from AI labelers (Claude and a second AI), so an LLM score measures agreement with AI labels, "
               "not with an independent truth. One run per sentence with a temperature setting that may be ignored, so the outputs may vary between runs. "

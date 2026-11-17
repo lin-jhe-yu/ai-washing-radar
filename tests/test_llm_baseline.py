@@ -317,6 +317,66 @@ def test_frozen_prompt_no_longer_contains_the_exposed_wording():
     assert "Generic data-analysis purposes" in PROMPT
 
 
+def _report_for(models, noisy=False):
+    df, _ = H.load_eval_data()
+    truth = list(df["label"])
+    preds = {m: ([RL.INVALID if i % 7 == 0 else x for i, x in enumerate(truth)] if noisy else truth) for m in models}
+    usage = {m: {"input": 10, "output": 2, "thinking": 3} for m in models}
+    b_row = {k: 0.5 for k in RL.RB.metric_rows(H.CLASSES)}
+    return RL.build_report(df, preds, usage, PROMPT_HASH, {"schema": True}, b_row, {"accuracy": 0.7, "macro_f1": 0.6})
+
+
+def test_report_secondary_only_gives_no_verdict():
+    for noisy in (False, True):
+        rep = _report_for([G.SECONDARY], noisy)
+        assert "LLM DECISION: not evaluated (primary model gemini-3.8-flash not run)" in rep
+        assert "LLM DECISION: IMPROVED" not in rep and "LLM DECISION: NOT IMPROVED" not in rep
+        assert "Models run for this report: gemini-3.5-flash-lite" in rep
+        assert "| gemini-3.5-flash-lite |" in rep and "| gemini-3.8-flash |" not in rep  # tables hold the secondary only
+        for block in ("Hard question", "Sensitivity: excluding exposed ids", "Bias check by label provenance", "Tokens and equivalent cost"):
+            assert block in rep
+
+
+def test_report_primary_only_has_a_verdict_and_no_secondary_rows():
+    rep = _report_for([G.PRIMARY])
+    assert "LLM DECISION: IMPROVED" in rep and "Models run for this report: gemini-3.8-flash" in rep
+    assert "| gemini-3.5-flash-lite |" not in rep
+    assert _report_for([G.PRIMARY], noisy=True).count("LLM DECISION:") == 1
+
+
+def test_report_both_models_unchanged_in_structure():
+    rep = _report_for([G.PRIMARY, G.SECONDARY])
+    assert "Models run for this report" not in rep  # the extra line appears only for single-model runs
+    assert "| gemini-3.8-flash |" in rep and "| gemini-3.5-flash-lite |" in rep
+    assert rep.count("LLM DECISION:") == 1 and "LLM DECISION: IMPROVED" in rep
+    sec = _report_for([G.PRIMARY, G.SECONDARY], noisy=True)  # the verdict follows the primary model only
+    assert sec.count("LLM DECISION:") == 1
+
+
+def test_complete_cache_needs_no_key_and_no_network():
+    d = tempfile.mkdtemp()
+    sents = ["first sentence", "second sentence"]
+    fill = G.GeminiClassifier(G.PRIMARY, PROMPT, transport=FakeTransport([resp('{"label": "vague"}'), resp('{"label": "risk"}')]),
+                              sleep=lambda s: None, cache_dir=d, usage_log="", key=FAKE_KEY)
+    first = [fill.classify(s)["label"] for s in sents]
+    boom = FakeTransport([])  # any call raises IndexError: a network call would be a failure
+    old = os.environ.pop(G.KEY_ENV, None)
+    try:
+        cl = G.GeminiClassifier(G.PRIMARY, PROMPT, transport=boom, sleep=lambda s: None, cache_dir=d, usage_log="", key=None)
+        again = [cl.classify(s) for s in sents]
+        assert [r["label"] for r in again] == first and all(r["cached"] for r in again)
+        assert boom.calls == 0 and cl.calls == 0
+        try:
+            cl.classify("a sentence that is not cached")
+        except G.StopRun as e:
+            assert G.KEY_ENV in str(e) and boom.calls == 0  # missing key stops before any call
+        else:
+            raise AssertionError("expected StopRun")
+    finally:
+        if old is not None:
+            os.environ[G.KEY_ENV] = old
+
+
 def test_provenance_groups_cover_all_rows():
     df, _ = H.load_eval_data()
     rows = RL.provenance_table(df, {"m": list(df["label"])})
