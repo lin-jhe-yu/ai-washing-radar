@@ -365,3 +365,6 @@ Per-year results (errors 0 everywhere, M; the last column group and the total ro
 
 ## 2026-11-18 fullpass.sh hardening
 - Added wait limits to ops/fullpass.sh (M, code and stub tests): a driver pod Pending or without a phase for more than 600 s, or one wait longer than 2,700 s, ends the step with exit 2 and the teardown (overridable by environment for tests); `create` on an existing cluster without a stored creation time now reads the cluster's createTime (warning and "now" if unreadable). The stub test suite is now in the repo (tests/test_fullpass_stubs.sh, 15 checks). Output write mode of the Spark jobs: overwrite in all four writes (M, read from the code), so a rerun replaces earlier partial output (A for the GCS connector detail). Still not run against real gcloud, kubectl or Spark (A).
+
+## 2026-11-17 Full pass postponed to 2026-11-18
+- The owner postponed the full Spark pass to 2026-11-18. No cloud resources exist, so nothing bills overnight (M: the preflight in Cloud Shell on 2026-11-18 UTC listed 0 clusters and 0 Composer environments, and aiwr-dl was TERMINATED; only the disk of aiwr-dl and the bucket are billed). Plan: run in stages (create, check-a and check-b with KEEP_CLUSTER=1, then tenk, eightk, teardown); about 2 to 2.5 h and 1.0 to 1.5 USD (E), cap 2.1 USD.

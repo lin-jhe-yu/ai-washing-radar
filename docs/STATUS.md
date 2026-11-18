@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-11-18 (Wednesday). Update this file at the end of every session.
+Last updated: 2026-11-17 (Tuesday, CT). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
@@ -34,12 +34,13 @@ Done
 - Cluster half of the single-machine comparison done 2026-11-17 (M, n = 1 each, 6,431 10-Ks of 2025, image v2): 4 slots 654.5 s against 449.3 s on one machine with 4 procs; 8 slots 608.9 s against 296.9 s with 8 procs (the cluster took about 1.46 and 2.05 times as long, E); 8 versus 4 slots on the cluster only about 7.5 percent faster, cause not diagnosed. Caveat: total_chars is 485 higher on the cluster (+0.00002 percent); files, errors, sentences and by_section are identical and a 57-file run matches exactly; the difference was later localized to 17 files and explained by the lxml and libxml2 versions (decisions.md 2026-11-17, Cause of the 485-character difference). Cluster deleted, teardown verified (clusters, forwarding rules, addresses, Composer empty; only aiwr-dl stopped). Cost about $0.9 to $1.3 (E). Details: decisions.md 2026-11-17, docs/CLUSTER_RUN_PLAN.md.
 - 10-K floor parse done 2026-11-17 (M, decisions.md 2026-11-17): all 33,895 10-Ks of filing years 2022 to 2026 parsed on aiwr-dl (n2-standard-8, 8 procs, one call per year), errors 0, 145,414 AI sentences (E, arithmetic), about 26.7 min of parsing (E), VM session 47 min, cost about 0.31 USD (E). The 2025 reproduction matches the earlier single-machine result except elapsed_s (311.0 s versus 296.9 s). Outputs in the bucket under out/parse10k/<year>/ (stats, sentences, result.txt). Sentences per filing rise from 1.08 (2022) to 10.38 (2026, partial year): an observation (A), not a finding; a manual sample of 2022 sentences is needed first.
 - Image spark-parse:v3 built 2026-11-18 (M, decisions.md 2026-11-18): lxml 6.1.3 pinned with pip, ENV lines in the jobs, 8-K shard job included; verified with docker run in Cloud Shell on the 17 accessions that differed (html_to_text length equals the single-machine total_chars in all 17, so the cause of the +485 difference is fixed there). The Spark jobs and the 8-K shard job have not run on a cluster yet (A). Full-pass decision: Gate 3 is met by a Spark pass over the whole floor (33,895 10-Ks and 327,796 8-Ks) with the single-machine results as the reference; no LLM at full scale. Run sheet docs/FULL_PASS_RUN_PLAN.md and compare script src/analysis/compare_stats.py are written, nothing was run.
+- ops/fullpass.sh hardened (commit ece2bae): pod wait limits (Pending 600 s, step 2,700 s), creation-time fallback on `create`, 15 stub checks pass (M, tests/test_fullpass_stubs.sh; stubs only, not yet run against real gcloud, kubectl or Spark, A). Preflight run in Cloud Shell on 2026-11-18 UTC returned OK (M): 87 and 242 8-K shards, 57 dev files, no cluster, aiwr-dl TERMINATED.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-16)
-1. Run the full Spark pass with the resumable script (docs/FULL_PASS_RUN_PLAN.md section 11: upload ops/fullpass.sh, check_result.py and compare_stats.py to Cloud Shell, optional DRY_RUN=1, then `~/fullpass.sh all`; after a disconnect run the same command again; the script has not run against real gcloud or Spark yet, A). Gate 3 is judged after it.
+1. Run the full pass (docs/FULL_PASS_RUN_PLAN.md section 11; needs 2 to 2.5 h, about 1.0 to 1.5 USD (E), cap 2.1 USD at the 3-hour limit (E)). Run it in stages: `create`, `check-a` and `check-b` with KEEP_CLUSTER=1 (so a failed check does not tear down before you have looked at it), then `tenk`, `eightk` and `teardown` (after a stage failure with KEEP_CLUSTER=1, run `teardown` yourself if you stop). Postponed to 2026-11-18 by the owner (decisions.md).
 2. Compare Spark and single-machine stats per year (src/analysis/compare_stats.py, per-file; 2025 inside the run, the other years after teardown).
 3. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 4. Decide a gold subset labeled by the owner (hard question) to measure agreement with an independent labeler. Step 1 (sheet and pre-registration) is built (decisions.md 2026-11-17) and waits for the owner's labels.
