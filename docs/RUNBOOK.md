@@ -66,7 +66,7 @@ MAC:
 SHELL (upload the file with the three-dot menu, Upload, then):
     cd ~ && rm -rf aiwr_build && tar xzf aiwr_build_vN.tgz && cd aiwr_build
     gcloud builds submit --tag us-central1-docker.pkg.dev/$PROJECT/aiwr/spark-parse:vN .
-Takes 1 to 2 minutes. Tags: v1 old parser; v2 fixed parser (source line wraps, ix:header); v3 (planned, not built) pins lxml==6.1.3 with pip instead of the apt package python3-lxml, adds the 8-K shard job and prints an ENV line with the lxml and libxml2 versions (decisions.md 2026-11-17). Use a new tag after any change in parse_lib.py. APIs enabled: container, compute, storage,
+Takes 1 to 2 minutes. Tags: v1 old parser; v2 fixed parser (source line wraps, ix:header); v3 (built 2026-11-18 in 1 min 5 s, digest sha256:7079c23b317bfa6adf5a4245a3a8f45ab48e2b76162731b3a2a4c3e26829fcd3) pins lxml==6.1.3 with pip instead of the apt package python3-lxml, contains the 8-K shard job and prints ENV lines with the lxml and libxml2 versions (decisions.md 2026-11-18). Use v3 for the full pass (docs/FULL_PASS_RUN_PLAN.md); v2 stays in the registry. Use a new tag after any change in parse_lib.py. APIs enabled: container, compute, storage,
 cloudbuild, artifactregistry; the Artifact Registry repository is aiwr. One-time permissions for the default compute service account (do not change them without need):
     PN=$(gcloud projects describe $PROJECT --format='value(projectNumber)')
     SA=$PN-compute@developer.gserviceaccount.com

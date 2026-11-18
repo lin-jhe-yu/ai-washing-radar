@@ -48,3 +48,4 @@
 37. Run `gcloud auth login` (and check `gcloud auth list`) before a long run, not at the end, so the stop step does not depend on a fresh login.
 38. Use the same library version in every environment: the apt package python3-lxml and pip lxml decode HTML entities differently (libxml2 2.9 against 2.14), which changed total_chars in 17 of 6,431 files between the VM and the cluster. Pin versions (requirements.txt, Dockerfile).
 39. Print library versions (ENV line) in every run log, so a difference between environments can be explained without a rerun.
+40. Verify an image with `docker run` in Cloud Shell on a few known files before spending cluster hours: it takes minutes and no cluster, and it showed that the pinned lxml reproduces the single-machine numbers on the 17 files that had differed.
