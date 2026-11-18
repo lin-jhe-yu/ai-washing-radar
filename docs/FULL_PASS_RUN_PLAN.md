@@ -203,8 +203,23 @@ Stop rule: errors above 0, filings not 327,796, or executors OOMKilled (the shar
 | Cost | about 0.5 to 0.7 USD per cluster hour (E, from the cluster half: 0.9 to 1.3 USD for about 1.8 h) | about 1.0 to 1.5 USD; at the 3-hour stop rule at most about 2.1 USD |
 Remaining credit: 253.58 USD on 2026-11-16 (M). Per-year elapsed times at 8 slots, linear in files (E): 2022 about 714 s, 2023 about 674 s, 2024 about 628 s, 2025 about 609 s (measured on the earlier run), 2026 about 585 s. A year that takes more than twice its estimate is a finding in itself (the cluster half was slower than one machine at equal slots, so a slow cluster is a result, not an error). Write the actual cluster hours in the results so the estimate can be replaced by the Billing figure.
 
-## 10. Results (to fill in after the run)
-Per year: files, errors, sentences, by_section, total_chars, elapsed_s, submit wall time, compare result (single machine against Spark). 8-K: shards, filings, errors, ai_sentences, elapsed_s. ENV lines (driver, executors). Cluster creation and deletion times. Incidents.
+## 10. Results (full pass run on 2026-11-18 UTC)
+All M unless marked. Image v3 (lxml 6.1.3, libxml2 2.14.6), 3 x n2-standard-4, 8 slots (8 executors, 1 core, 1500m). Details and interpretation: docs/decisions.md 2026-11-18 "Full Spark pass over the corpus floor". ENV lines: `lxml 6.1.3 libxml2 2.14.6` on the driver and on the executors in every step.
+
+| Step | Result | Spark elapsed_s |
+|---|---|---|
+| Check A (57 dev files) | files 57, sentences 391, total_chars 21,386,857 (as expected) | 37.6 |
+| Check B (2 local 8-K shards) | shards 2, filings 2,000, ai_sentences 6, total_chars 11,331,767 (as expected) | 23.8 |
+| 10-K 2022 | 7,538 files, 8,120 sentences, total_chars 2,608,884,206; per-file compare IDENTICAL (7,538 rows) | 493.8 |
+| 10-K 2023 | 7,118 files, 9,945 sentences, total_chars 2,491,659,539; per-file compare IDENTICAL (7,118 rows) | not recorded here: read it from summary_10k_2023.txt in the bucket log folder later |
+| 10-K 2024 | 6,631 files, 23,413 sentences, total_chars 2,372,819,145; per-file compare IDENTICAL (6,631 rows) | 428.6 |
+| 10-K 2025 | 6,431 files, 39,818 sentences, total_chars 2,330,371,992; per-file compare IDENTICAL (6,431 rows) | 445.6 |
+| 10-K 2026 (partial year) | 6,177 files, 64,118 sentences, total_chars 2,269,234,425; per-file compare IDENTICAL (6,177 rows) | 434.2 |
+| 8-K, all shards | shards 329, filings 327,796, skipped_non_200 0, errors 0, ai_sentences 7,932, total_chars 1,950,957,520 | 317.2 |
+
+The 10-K files, sentences and total_chars per year are equal to the single-machine run of 2026-11-17 (decisions.md 2026-11-17) and all five years are IDENTICAL per file (M), so the +485 total_chars difference of the cluster half is gone with v3 (M for 2025). Errors were 0 in every 10-K year.
+Time and cost (E): the cluster existed about 3.5 h in total, of which about 1.7 h idle (E; the exact times are not recorded here). At the list-price rate of about 0.5 to 0.7 USD per cluster hour this is about 1.75 to 2.45 USD (E, arithmetic), above the plan's 1.0 to 1.5 USD (cap 2.1 USD at 3 h) because of the idle time; the Billing report a day later gives the real figure.
+Incidents: Cloud Shell credentials expired once before `create` (no resource was created); Cloud Shell was recycled after the 8-K step, and the cluster then stayed up with nothing enforcing the 3-hour limit (LESSONS 42); teardown verified at 23:28 UTC (0 clusters, 0 forwarding rules, 0 addresses, 0 Composer environments, aiwr-dl TERMINATED, only its disk).
 
 ## 11. Scripted run and what to do after a disconnect
 Why: Cloud Shell may discard its VM after 40 to 60 minutes of inactivity (A: two Google pages differ). Only $HOME persists; tmux, the kubectl proxy, shell variables and /tmp are lost. The Spark jobs and their bucket outputs survive. So the whole plan above is also available as a resumable script, ops/fullpass.sh. The manual steps in sections 0 to 10 stay valid and unchanged; the script does the same things.

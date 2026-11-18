@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-11-17 (Tuesday, CT). Update this file at the end of every session.
+Last updated: 2026-11-18 (Wednesday, CT date of the work). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
@@ -9,7 +9,7 @@ Last updated: 2026-11-17 (Tuesday, CT). Update this file at the end of every ses
 - The GCP free trial ends 2027-01-01 (credit left $253.58 of $300 on 2026-11-16, M; earlier about $262 on 2026-11-08).
 
 ## Where we are (week C of weeks A to G)
-Gate 1 (labels): PASS on 2026-11-08. Gate 2 (one small slice, download to stored and queryable): not reached on 2026-11-15 (M); passed on 2026-11-16 after the slice test (M, decisions.md 2026-11-16). Gate 3 (corpus floor): files for the floor are in the bucket; the owner decides the gate with criteria, evidence and fallback; on 2026-11-18 the owner decided that Gate 3 is met by a Spark pass over the whole floor, not yet run (docs/FULL_PASS_RUN_PLAN.md). The criterion in docs/PROJECT_BRIEF.md is "full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB)"; the 10-K part (33,895 filings) was parsed at scale on 2026-11-17 in about 26.7 min of parsing on one machine (M for the times, decisions.md 2026-11-17); the 8-K part (327,796 filings, 329 shards) is not parsed; Gate 3 is not judged.
+Gate 1 (labels): PASS on 2026-11-08. Gate 2 (one small slice, download to stored and queryable): not reached on 2026-11-15 (M); passed on 2026-11-16 after the slice test (M, decisions.md 2026-11-16). Gate 3 (corpus floor): files for the floor are in the bucket; the owner decides the gate with criteria, evidence and fallback; on 2026-11-18 the owner decided that Gate 3 is met by a Spark pass over the whole floor, run on 2026-11-18 (docs/FULL_PASS_RUN_PLAN.md). The criterion in docs/PROJECT_BRIEF.md is "full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB)"; the 10-K part (33,895 filings) was parsed at scale on 2026-11-17 in about 26.7 min of parsing on one machine (M for the times, decisions.md 2026-11-17); the 8-K part (327,796 filings, 329 shards) and the 10-K part were then parsed by the Spark pass of 2026-11-18 (M, decisions.md 2026-11-18). Gate 3 evidence is complete; the owner decides, and Gate 3 is not marked passed here.
 
 Done
 - Sources and counts verified: the SEC full-index and the bulk submissions file agree on distinct filings (docs/FACTS.md).
@@ -33,24 +33,21 @@ Done
 - The claude.ai project "scalable data final project" has the project instructions (docs/ONBOARDING_PROMPT.md) and a synced copy of the key files. A new chat read STATUS.md (last updated 2026-11-10) and answered correctly. The GitHub connector tool of a chat still returns 404 for the private repository; syncing the files into project knowledge replaces it. Click "Sync now" after pushes.
 - Cluster half of the single-machine comparison done 2026-11-17 (M, n = 1 each, 6,431 10-Ks of 2025, image v2): 4 slots 654.5 s against 449.3 s on one machine with 4 procs; 8 slots 608.9 s against 296.9 s with 8 procs (the cluster took about 1.46 and 2.05 times as long, E); 8 versus 4 slots on the cluster only about 7.5 percent faster, cause not diagnosed. Caveat: total_chars is 485 higher on the cluster (+0.00002 percent); files, errors, sentences and by_section are identical and a 57-file run matches exactly; the difference was later localized to 17 files and explained by the lxml and libxml2 versions (decisions.md 2026-11-17, Cause of the 485-character difference). Cluster deleted, teardown verified (clusters, forwarding rules, addresses, Composer empty; only aiwr-dl stopped). Cost about $0.9 to $1.3 (E). Details: decisions.md 2026-11-17, docs/CLUSTER_RUN_PLAN.md.
 - 10-K floor parse done 2026-11-17 (M, decisions.md 2026-11-17): all 33,895 10-Ks of filing years 2022 to 2026 parsed on aiwr-dl (n2-standard-8, 8 procs, one call per year), errors 0, 145,414 AI sentences (E, arithmetic), about 26.7 min of parsing (E), VM session 47 min, cost about 0.31 USD (E). The 2025 reproduction matches the earlier single-machine result except elapsed_s (311.0 s versus 296.9 s). Outputs in the bucket under out/parse10k/<year>/ (stats, sentences, result.txt). Sentences per filing rise from 1.08 (2022) to 10.38 (2026, partial year): an observation (A), not a finding; a manual sample of 2022 sentences is needed first.
-- Image spark-parse:v3 built 2026-11-18 (M, decisions.md 2026-11-18): lxml 6.1.3 pinned with pip, ENV lines in the jobs, 8-K shard job included; verified with docker run in Cloud Shell on the 17 accessions that differed (html_to_text length equals the single-machine total_chars in all 17, so the cause of the +485 difference is fixed there). The Spark jobs and the 8-K shard job have not run on a cluster yet (A). Full-pass decision: Gate 3 is met by a Spark pass over the whole floor (33,895 10-Ks and 327,796 8-Ks) with the single-machine results as the reference; no LLM at full scale. Run sheet docs/FULL_PASS_RUN_PLAN.md and compare script src/analysis/compare_stats.py are written, nothing was run.
+- Image spark-parse:v3 built 2026-11-18 (M, decisions.md 2026-11-18): lxml 6.1.3 pinned with pip, ENV lines in the jobs, 8-K shard job included; verified with docker run in Cloud Shell on the 17 accessions that differed (html_to_text length equals the single-machine total_chars in all 17, so the cause of the +485 difference is fixed there). The Spark jobs and the 8-K shard job then ran on the cluster (full pass, below). Full-pass decision: Gate 3 is met by a Spark pass over the whole floor (33,895 10-Ks and 327,796 8-Ks) with the single-machine results as the reference; no LLM at full scale. Run sheet docs/FULL_PASS_RUN_PLAN.md and compare script src/analysis/compare_stats.py were written before the run.
 - ops/fullpass.sh hardened (commit ece2bae): pod wait limits (Pending 600 s, step 2,700 s), creation-time fallback on `create`, 15 stub checks pass (M, tests/test_fullpass_stubs.sh; stubs only, not yet run against real gcloud, kubectl or Spark, A). Preflight run in Cloud Shell on 2026-11-18 UTC returned OK (M): 87 and 242 8-K shards, 57 dev files, no cluster, aiwr-dl TERMINATED.
+- Full Spark pass over the floor done 2026-11-18 UTC (M, decisions.md 2026-11-18 and docs/FULL_PASS_RUN_PLAN.md section 10): image v3, 3 x n2-standard-4, 8 slots. Checks A and B matched. 10-K: 33,895 files, 145,414 sentences, errors 0, every year equal to the single machine and per-file IDENTICAL, so the +485 difference is gone; Spark elapsed_s 2022 493.8, 2024 428.6, 2025 445.6, 2026 434.2 (2023 to be read from the bucket log), about 1.41 to 1.45 times the single-machine times (E). 8-K: 329 shards, 327,796 filings, errors 0, 7,932 AI sentences (observation, not sampled; earlier rough guess 650 to 1,300, E), 317.2 s. No full single-machine 8-K reference exists. ENV lxml 6.1.3 libxml2 2.14.6 everywhere. The cluster existed about 3.5 h (about 1.7 h idle, E), about 1.75 to 2.45 USD (E); teardown verified at 23:28 UTC (0 clusters, 0 forwarding rules, 0 addresses, 0 Composer, aiwr-dl TERMINATED). Incidents: credentials expired once before create; Cloud Shell recycled after the 8-K step (LESSONS 42).
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
-## Next (in this order, set 2026-11-16)
-1. Run the full pass (docs/FULL_PASS_RUN_PLAN.md section 11; needs 2 to 2.5 h, about 1.0 to 1.5 USD (E), cap 2.1 USD at the 3-hour limit (E)). Run it in stages: `create`, `check-a` and `check-b` with KEEP_CLUSTER=1 (so a failed check does not tear down before you have looked at it), then `tenk`, `eightk` and `teardown` (after a stage failure with KEEP_CLUSTER=1, run `teardown` yourself if you stop). Postponed to 2026-11-18 by the owner (decisions.md).
-2. Compare Spark and single-machine stats per year (src/analysis/compare_stats.py, per-file; 2025 inside the run, the other years after teardown).
-3. Optional: run gemini-3.8-flash as an extra report if it becomes available.
-4. Decide a gold subset labeled by the owner (hard question) to measure agreement with an independent labeler. Step 1 (sheet and pre-registration) is built (decisions.md 2026-11-17) and waits for the owner's labels.
-5. Atlas free tier test (Search and Vector indexes, capacity).
-6. Spark run of the 8-K shard job: covered by item 1 (image v3 contains it; check B compares it with the local wrapper on 2 shards).
-7. Check a 2024 to 2026 8-K shard (name prefix filter in the bucket page) if the 8-K role needs it, then decide the 8-K role.
-8. Sample-check the 2022 sentences before interpreting the trend.
-9. Decide the role of the 8-K sentences (outcome events or AI text). Gate 3 handling for the 8-K is decided: Spark pass over the whole floor (decisions.md 2026-11-18).
-10. Replace the cost estimates of the cluster half and of the 10-K VM session with the Billing figure (check the Billing report a day later).
-11. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
+## Next (in this order, set 2026-11-18)
+1. Gate 3: the evidence is complete; the owner decides (criteria, evidence and limits in decisions.md 2026-11-18).
+2. Replace the cost estimates (cluster half, 10-K VM session, full pass) with the Billing figure a day later; read summary_10k_2023.txt in the bucket log folder for the 2023 Spark elapsed_s.
+3. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
+4. Atlas free tier test (Search and Vector indexes, capacity).
+5. Gold labeling by the owner (hard question) to measure agreement with an independent labeler. Step 1 (sheet and pre-registration) is built (decisions.md 2026-11-17) and waits for the owner's labels.
+6. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
+7. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
