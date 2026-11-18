@@ -9,7 +9,7 @@ Last updated: 2026-11-18 (Wednesday, CT date of the work). Update this file at t
 - The GCP free trial ends 2027-01-01 (credit left $253.58 of $300 on 2026-11-16, M; earlier about $262 on 2026-11-08).
 
 ## Where we are (week C of weeks A to G)
-Gate 1 (labels): PASS on 2026-11-08. Gate 2 (one small slice, download to stored and queryable): not reached on 2026-11-15 (M); passed on 2026-11-16 after the slice test (M, decisions.md 2026-11-16). Gate 3 (corpus floor): files for the floor are in the bucket; the owner decides the gate with criteria, evidence and fallback; on 2026-11-18 the owner decided that Gate 3 is met by a Spark pass over the whole floor, run on 2026-11-18 (docs/FULL_PASS_RUN_PLAN.md). The criterion in docs/PROJECT_BRIEF.md is "full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB)"; the 10-K part (33,895 filings) was parsed at scale on 2026-11-17 in about 26.7 min of parsing on one machine (M for the times, decisions.md 2026-11-17); the 8-K part (327,796 filings, 329 shards) and the 10-K part were then parsed by the Spark pass of 2026-11-18 (M, decisions.md 2026-11-18). Gate 3 evidence is complete; the owner decides, and Gate 3 is not marked passed here.
+Gate 1 (labels): PASS on 2026-11-08. Gate 2 (one small slice, download to stored and queryable): not reached on 2026-11-15 (M); passed on 2026-11-16 after the slice test (M, decisions.md 2026-11-16). Gate 3 (corpus floor): files for the floor are in the bucket; on 2026-11-18 the owner decided that Gate 3 is met by a Spark pass over the whole floor, run on 2026-11-18 (docs/FULL_PASS_RUN_PLAN.md). The criterion in docs/PROJECT_BRIEF.md is "full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB)"; the 10-K part (33,895 filings) was parsed at scale on 2026-11-17 in about 26.7 min of parsing on one machine (M for the times, decisions.md 2026-11-17); the 8-K part (327,796 filings, 329 shards) and the 10-K part were then parsed by the Spark pass of 2026-11-18 (M, decisions.md 2026-11-18). Gate 3: passed on 2026-11-18 (M, decisions.md 2026-11-18), with three limits: no full single-machine 8-K reference (8-K correctness beyond two shards is assumed, A), 2026 is a partial year, and the 8-K and 2022 10-K sentences are not sampled (the pass says nothing about sentence-selection accuracy).
 
 Done
 - Sources and counts verified: the SEC full-index and the bulk submissions file agree on distinct filings (docs/FACTS.md).
@@ -41,13 +41,12 @@ Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-18)
-1. Gate 3: the evidence is complete; the owner decides (criteria, evidence and limits in decisions.md 2026-11-18).
-2. Replace the cost estimates (cluster half, 10-K VM session, full pass) with the Billing figure a day later; read summary_10k_2023.txt in the bucket log folder for the 2023 Spark elapsed_s.
-3. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
-4. Atlas free tier test (Search and Vector indexes, capacity).
-5. Gold labeling by the owner (hard question) to measure agreement with an independent labeler. Step 1 (sheet and pre-registration) is built (decisions.md 2026-11-17) and waits for the owner's labels.
-6. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
-7. Optional: run gemini-3.8-flash as an extra report if it becomes available.
+1. Replace the cost estimates (cluster half, 10-K VM session, full pass) with the Billing figure a day later; read summary_10k_2023.txt in the bucket log folder for the 2023 Spark elapsed_s.
+2. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
+3. Atlas free tier test (Search and Vector indexes, capacity).
+4. Gold labeling by the owner (hard question) to measure agreement with an independent labeler. Step 1 (sheet and pre-registration) is built (decisions.md 2026-11-17) and waits for the owner's labels.
+5. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
+6. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.

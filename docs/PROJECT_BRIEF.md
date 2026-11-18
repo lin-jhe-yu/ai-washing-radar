@@ -43,7 +43,7 @@ and data volume carry the argument. The stream only shows that the pipeline stay
 |---|---|---|---|
 | 1 Labels (week B) | labels can be applied consistently | collapse to concrete and vague | PASS 2026-11-08 |
 | 2 Minimal end-to-end flow (week C) | one small slice flows from download to a stored, queryable result | cut to 2022 and later, simple poller instead of streaming | not reached |
-| 3 Corpus floor (week E) | full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB) | cut other things first (Neo4j, dashboard polish), never the corpus | 10-K floor and 8-K floor (phases 2 and 3) downloaded, 0 failures; not yet processed at scale |
+| 3 Corpus floor (week E) | full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB) | cut other things first (Neo4j, dashboard polish), never the corpus | PASS 2026-11-18 (10-K and 8-K floors processed by Spark, errors 0; limits in decisions.md 2026-11-18) |
 
 ## Schedule
 A (Oct 26 to Nov 1) setup. B (Nov 2 to 8) labels and agreement. C (Nov 9 to 15) classifier baselines, minimal flow, Spark smoke test, check-in deck.
