@@ -20,6 +20,9 @@ EXP_8K='{"shards":329,"filings":327796,"skipped_non_200":0,"errors":0}'
 YEARS_ORDER="2025 2022 2023 2024 2026"          # 2025 first: the reproduction check
 files_per_year() { case "$1" in 2022) echo 7538;; 2023) echo 7118;; 2024) echo 6631;; 2025) echo 6431;; 2026) echo 6177;; *) echo 0;; esac; }
 LIMIT_S=10800                                    # 3 hours from cluster creation
+PENDING_LIMIT_S="${PENDING_LIMIT_S:-600}"        # one wait: driver pod Pending (or no phase) longer than this: fail
+STEP_LIMIT_S="${STEP_LIMIT_S:-2700}"             # one wait: whole wait longer than this: fail
+POLL_S="${POLL_S:-30}"                           # seconds between pod polls (tests set it to 1)
 ZONE=us-central1-a
 CLUSTER=aiwr-spark
 # -----------------------------------------------------------------------------------------------------------------------------
@@ -77,7 +80,10 @@ now() { date +%s; }
 created_file() { echo "$LOGDIR/cluster_created_epoch"; }
 stored_created() {
   local f; f="$(created_file)"
-  if [ ! -f "$f" ] && [ "$DRY" != 1 ] && gcloud storage cat "$OUT/logs/cluster_created_epoch" > "$f" 2>/dev/null; then :; fi
+  if [ ! -f "$f" ] && [ "$DRY" != 1 ]; then
+    gcloud storage cat "$OUT/logs/cluster_created_epoch" > "$f.tmp" 2>/dev/null && [ -s "$f.tmp" ] && mv "$f.tmp" "$f"
+    rm -f "$f.tmp"
+  fi
   [ -f "$f" ] && cat "$f"
 }
 check_limit() {
@@ -94,7 +100,7 @@ restart_proxy() {
   x pkill -f "kubectl proxy"
   if [ "$DRY" = 1 ]; then echo "+ kubectl proxy --port=8001 (background) and curl localhost:8001/version"; return 0; fi
   nohup kubectl proxy --port=8001 > "$LOGDIR/proxy.log" 2>&1 &
-  sleep 3
+  sleep "${PROXY_WAIT_S:-3}"
   curl -s localhost:8001/version | head -3 || true
 }
 
@@ -217,15 +223,30 @@ do_preflight() {
 }
 
 # ---- Create ---------------------------------------------------------------------------------------------------------------
+store_created() {  # epoch seconds: local file (persistent) and bucket copy
+  echo "$1" > "$(created_file)"
+  gcloud storage cp "$(created_file)" "$OUT/logs/cluster_created_epoch" >/dev/null 2>&1 || true
+}
+ensure_created_time() {  # cluster exists already: make sure a creation time is stored
+  if [ "$DRY" = 1 ]; then echo "+ if no creation time is stored: gcloud container clusters describe $CLUSTER --zone $ZONE --format='value(createTime)', convert to epoch, store"; return 0; fi
+  [ -n "$(stored_created)" ] && { echo "Creation time already stored ($(( ($(now) - $(stored_created)) / 60 )) min ago)."; return 0; }
+  local ct ep
+  ct="$(gcloud container clusters describe "$CLUSTER" --zone "$ZONE" --format='value(createTime)' 2>/dev/null)"
+  ep="$(python3 -c 'import datetime,re,sys; s=re.sub(r"\.\d+","",sys.argv[1]).replace("Z","+00:00"); print(int(datetime.datetime.fromisoformat(s).timestamp()))' "$ct" 2>/dev/null)"
+  case "$ep" in
+    ''|*[!0-9]*) ep="$(now)"; echo "WARNING: could not read the cluster createTime ('${ct:-empty}'): the start time is unknown, storing now. The 3-hour limit counts from now."; ;;
+    *) echo "Creation time taken from the cluster itself (createTime $ct)." ;;
+  esac
+  store_created "$ep"
+}
 do_create() {
   header "create" "5 to 8 min" "billing starts: about 0.5 to 0.7 USD per hour for 3 x n2-standard-4"
   check_auth
-  if cluster_exists; then echo "SKIP: cluster $CLUSTER exists."; session_init proxy; return 0; fi
+  if cluster_exists; then echo "SKIP: cluster $CLUSTER exists."; ensure_created_time; session_init proxy; return 0; fi
   x gcloud container clusters create "$CLUSTER" --zone "$ZONE" --num-nodes 3 --machine-type n2-standard-4 --disk-type pd-standard --disk-size 100 --scopes cloud-platform
   if [ "$DRY" != 1 ]; then
     cluster_exists || fail_step "cluster creation failed or is not listed (check the Console; it may exist, LESSONS 1)"
-    echo "$(now)" > "$(created_file)"
-    gcloud storage cp "$(created_file)" "$OUT/logs/cluster_created_epoch" >/dev/null 2>&1 || true
+    store_created "$(now)"
   else
     echo "+ store the creation time in $(created_file) and in $OUT/logs/cluster_created_epoch"
   fi
@@ -260,8 +281,8 @@ submit_spark() {  # name script input output
   [ "$DRY" = 1 ] || "${cmd[@]}" > "$LOGDIR/submit_$name.log" 2>&1
 }
 
-wait_for_pod() {  # pod; returns the final phase in $PHASE
-  local pod="$1" fails=0 ticks=0
+wait_for_pod() {  # pod; returns the final phase in $PHASE. Limits: Pending, whole wait, 3 hours (all end in fail_step)
+  local pod="$1" fails=0 ticks=0 t0="$SECONDS" pend_since=-1 now_s
   while true; do
     PHASE="$(pod_phase "$pod")"
     if [ -z "$PHASE" ]; then
@@ -271,10 +292,21 @@ wait_for_pod() {  # pod; returns the final phase in $PHASE
       fails=0
       case "$PHASE" in Succeeded|Failed) return 0;; esac
     fi
+    now_s="$SECONDS"
+    case "${PHASE:-}" in
+      Running) pend_since=-1 ;;
+      *) [ "$pend_since" -lt 0 ] && pend_since="$now_s" ;;
+    esac
+    if [ "$pend_since" -ge 0 ] && [ $((now_s - pend_since)) -gt "$PENDING_LIMIT_S" ]; then
+      fail_step "pod $pod has been ${PHASE:-without a phase} for more than ${PENDING_LIMIT_S} s (no room on the nodes, image pull, or proxy problem: see kubectl describe pod $pod)"
+    fi
+    if [ $((now_s - t0)) -gt "$STEP_LIMIT_S" ]; then
+      fail_step "waiting for pod $pod took more than ${STEP_LIMIT_S} s (step limit)"
+    fi
     ticks=$((ticks + 1))
     [ $((ticks % 10)) = 0 ] && say "pod $pod: ${PHASE:-unknown}"
     check_limit
-    sleep 30
+    sleep "$POLL_S"
   done
 }
 
