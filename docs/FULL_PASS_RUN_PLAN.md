@@ -205,3 +205,42 @@ Remaining credit: 253.58 USD on 2026-11-16 (M). Per-year elapsed times at 8 slot
 
 ## 10. Results (to fill in after the run)
 Per year: files, errors, sentences, by_section, total_chars, elapsed_s, submit wall time, compare result (single machine against Spark). 8-K: shards, filings, errors, ai_sentences, elapsed_s. ENV lines (driver, executors). Cluster creation and deletion times. Incidents.
+
+## 11. Scripted run and what to do after a disconnect
+Why: Cloud Shell may discard its VM after 40 to 60 minutes of inactivity (A: two Google pages differ). Only $HOME persists; tmux, the kubectl proxy, shell variables and /tmp are lost. The Spark jobs and their bucket outputs survive. So the whole plan above is also available as a resumable script, ops/fullpass.sh. The manual steps in sections 0 to 10 stay valid and unchanged; the script does the same things.
+
+**What the script does differently (read before using it)**
+- Each submit uses `spark.kubernetes.submission.waitAppCompletion=false` and the script polls the driver pod every 30 s. A submit therefore does not depend on the Cloud Shell session; after a disconnect the script attaches to the running pod instead of submitting again. Pod names are `drv-<step>` (drv-a57, drv-b2, drv-10k-2025, ..., drv-8k).
+- A step is done when `summary_<step>.txt` exists in `out/spark_full/logs/` in the bucket. The script writes that file only after the RESULT line and the two ENV lines were verified (it does not exist for a failed step; a failed one leaves `FAILED_<step>.txt` instead). Steps: a57, b2, 10k_2025, compare_2025, 10k_2022, 10k_2023, 10k_2024, 10k_2026, 8k.
+- Logs and the cluster creation time are kept in `$HOME/fullpass_logs/` (and copied to the bucket under `logs/session/`); the creation time is also stored in the bucket, so the 3-hour limit survives a recycled Cloud Shell.
+- Nothing is retried automatically. A failed driver pod stays; to rerun that step: `kubectl delete pod drv-<step>` and start the script again.
+- Expected numbers are in one block at the top of the script (the values of sections 4 to 7). A mismatch stops the script with code 2, saves the logs and runs the teardown unless `KEEP_CLUSTER=1`.
+- Exit codes: 0 ok; 1 usage or preflight problem (nothing was created); 2 a step failed or a RESULT did not match; 3 no usable gcloud account (no teardown is attempted); 4 the 3-hour limit was exceeded (teardown runs).
+- The script never edits repo files. Every step prints its expected time and cost (E).
+
+**Start (SHELL, once)**
+1. Upload three files with the Cloud Shell menu (three dots, Upload): ops/fullpass.sh, src/analysis/check_result.py and src/analysis/compare_stats.py. They land in $HOME and stay there.
+2. Check the credentials first (section 1.1): `gcloud auth list` shows the project-owner account as active.
+3. Optional dry run, which prints every command and runs nothing:
+
+       chmod +x ~/fullpass.sh
+       DRY_RUN=1 ~/fullpass.sh all | less
+
+4. Start it in tmux (if Cloud Shell is already inside tmux, do not start another one, LESSONS 24) and keep a log in $HOME:
+
+       mkdir -p ~/fullpass_logs
+       tmux new -s fullpass
+       ~/fullpass.sh all 2>&1 | tee -a ~/fullpass_logs/run_all.log
+
+   `all` runs preflight, create, check-a, check-b, tenk (2025 first, then the per-file comparison for 2025, then 2022, 2023, 2024, 2026), eightk and then the teardown. The single steps can be run alone: `preflight`, `create`, `check-a`, `check-b`, `tenk [years]`, `eightk`, `teardown`, `status`.
+5. After the teardown, the per-file comparison of the other years (no cluster needed): `~/fullpass.sh compare`.
+
+**After a disconnect or a recycled Cloud Shell**
+- Open a new Cloud Shell session and run the same command again: `~/fullpass.sh all 2>&1 | tee -a ~/fullpass_logs/run_all.log`. It skips finished steps, fetches the cluster credentials, restarts the proxy, attaches to a driver pod that is still running, and goes on. `~/fullpass.sh status` shows what is done and the age of the cluster without changing anything.
+- If $HOME was lost too (not expected), upload the three files again and run `status`; the bucket still holds the summaries and the creation time.
+- Stopping the script (Ctrl+C or a closed window) does not stop the Spark job and does not stop the billing. If you do not restart it, run `~/fullpass.sh teardown` (or the Console Delete) yourself.
+
+**Credentials expired (exit code 3, or gcloud says "no active account")**
+Run `gcloud auth login`, then `gcloud auth list` and `gcloud config set account <owner-account>` (LESSONS 36), and start the script again. The script does not try the teardown without a usable account. If gcloud does not work at all, delete the cluster in the Console (Kubernetes Engine, Clusters, aiwr-spark, Delete) and then verify with section 0. Do this early: the cluster bills while it exists.
+
+**Checking the script itself (done 2026-11-18, no cloud):** `bash -n` passes; shellcheck was not installed (not run); a dry run was reviewed; the real-mode logic was exercised against stub gcloud, kubectl and spark-submit programs for: a full good run, a rerun with everything done (no second create), a mismatch (exit 2, teardown), no account (exit 3, no teardown), KEEP_CLUSTER=1, the 3-hour limit (exit 4), a failed pod from an earlier session (exit 2) and the 2025 gate before other years. The script has NOT run against real gcloud, kubectl or Spark (A: expect small problems on the first real use; section 4 and 5 checks are cheap, about 0.02 USD each, E).

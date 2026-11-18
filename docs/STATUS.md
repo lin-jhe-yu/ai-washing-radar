@@ -39,7 +39,7 @@ Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-16)
-1. Run the full Spark pass (docs/FULL_PASS_RUN_PLAN.md: checks A and B first, then the 10-K years with 2025 first, then the 8-K shards; image v3; Gate 3 is judged after it).
+1. Run the full Spark pass with the resumable script (docs/FULL_PASS_RUN_PLAN.md section 11: upload ops/fullpass.sh, check_result.py and compare_stats.py to Cloud Shell, optional DRY_RUN=1, then `~/fullpass.sh all`; after a disconnect run the same command again; the script has not run against real gcloud or Spark yet, A). Gate 3 is judged after it.
 2. Compare Spark and single-machine stats per year (src/analysis/compare_stats.py, per-file; 2025 inside the run, the other years after teardown).
 3. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 4. Decide a gold subset labeled by the owner (hard question) to measure agreement with an independent labeler. Step 1 (sheet and pre-registration) is built (decisions.md 2026-11-17) and waits for the owner's labels.
