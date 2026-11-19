@@ -418,3 +418,10 @@ All M unless marked E (arithmetic). Computed exactly as pre-registered (entry ab
 - Model B (median over 10 seeds) on the same 52: macro-F1 58.9 against the existing labels, 46.6 against the owner labels; difference +12.3 (E), interval +1.4 to +28.7 (seed 0 predictions). Model B is far below its 67.8 on all 234 because these rows are Business and MD&A only (the harder question).
 - Rule (d): the drop for Gemini is 4.9 points, below the 10-point threshold, so the report states no clear sign of circularity. This is weak evidence: the interval of the drop runs from about -10 to +19 points, so a drop above 10 is not excluded; n is small and the owner is not independent of the guideline (limits of 2026-11-17 apply). Gemini still clearly beats model B against the owner labels (85.5 versus 46.6).
 - The owner labels were not edited.
+
+## 2026-11-19 Correction: Spark time of 10-K 2023 and the ratio to the single machine
+- Corrects the entry 2026-11-18 "Full Spark pass over the corpus floor", which gave 2022, 2024, 2025 and 2026 only and the ratio "about 1.41 to 1.45 times". That entry is left as written.
+- Spark 10-K 2023 (M, from the bucket log): files 7118, errors 0, sentences 9945, total_chars 2491659539, elapsed_s 589.7, pod start 2026-11-18T20:56:33Z, end 21:06:48Z; equal to the single-machine result of 2026-11-17.
+- Ratio of Spark elapsed_s to single-machine elapsed_s of the same year (E, arithmetic, n = 1 each): 2022 493.8/351.3 = 1.41; 2023 589.7/337.8 = 1.75; 2024 428.6/304.0 = 1.41; 2025 445.6/311.0 = 1.43; 2026 434.2/299.3 = 1.45. All five years: 2,391.9 s (about 39.9 min) versus 1,603.4 s, about 1.49 (E).
+- Observation: 2023 is the slowest year relative to the single machine. Cause unknown (A: a slow node or executor, or a file-size effect). Single runs, so no conclusion about a real difference.
+- Docs updated: FACTS.md (10-K pass row, ratio row), FULL_PASS_RUN_PLAN.md section 10 table (2023 time filled in), STATUS.md (ratio sentence, Next item removed and renumbered).

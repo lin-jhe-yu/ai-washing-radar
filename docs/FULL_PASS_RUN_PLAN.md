@@ -211,7 +211,7 @@ All M unless marked. Image v3 (lxml 6.1.3, libxml2 2.14.6), 3 x n2-standard-4, 8
 | Check A (57 dev files) | files 57, sentences 391, total_chars 21,386,857 (as expected) | 37.6 |
 | Check B (2 local 8-K shards) | shards 2, filings 2,000, ai_sentences 6, total_chars 11,331,767 (as expected) | 23.8 |
 | 10-K 2022 | 7,538 files, 8,120 sentences, total_chars 2,608,884,206; per-file compare IDENTICAL (7,538 rows) | 493.8 |
-| 10-K 2023 | 7,118 files, 9,945 sentences, total_chars 2,491,659,539; per-file compare IDENTICAL (7,118 rows) | not recorded here: read it from summary_10k_2023.txt in the bucket log folder later |
+| 10-K 2023 | 7,118 files, 9,945 sentences, total_chars 2,491,659,539; per-file compare IDENTICAL (7,118 rows) | 589.7 (filled in 2026-11-19 from the bucket log; pod 2026-11-18T20:56:33Z to 21:06:48Z) |
 | 10-K 2024 | 6,631 files, 23,413 sentences, total_chars 2,372,819,145; per-file compare IDENTICAL (6,631 rows) | 428.6 |
 | 10-K 2025 | 6,431 files, 39,818 sentences, total_chars 2,330,371,992; per-file compare IDENTICAL (6,431 rows) | 445.6 |
 | 10-K 2026 (partial year) | 6,177 files, 64,118 sentences, total_chars 2,269,234,425; per-file compare IDENTICAL (6,177 rows) | 434.2 |
