@@ -37,17 +37,17 @@ Done
 - ops/fullpass.sh hardened (commit ece2bae): pod wait limits (Pending 600 s, step 2,700 s), creation-time fallback on `create`, 15 stub checks pass (M, tests/test_fullpass_stubs.sh; stubs only, not yet run against real gcloud, kubectl or Spark, A). Preflight run in Cloud Shell on 2026-11-18 UTC returned OK (M): 87 and 242 8-K shards, 57 dev files, no cluster, aiwr-dl TERMINATED.
 - Full Spark pass over the floor done 2026-11-18 UTC (M, decisions.md 2026-11-18 and docs/FULL_PASS_RUN_PLAN.md section 10): image v3, 3 x n2-standard-4, 8 slots. Checks A and B matched. 10-K: 33,895 files, 145,414 sentences, errors 0, every year equal to the single machine and per-file IDENTICAL, so the +485 difference is gone; Spark elapsed_s 2022 493.8, 2024 428.6, 2025 445.6, 2026 434.2 (2023 to be read from the bucket log), about 1.41 to 1.45 times the single-machine times (E). 8-K: 329 shards, 327,796 filings, errors 0, 7,932 AI sentences (observation, not sampled; earlier rough guess 650 to 1,300, E), 317.2 s. No full single-machine 8-K reference exists. ENV lxml 6.1.3 libxml2 2.14.6 everywhere. The cluster existed about 3.5 h (about 1.7 h idle, E), about 1.75 to 2.45 USD (E); teardown verified at 23:28 UTC (0 clusters, 0 forwarding rules, 0 addresses, 0 Composer, aiwr-dl TERMINATED). Incidents: credentials expired once before create; Cloud Shell recycled after the 8-K step (LESSONS 42).
 - Gold labels frozen 2026-11-19 (M, decisions.md 2026-11-19): the owner's 54 labels passed the mechanical check (src/classify/gold_check.py, tests/test_gold_check.py); sha256 c2046f6deef2e8a565bcae477e7d2e65c60f53c0b0a982c26c2f485e37bb25f0; concrete 32, vague 13, risk 7, not_ai 2; 0 unsure notes, 0 changed-from notes. No comparison done yet; the sheet is untracked.
+- Gold comparison done 2026-11-19 (M, decisions.md 2026-11-19 "Gold comparison: results", docs/results/gold_compare.md): owner against existing labels accuracy 77.8 and kappa 61.9 (n = 54), 80.8 and 66.1 (n = 52, three classes); Gemini macro-F1 85.5 against the owner versus 90.5 against the existing labels (drop 4.9, below the 10-point rule, so no clear sign of circularity; interval of the drop -9.9 to +19.4, small n); model B 46.6 versus 58.9.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-19)
-1. Comparison script (next card): owner gold labels versus the existing labels, Gemini and model B; Cohen's kappa; cluster bootstrap by cik. The labels are frozen (decisions.md 2026-11-19), and the pre-registration is in decisions.md 2026-11-17.
-2. Read summary_10k_2023.txt in the bucket log folder for the 2023 Spark elapsed_s. (The Billing figure for the cost estimates was recorded 2026-11-19: decisions.md 2026-11-19 Billing report; per-run costs stay E or A.)
-3. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
-4. Atlas free tier test (Search and Vector indexes, capacity).
-5. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
-6. Optional: run gemini-3.8-flash as an extra report if it becomes available.
+1. Read summary_10k_2023.txt in the bucket log folder for the 2023 Spark elapsed_s. (The Billing figure for the cost estimates was recorded 2026-11-19: decisions.md 2026-11-19 Billing report; per-run costs stay E or A.)
+2. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
+3. Atlas free tier test (Search and Vector indexes, capacity).
+4. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
+5. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
