@@ -392,3 +392,12 @@ All M unless marked E (estimate or arithmetic) or A (assumed). Run on 2026-11-18
 - Label counts (M): concrete 32, vague 13, risk 7, not_ai 2. Notes containing "unsure": 0. Notes starting with "changed from": 0. The not_ai and risk groups are very small, so per-class results on this sheet will be too noisy to conclude anything (observation).
 - Frozen before any comparison with other labels; later analysis does not edit these labels.
 - Not done (A): no comparison of any kind; the check says nothing about which label is right. The sheet stays untracked, so the hash is the only record of its content in the repository.
+
+## 2026-11-19 Billing report read
+- Source (M for the printed numbers): the Billing Reports page, read by the owner on 2026-11-19 at 8:39 local time (screenshot). Cost 2026-11-01 to 2026-11-19 for the whole shared project: total 7.80 USD; Compute Engine 7.15; Kubernetes Engine 0.64. Free-trial credit remaining: 249.82 of 300 USD.
+- Credit used since the last read (E, arithmetic): 253.58 (2026-11-16) minus 249.82 is about 3.76 USD in three days.
+- Daily bars (A, read by eye, not printed numbers; billing days use Pacific time): about 1.3 USD on 2026-11-17 and about 2.5 USD on 2026-11-18. The full-pass cluster ran about 3.5 h including about 1.7 h idle (E), so about 2.5 USD sits at the top of the earlier estimate of 1.75 to 2.45 USD (E). The estimate was slightly low or the bar includes other charges of that day; this cannot be separated.
+- Kubernetes Engine 0.64 USD over about 5.3 cluster hours (about 1.8 h cluster half plus about 3.5 h full pass, E) is about 0.12 USD per hour (E).
+- Caution: the total of 7.80 is not comparable with the 19.68 of the 2026-11-16 read; the date range or filter of the view may differ (A, not checked). Only the credit figures are compared across reads.
+- Limit: Billing does not split Compute Engine by VM or by run, so per-run costs (10-K VM session, cluster half, full pass) stay E or A. Exact per-day figures would need the Cost table grouped by day or the CSV export (open, optional).
+- Docs updated: docs/FACTS.md cost rows, docs/STATUS.md (Next item 2 reduced to the 2023 elapsed_s read; credit figure; last-updated date unchanged at 2026-11-19).

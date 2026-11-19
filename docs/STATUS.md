@@ -6,7 +6,7 @@ Last updated: 2026-11-19 (Thursday, CT date of the work). Update this file at th
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
 - Thu 2026-11-26: Thanksgiving. Fri 2026-12-04: feature freeze. GCP work finished by 2026-12-09.
 - Fri 2026-12-11 23:59: final submission (200 pts): GitHub link, README, zip, recording of about 10 minutes.
-- The GCP free trial ends 2027-01-01 (credit left $253.58 of $300 on 2026-11-16, M; earlier about $262 on 2026-11-08).
+- The GCP free trial ends 2027-01-01 (credit left $249.82 of $300 on 2026-11-19, M; $253.58 on 2026-11-16, M; earlier about $262 on 2026-11-08).
 
 ## Where we are (week C of weeks A to G)
 Gate 1 (labels): PASS on 2026-11-08. Gate 2 (one small slice, download to stored and queryable): not reached on 2026-11-15 (M); passed on 2026-11-16 after the slice test (M, decisions.md 2026-11-16). Gate 3 (corpus floor): files for the floor are in the bucket; on 2026-11-18 the owner decided that Gate 3 is met by a Spark pass over the whole floor, run on 2026-11-18 (docs/FULL_PASS_RUN_PLAN.md). The criterion in docs/PROJECT_BRIEF.md is "full-scale run covers at least filing years 2022 to 2026 (361,691 filings, about 112 GB)"; the 10-K part (33,895 filings) was parsed at scale on 2026-11-17 in about 26.7 min of parsing on one machine (M for the times, decisions.md 2026-11-17); the 8-K part (327,796 filings, 329 shards) and the 10-K part were then parsed by the Spark pass of 2026-11-18 (M, decisions.md 2026-11-18). Gate 3: passed on 2026-11-18 (M, decisions.md 2026-11-18), with three limits: no full single-machine 8-K reference (8-K correctness beyond two shards is assumed, A), 2026 is a partial year, and the 8-K and 2022 10-K sentences are not sampled (the pass says nothing about sentence-selection accuracy).
@@ -43,7 +43,7 @@ Running now
 
 ## Next (in this order, set 2026-11-19)
 1. Comparison script (next card): owner gold labels versus the existing labels, Gemini and model B; Cohen's kappa; cluster bootstrap by cik. The labels are frozen (decisions.md 2026-11-19), and the pre-registration is in decisions.md 2026-11-17.
-2. Replace the cost estimates (cluster half, 10-K VM session, full pass) with the Billing figure a day later; read summary_10k_2023.txt in the bucket log folder for the 2023 Spark elapsed_s.
+2. Read summary_10k_2023.txt in the bucket log folder for the 2023 Spark elapsed_s. (The Billing figure for the cost estimates was recorded 2026-11-19: decisions.md 2026-11-19 Billing report; per-run costs stay E or A.)
 3. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
 4. Atlas free tier test (Search and Vector indexes, capacity).
 5. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
@@ -68,7 +68,7 @@ Earlier list (kept for reference; superseded 2026-11-16 by the list above where 
 - After the pilot scripts read SEC_USER_AGENT from the environment, an export of HEAD with `git archive` contains no personal e-mail. The history still contains the Gmail author address (42 commits, M) and the university address in the three pilot scripts. Rewrite the history only if the assignment requires the repository itself.
 - Repository language rule: done. Commit c33e20e translated the comments in the three pilot scripts; a Han scan of all tracked text files on 2026-11-16 found no hits (M).
   The 13 PNG figures were not checked: Han glyphs inside image pixels need a visual check (open).
-- Billing: look up the actual cost of the benchmark VM and the download VM in the Billing Reports and replace the estimates (E) in docs/FACTS.md with measured values (M). Owner task: done 2026-11-16 for the totals (docs/FACTS.md). Billing does not split Compute Engine ($3.90, all VMs of the shared project) by VM, so the per-VM estimates stay E. The cluster half (2026-11-17) and the 10-K parse VM session (2026-11-17, about 0.31 USD, E) also wait for the Billing figure.
+- Billing: look up the actual cost of the benchmark VM and the download VM in the Billing Reports and replace the estimates (E) in docs/FACTS.md with measured values (M). Owner task: done 2026-11-16 for the totals (docs/FACTS.md). Billing does not split Compute Engine ($3.90, all VMs of the shared project) by VM, so the per-VM estimates stay E. The cluster half (2026-11-17) and the 10-K parse VM session (2026-11-17, about 0.31 USD, E) also stay estimates: the Billing read of 2026-11-19 (credit left 249.82 of 300 USD, M) cannot split Compute Engine by VM or run.
 - Composer note: a Cloud Composer environment ("adsp-airflow") cost about $15.14 of usage before credits (covered by the free trial). The owner states the first run was for this project and the second for another assignment; none exists now (list returned 0 items, M). Check Composer at the end of every job (LESSONS 28).
 
 ## Open questions and risks
