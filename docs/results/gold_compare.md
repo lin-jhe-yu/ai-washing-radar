@@ -49,3 +49,20 @@ GOLD RULE: NO DROP OF MORE THAN 10 POINTS. There is no clear sign of circularity
 | vague | risk | 2 | 39, 54 |
 
 No sentence text appears in this file. The sheet stays untracked; its hash above is the record.
+
+## Post-hoc: model E
+
+Added after seeing the results for Gemini and model B; not pre-registered. Report only: it changes no number or text above and no decision. Model E is MiniLM embeddings plus logistic regression with the settings of docs/results/embeddings.md (no tuning, cached embeddings, no model download). Method as for model B: out-of-fold predictions of the grouped 5-fold CV by cik, median over seeds 0 to 9, on the same 52 three-class gold sentences; the interval comes from the seed 0 predictions only, with the same cik bootstrap (2000 resamples, seed 0).
+
+| model | reference labels | accuracy | macro-F1 | accuracy [95% interval] | macro-F1 [95% interval] |
+|---|---|---|---|---|---|
+| Model E | owner | 57.7 | 56.7 | 57.7 [45.5 to 70.9] | 54.5 [36.5 to 70.4] |
+| Model E | existing | 66.3 | 69.3 | 65.4 [54.2 to 77.8] | 68.5 [52.7 to 80.0] |
+
+Difference in macro-F1 (against existing minus against owner), percentage points; interval from the same resamples (report only):
+
+| model | point difference (E, arithmetic) | interval |
+|---|---|---|
+| Model E (median over seeds; interval from seed 0) | +12.6 | +0.7 to +29.0 |
+
+Small n and few companies: indicative only; no per-class numbers are shown or interpreted. The 10-point rule of section 3 applies to Gemini only.

@@ -3,6 +3,7 @@
 Pre-registered in docs/decisions.md (2026-11-17 Gold subset: pre-registration; 2026-11-19 Gold comparison: pre-registration of details).
 No API call: Gemini outputs are read from data/llm_cache only. Sentence text is never printed or written; rows are listed by gold_id.
 Run from the repo root: python src/classify/gold_compare.py   (writes docs/results/gold_compare.md, prints aggregates only)
+  python src/classify/gold_compare.py --model-e   (appends the post-hoc model E section; changes nothing above it)
 """
 import os
 import sys
@@ -12,6 +13,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import baselines as B
+import embeddings as E
 import eval_harness as H
 import gold_check as GC
 import llm_gemini as G
@@ -23,6 +25,8 @@ OUT_PATH = "docs/results/gold_compare.md"
 FROZEN_SHA256 = "c2046f6deef2e8a565bcae477e7d2e65c60f53c0b0a982c26c2f485e37bb25f0"
 CLASSES4 = ["concrete", "vague", "risk", "not_ai"]
 CLASSES3 = H.CLASSES
+E_REFERENCE_MACRO_F1 = 70.3  # median over seeds on the 234 sentences, docs/results/embeddings.md
+POSTHOC_HEADING = "## Post-hoc: model E"
 RULE_POINTS = 10.0  # pre-registered threshold, percentage points
 pct = lambda x: "n/a" if x is None or np.isnan(x) else f"{100 * x:.1f}"
 
@@ -238,6 +242,80 @@ def build_report(r, include_ids=True):
     return "\n".join(L)
 
 
+# ---------- post-hoc extra: model E (not pre-registered) ----------
+class _CacheOnlyEncoder:
+    def encode(self, sentences):
+        raise StopRun("embedding cache miss: this script downloads no model and computes no embeddings")
+
+
+def model_e_oof(eval_df, cache_dir=E.CACHE_DIR, reference=E_REFERENCE_MACRO_F1):
+    """Out-of-fold predictions of model E for every seed, from the cached embeddings only.
+    Stops if the median macro-F1 on all rows does not reproduce the reference of docs/results/embeddings.md."""
+    splits = H.make_splits(eval_df)
+    H.assert_no_group_leak(eval_df, splits)
+    lookup = E.embed_sentences(eval_df["sentence"], _CacheOnlyEncoder(), cache_dir=cache_dir)
+    fn = E.make_fit_predict(lookup)
+    preds = {seed: H.oof_predictions(eval_df, fn, splits, seed) for seed in H.SEEDS}
+    got = round(100 * float(np.median([H.metrics(eval_df["label"], preds[s], CLASSES3)["macro_f1"] for s in H.SEEDS])), 1)
+    if reference is not None and got != reference:
+        raise StopRun(f"model E median macro-F1 is {got}, expected {reference}")
+    return preds
+
+
+def analyse_model_e(gold, epreds_by_seed, eval_df):
+    """Same method as model B in analyse(): median over seeds on the n3 rows; bootstrap from the seed 0 predictions."""
+    g3 = gold[gold["owner_label"] != "not_ai"].reset_index(drop=True)
+    pos = {int(i): k for k, i in enumerate(eval_df["id"])}
+    rows = [pos[int(i)] for i in g3["eval_id"]]
+    first = np.asarray(epreds_by_seed[H.SEEDS[0]], dtype=object)[rows]
+    boots, dist = cluster_boot(g3["cik"], {"modelE_vs_owner": (g3["owner_label"], first),
+                                            "modelE_vs_existing": (g3["existing_label"], first)}, CLASSES3)
+    med = {}
+    for name, ref in (("owner", g3["owner_label"]), ("existing", g3["existing_label"])):
+        med[name] = H.summarize([H.metrics(ref, np.asarray(epreds_by_seed[s], dtype=object)[rows], CLASSES3) for s in H.SEEDS])
+    return {"n3": len(g3), "boot": boots, "median": med,
+            "diff": {k: diff_interval(dist["modelE_vs_existing"], dist["modelE_vs_owner"], k) for k in ("accuracy", "macro_f1")}}
+
+
+def build_model_e_section(r):
+    m = r["median"]
+    L = [POSTHOC_HEADING, "",
+         "Added after seeing the results for Gemini and model B; not pre-registered. Report only: it changes no number or text above and no decision. "
+         "Model E is MiniLM embeddings plus logistic regression with the settings of docs/results/embeddings.md (no tuning, cached embeddings, no model download). "
+         f"Method as for model B: out-of-fold predictions of the grouped 5-fold CV by cik, median over seeds 0 to 9, on the same {r['n3']} three-class gold sentences; "
+         "the interval comes from the seed 0 predictions only, with the same cik bootstrap (2000 resamples, seed 0).", "",
+         "| model | reference labels | accuracy | macro-F1 | accuracy [95% interval] | macro-F1 [95% interval] |", "|---|---|---|---|---|---|"]
+    for ref in ("owner", "existing"):
+        b = r["boot"][f"modelE_vs_{ref}"]
+        L.append(f"| Model E | {ref} | {pct(m[ref]['accuracy'][0])} | {pct(m[ref]['macro_f1'][0])} | {fmt_ci(b['accuracy'])} | {fmt_ci(b['macro_f1'])} |")
+    d = 100 * (m["existing"]["macro_f1"][0] - m["owner"]["macro_f1"][0])
+    lo, hi = r["diff"]["macro_f1"]
+    L += ["", "Difference in macro-F1 (against existing minus against owner), percentage points; interval from the same resamples (report only):", "",
+          "| model | point difference (E, arithmetic) | interval |", "|---|---|---|",
+          f"| Model E (median over seeds; interval from seed 0) | {d:+.1f} | {100 * lo:+.1f} to {100 * hi:+.1f} |", "",
+          "Small n and few companies: indicative only; no per-class numbers are shown or interpreted. The 10-point rule of section 3 applies to Gemini only.", ""]
+    return "\n".join(L)
+
+
+def append_model_e(report_path=OUT_PATH):
+    eval_df, _ = H.load_eval_data()
+    try:
+        gold = load_gold(SHEET_PATH, KEY_PATH, eval_df)
+        epreds = model_e_oof(eval_df)
+    except StopRun as e:
+        print(f"STOP: {e}")
+        return 1
+    section = build_model_e_section(analyse_model_e(gold, epreds, eval_df))
+    text = open(report_path, encoding="utf-8").read()
+    if POSTHOC_HEADING in text:
+        print("STOP: the report already has the model E section; nothing appended")
+        return 1
+    with open(report_path, "w", encoding="utf-8") as f:
+        f.write(text.rstrip("\n") + "\n\n" + section)
+    print(section)
+    return 0
+
+
 def main():
     eval_df, _ = H.load_eval_data()
     prompt, _ = G.load_prompt()
@@ -257,4 +335,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(append_model_e() if "--model-e" in sys.argv else main())

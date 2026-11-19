@@ -94,6 +94,28 @@ def test_rule_flags_a_big_drop():
         assert a["rule_drop_points"] == 100 * (1 - a["gemini_owner"]["macro_f1"])
 
 
+def test_model_e_cache_only_and_section():
+    import tempfile as tf
+    import embeddings as E
+    with tf.TemporaryDirectory() as d:
+        sp, kp, ev = make_files(d, owner_labels())
+        ev["sentence"] = [f"synthetic sentence {i}" for i in ev["id"]]
+        g = GCmp.load_gold(sp, kp, ev, check_hash=None)
+        try:
+            GCmp.model_e_oof(ev, cache_dir=d, reference=None)
+        except GCmp.StopRun as e:
+            assert "cache miss" in str(e)
+        else:
+            raise AssertionError("must not encode")
+        rng = np.random.default_rng(0)
+        np.save(E._cache_path(list(ev["sentence"]), E.MODEL_NAME, d), rng.normal(size=(54, 8)))
+        preds = GCmp.model_e_oof(ev, cache_dir=d, reference=None)
+        assert set(preds) == set(range(10)) and all(len(v) == 54 for v in preds.values())
+        r = GCmp.analyse_model_e(g, preds, ev)
+        text = GCmp.build_model_e_section(r)
+        assert r["n3"] == 52 and "not pre-registered" in text and text.startswith(GCmp.POSTHOC_HEADING) and "synthetic" not in text
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
