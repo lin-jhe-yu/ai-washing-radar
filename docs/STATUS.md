@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-11-18 (Wednesday, CT date of the work). Update this file at the end of every session.
+Last updated: 2026-11-19 (Thursday, CT date of the work). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
@@ -36,15 +36,16 @@ Done
 - Image spark-parse:v3 built 2026-11-18 (M, decisions.md 2026-11-18): lxml 6.1.3 pinned with pip, ENV lines in the jobs, 8-K shard job included; verified with docker run in Cloud Shell on the 17 accessions that differed (html_to_text length equals the single-machine total_chars in all 17, so the cause of the +485 difference is fixed there). The Spark jobs and the 8-K shard job then ran on the cluster (full pass, below). Full-pass decision: Gate 3 is met by a Spark pass over the whole floor (33,895 10-Ks and 327,796 8-Ks) with the single-machine results as the reference; no LLM at full scale. Run sheet docs/FULL_PASS_RUN_PLAN.md and compare script src/analysis/compare_stats.py were written before the run.
 - ops/fullpass.sh hardened (commit ece2bae): pod wait limits (Pending 600 s, step 2,700 s), creation-time fallback on `create`, 15 stub checks pass (M, tests/test_fullpass_stubs.sh; stubs only, not yet run against real gcloud, kubectl or Spark, A). Preflight run in Cloud Shell on 2026-11-18 UTC returned OK (M): 87 and 242 8-K shards, 57 dev files, no cluster, aiwr-dl TERMINATED.
 - Full Spark pass over the floor done 2026-11-18 UTC (M, decisions.md 2026-11-18 and docs/FULL_PASS_RUN_PLAN.md section 10): image v3, 3 x n2-standard-4, 8 slots. Checks A and B matched. 10-K: 33,895 files, 145,414 sentences, errors 0, every year equal to the single machine and per-file IDENTICAL, so the +485 difference is gone; Spark elapsed_s 2022 493.8, 2024 428.6, 2025 445.6, 2026 434.2 (2023 to be read from the bucket log), about 1.41 to 1.45 times the single-machine times (E). 8-K: 329 shards, 327,796 filings, errors 0, 7,932 AI sentences (observation, not sampled; earlier rough guess 650 to 1,300, E), 317.2 s. No full single-machine 8-K reference exists. ENV lxml 6.1.3 libxml2 2.14.6 everywhere. The cluster existed about 3.5 h (about 1.7 h idle, E), about 1.75 to 2.45 USD (E); teardown verified at 23:28 UTC (0 clusters, 0 forwarding rules, 0 addresses, 0 Composer, aiwr-dl TERMINATED). Incidents: credentials expired once before create; Cloud Shell recycled after the 8-K step (LESSONS 42).
+- Gold labels frozen 2026-11-19 (M, decisions.md 2026-11-19): the owner's 54 labels passed the mechanical check (src/classify/gold_check.py, tests/test_gold_check.py); sha256 c2046f6deef2e8a565bcae477e7d2e65c60f53c0b0a982c26c2f485e37bb25f0; concrete 32, vague 13, risk 7, not_ai 2; 0 unsure notes, 0 changed-from notes. No comparison done yet; the sheet is untracked.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
-## Next (in this order, set 2026-11-18)
-1. Replace the cost estimates (cluster half, 10-K VM session, full pass) with the Billing figure a day later; read summary_10k_2023.txt in the bucket log folder for the 2023 Spark elapsed_s.
-2. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
-3. Atlas free tier test (Search and Vector indexes, capacity).
-4. Gold labeling by the owner (hard question) to measure agreement with an independent labeler. Step 1 (sheet and pre-registration) is built (decisions.md 2026-11-17) and waits for the owner's labels.
+## Next (in this order, set 2026-11-19)
+1. Comparison script (next card): owner gold labels versus the existing labels, Gemini and model B; Cohen's kappa; cluster bootstrap by cik. The labels are frozen (decisions.md 2026-11-19), and the pre-registration is in decisions.md 2026-11-17.
+2. Replace the cost estimates (cluster half, 10-K VM session, full pass) with the Billing figure a day later; read summary_10k_2023.txt in the bucket log folder for the 2023 Spark elapsed_s.
+3. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
+4. Atlas free tier test (Search and Vector indexes, capacity).
 5. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
 6. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 
