@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-11-19 (Thursday, CT date of the work). Update this file at the end of every session.
+Last updated: 2026-11-21 (Saturday, CT date of the work). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
@@ -39,15 +39,17 @@ Done
 - Gold labels frozen 2026-11-19 (M, decisions.md 2026-11-19): the owner's 54 labels passed the mechanical check (src/classify/gold_check.py, tests/test_gold_check.py); sha256 c2046f6deef2e8a565bcae477e7d2e65c60f53c0b0a982c26c2f485e37bb25f0; concrete 32, vague 13, risk 7, not_ai 2; 0 unsure notes, 0 changed-from notes. No comparison done yet; the sheet is untracked.
 - Gold comparison done 2026-11-19 (M, decisions.md 2026-11-19 "Gold comparison: results", docs/results/gold_compare.md): owner against existing labels accuracy 77.8 and kappa 61.9 (n = 54), 80.8 and 66.1 (n = 52, three classes); Gemini macro-F1 85.5 against the owner versus 90.5 against the existing labels (drop 4.9, below the 10-point rule, so no clear sign of circularity; interval of the drop -9.9 to +19.4, small n); model B 46.6 versus 58.9.
 - Model E added to the gold comparison 2026-11-19 (post-hoc, report only, not pre-registered; M, decisions.md 2026-11-19 "model E (post-hoc extra)"): macro-F1 56.7 against the owner labels and 69.3 against the existing labels on the 52 sentences (difference +12.6, interval +0.7 to +29.0); between model B and Gemini.
+- Gemma 4 31B teacher validation pre-registered 2026-11-21 (docs only, no call made; decisions.md "Gemma 4 31B teacher validation: pre-registration"): rule fixed before any call.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
-## Next (in this order, set 2026-11-19)
-1. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
-2. Atlas free tier test (Search and Vector indexes, capacity).
-3. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
-4. Optional: run gemini-3.8-flash as an extra report if it becomes available.
+## Next (in this order, set 2026-11-21)
+1. Gemma 4 31B teacher validation (pre-registered 2026-11-21, decisions.md): the owner passes the model id from AI Studio at run time; first a format check with --measure on a few dev sentences, then the 234 sentences at 9 s or more between calls. Accepted only if macro-F1 on the 234 is at least 80.0, invalid outputs are at most 4, and macro-F1 on the 52 gold sentences is at least 70.0. Needs a small code step first (model id argument, rate spacing).
+2. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
+3. Atlas free tier test (Search and Vector indexes, capacity).
+4. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
+5. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
