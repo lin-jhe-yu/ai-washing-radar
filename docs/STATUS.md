@@ -42,12 +42,13 @@ Done
 - Gemma 4 31B teacher validation pre-registered 2026-11-21 (docs only, no call made; decisions.md "Gemma 4 31B teacher validation: pre-registration"): rule fixed before any call.
 
 - Runner extended for the Gemma profile 2026-11-21 (code and tests only; M for the 39 passing tests in tests/test_llm_baseline.py, A for real-API behavior): the frozen prompt hash is unchanged, Gemini calls and cache keys are unchanged, no API call was made.
+- Teacher sampling and labeling scripts written 2026-11-21 (code and stub tests only; M for the 18 passing tests in tests/test_teacher.py, A for behavior on the real data and the real API): src/classify/teacher_sample.py (seed 20261121, registered quotas, caps and exclusions, deterministic id files without text) and src/classify/teacher_label.py (Gemini 3.5 Flash Lite, frozen prompt, cache, cost cap, workers, aggregates only); commands in docs/RUNBOOK.md section 11. The plan is NOT run: no sentence was sampled and no teacher label exists.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-21)
-1. Teacher-student plan (pre-registered 2026-11-21, decisions.md): Gemini 3.5 Flash Lite (paid tier, frozen prompt) labels 3,000 sampled 10-K sentences in two batches of 1,500 (about 2.1 USD, E); a model E student trained on the teacher labels is accepted only if macro-F1 on the 234 is at least 75.0 and against the 52 owner gold sentences at least 65.0. Next code step: the sampling script (exclusions, seed 20261121) and the teacher labeling run, which needs the owner's key. The Gemma 4 31B validation was stopped unfinished by the owner; no Gemma result was evaluated and the 40 cached Gemma outputs are not used.
+1. Teacher-student plan (pre-registered 2026-11-21, decisions.md; scripts written, not run): the owner copies data/parse10k from the bucket, runs `teacher_sample.py --batch 1` (twice, same sha256) and pastes the output, then the dry run, then the real labeling run with the key typed by `read -s` (RUNBOOK section 11). Then the student training script (model E settings, teacher labels only) and the evaluation against the 234 and the 52 gold sentences; accepted only if macro-F1 is at least 75.0 and 65.0. The Gemma 4 31B validation was stopped unfinished; no Gemma result was evaluated.
 2. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
 3. Atlas free tier test (Search and Vector indexes, capacity).
 4. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).

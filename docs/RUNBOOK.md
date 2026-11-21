@@ -192,3 +192,24 @@ Actual run of 2026-11-17 (M): the VM session took 47 min 6 s (start 21:11:58, st
    Account check first: `gcloud auth list` must show the project-owner account as active; if another account is active (every command gives 403) run `gcloud config set account <owner account>` (LESSONS 36). Fallback that needs no gcloud login and stops billing fastest: the Stop button of the VM in the Console (Compute Engine, VM instances), then check the status there.
 10. Follow-up (assistant, no cloud): the cluster half wrote per-file stats too (out/cluster_half/s4/stats, A: the folder is named in decisions.md 2026-11-17). Joining the two stats tables on accession shows which files carry the 485-character total_chars difference (STATUS Next).
 
+
+## 11. Teacher labels for the student (sampling and Gemini labeling) [code and stub tests only; never run on the real data]
+Plan and rules: docs/decisions.md 2026-11-21 "Teacher-student plan: pre-registration of the sampling rule and the student acceptance rule". Scripts: src/classify/teacher_sample.py, src/classify/teacher_label.py, tests/test_teacher.py. Run everything from the repository root in a terminal on your laptop. Nothing here touches Cloud Storage except step 1.
+1. Get the parsed 10-K sentences (once). The folders must be data/parse10k/2022 to data/parse10k/2026, each with sentences.parquet (the first command is SHELL or your laptop with gcloud logged in; $BUCKET is the name of your bucket, not written in any file):
+       mkdir -p data/parse10k
+       gcloud storage cp -r "gs://$BUCKET/out/parse10k/*" data/parse10k/
+       ls data/parse10k/*/sentences.parquet
+   Expected: five paths. data/bulk/filings.parquet (the accession to cik table) must exist too.
+2. Draw batch 1 (no API, no cloud, deterministic: the same inputs give the same file):
+       python src/classify/teacher_sample.py --batch 1
+   Expected: excluded rows by reason, 1,500 sentences (Business 600, MD&A 400, Risk Factors 500, equal per year unless a "moved:" line says otherwise), a sha256 of data/teacher/batch1_ids.csv. Run it twice: the sha256 must be identical. Paste the output to the assistant before labeling.
+3. Dry run of the labeler (does not read the key, makes no request):
+       python src/classify/teacher_label.py --batch 1 --dry-run
+   Expected: 1,500 sentences, the estimated cost (about 1.07 USD at 0.000714 USD per sentence, E), the cap (3.0 USD by default).
+4. The real run. The key is typed without echo, lives only in this shell, and is removed afterwards:
+       read -s GEMINI_API_KEY && export GEMINI_API_KEY
+       python src/classify/teacher_label.py --batch 1 --max-usd 3.0
+       unset GEMINI_API_KEY
+   Expected: aggregates only (labels by section and by year, invalid count, tokens, estimated cost) and "COMPLETE: 1500 of 1500". If it prints INCOMPLETE (cost cap, quota or an API failure) run the same command again after fixing the cause: finished sentences come from the cache (data/llm_cache) and cost nothing; invalid outputs are asked again. Options: --workers (default 4), --pace-s (default 1.0 second before each call of a worker, at most about 240 requests per minute).
+5. Batch 2 only after batch 1 is labeled and its learning-curve numbers are known: `python src/classify/teacher_sample.py --batch 2` (refused if data/teacher/batch1_ids.csv is missing), then steps 3 and 4 with `--batch 2`.
+6. Afterwards: `env | grep GEMINI` prints nothing; the real cost comes from the Billing report (the script prints an estimate at list prices). data/ is git-ignored: nothing from data/teacher goes into git.
