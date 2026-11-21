@@ -41,11 +41,13 @@ Done
 - Model E added to the gold comparison 2026-11-19 (post-hoc, report only, not pre-registered; M, decisions.md 2026-11-19 "model E (post-hoc extra)"): macro-F1 56.7 against the owner labels and 69.3 against the existing labels on the 52 sentences (difference +12.6, interval +0.7 to +29.0); between model B and Gemini.
 - Gemma 4 31B teacher validation pre-registered 2026-11-21 (docs only, no call made; decisions.md "Gemma 4 31B teacher validation: pre-registration"): rule fixed before any call.
 
+- Runner extended for the Gemma profile 2026-11-21 (code and tests only; M for the 39 passing tests in tests/test_llm_baseline.py, A for real-API behavior): the frozen prompt hash is unchanged, Gemini calls and cache keys are unchanged, no API call was made.
+
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-21)
-1. Gemma 4 31B teacher validation (pre-registered 2026-11-21, decisions.md): the owner passes the model id from AI Studio at run time; first a format check with --measure on a few dev sentences, then the 234 sentences at 9 s or more between calls. Accepted only if macro-F1 on the 234 is at least 80.0, invalid outputs are at most 4, and macro-F1 on the 52 gold sentences is at least 70.0. Needs a small code step first (model id argument, rate spacing).
+1. Gemma 4 31B teacher validation (pre-registered 2026-11-21, decisions.md): the owner passes the model id from AI Studio at run time; first a format check with --measure on a few dev sentences, then the 234 sentences at 9 s or more between calls. Accepted only if macro-F1 on the 234 is at least 80.0, invalid outputs are at most 4, and macro-F1 on the 52 gold sentences is at least 70.0.  The code step is done (2026-11-21, commit below: --model-id or GEMMA_MODEL_ID, --system-in-user, --no-schema, 9 s spacing, per-day 429 stops cleanly, docs/results/llm_gemma.md with the verdict; stub tests only, never run against the real API, A).
 2. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
 3. Atlas free tier test (Search and Vector indexes, capacity).
 4. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).

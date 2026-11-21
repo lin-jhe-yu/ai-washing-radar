@@ -4,6 +4,8 @@ Run from the repository root:
   python src/classify/run_llm_baseline.py                 # --dry-run (default): print the request, no call
   python src/classify/run_llm_baseline.py --measure 10    # dev sentences only (ids 1 to 20 minus the prompt example ids), two passes
   python src/classify/run_llm_baseline.py --run           # the 234 evaluation sentences, writes docs/results/llm_baseline.md
+  Gemma profile (decisions.md 2026-11-21 pre-registration): add --model-id ID (or set GEMMA_MODEL_ID and use --model gemma);
+  --system-in-user and --no-schema are the placement and schema switches; --run then writes docs/results/llm_gemma.md.
 The key comes from the environment variable GEMINI_API_KEY and is never printed. One run per sentence.
 The decision rule below was written to docs/decisions.md before any call and must not change after seeing results.
 """
@@ -51,6 +53,17 @@ POST_HOC_NOTE = "(post-hoc: the primary model was replaced after its result was 
 PRICE_SOURCE = "Google pricing page, read by the owner on 2026-11-16"
 pct = R.pct
 
+# Gemma profile and its pre-registered rule (docs/decisions.md, 2026-11-21 Gemma 4 31B teacher validation: pre-registration).
+GEMMA_PROFILE = "gemma"
+MODEL_ID_ENV = "GEMMA_MODEL_ID"
+GEMMA_OUT_PATH = "docs/results/llm_gemma.md"
+GEMMA_SLEEP_S = 9.0  # the token limit allows about 7 requests per minute
+GEMINI_SLEEP_S = 6.0
+GEMMA_MIN_MACRO_F1 = 80.0
+GEMMA_MAX_INVALID = 4  # 2 percent of 234 is 4.68
+GEMMA_MIN_GOLD_MACRO_F1 = 70.0
+MODEL_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")  # the id goes into the URL path
+
 
 def price_for(model, on_date):
     for until, p_in, p_out in PRICES[model]:
@@ -67,6 +80,31 @@ def cost_usd(model, usage, on_date):
 
 def decide(macro_f1_pct):
     return "IMPROVED" if macro_f1_pct >= LLM_MIN_MACRO_F1 else "NOT IMPROVED"
+
+
+def gemma_verdict(macro_f1_234_pct, invalid_n, gold_macro_f1_pct):
+    """Pre-registered rule, point values: ACCEPTED only if all three conditions hold. Returns (accepted, conditions)."""
+    conds = {"a_macro_f1_234": round(macro_f1_234_pct, 9) >= GEMMA_MIN_MACRO_F1,
+             "b_invalid": invalid_n <= GEMMA_MAX_INVALID,
+             "c_gold_macro_f1_52": round(gold_macro_f1_pct, 9) >= GEMMA_MIN_GOLD_MACRO_F1}
+    return all(conds.values()), conds
+
+
+def resolve_gemma_id(args, environ=None):
+    """The Gemma model id from --model-id, else (only with --model gemma) from the environment. Never hard-coded, never guessed.
+    Returns None when the Gemma profile is not selected; raises SystemExit with a clear message when it is selected without an id."""
+    environ = os.environ if environ is None else environ
+    if args.model_id is None and args.model != GEMMA_PROFILE:
+        return None
+    if args.model not in (None, GEMMA_PROFILE):
+        raise SystemExit("--model-id selects the gemma profile and cannot be combined with --model " + args.model)
+    gid = (args.model_id if args.model_id is not None else environ.get(MODEL_ID_ENV, "")).strip()
+    if not gid:
+        raise SystemExit(f"STOP: the gemma profile needs a model id: pass --model-id ID or set {MODEL_ID_ENV} "
+                         "(read the exact id from the model list in AI Studio; it is never guessed)")
+    if not MODEL_ID_RE.fullmatch(gid):
+        raise SystemExit("STOP: the model id may contain only letters, digits, dot, underscore and hyphen")
+    return gid
 
 
 def _norm(text):
@@ -197,30 +235,35 @@ def provenance_table(df, preds):
     return rows
 
 
-def build_report(df, preds, usage, prompt_hash, args_info, b_row, b_subset=None):
-    """preds: {model: list of labels in df order (INVALID allowed)}; usage: {model: summed usage}; pure, no network."""
+def build_report(df, preds, usage, prompt_hash, args_info, b_row, b_subset=None, gemma=None):
+    """preds: {model: list of labels in df order (INVALID allowed)}; usage: {model: summed usage}; pure, no network.
+    gemma: None for the Gemini report; for the Gemma profile {"model_id", "system_in_user", "sleep_s", "gold"} where gold is the
+    result of gold_compare.llm_against_owner (the verdict uses the point values)."""
     today = datetime.date.today().isoformat()
     names = list(preds)
     res = {n: evaluate_predictions(df["label"], preds[n], df["cik"], H.CLASSES) for n in names}
-    lines = ["# LLM baseline (Gemini) on the labels (single run per sentence, no tuning)", "",
+    lines = [("# LLM teacher validation (Gemma profile) on the labels (single run per sentence, no tuning)" if gemma else
+              "# LLM baseline (Gemini) on the labels (single run per sentence, no tuning)"), "",
              "All numbers are measured (M). Values are percentages. One run per sentence, so there is no spread over seeds; "
              "the uncertainty is the cluster bootstrap over ciks (2,000 resamples, seed 0). Same 234 evaluation sentences as the other baselines.", "",
-             "## Fixed settings", "",
+             "## Fixed settings", ""] + (gemma_settings(gemma, today) if gemma else [
              f"- Models: primary {G.PRIMARY} (used for the decision), secondary {G.SECONDARY} (reported only). Free tier. Date of this report: {today}.",
              f"- The primary model was replaced for availability: {G.PRIMARY} became primary after {G.SECONDARY} was unavailable on 2026-11-16, "
              "and the owner decided this after the result of " + G.PRIMARY + " was known (decisions.md, Amendment 4); "
              + G.SECONDARY + " is an extra report if it becomes available. The verdict is therefore post-hoc, not a clean pre-registered pass.",
+             ]) + [
              f"- Prompt: {G.PROMPT_PATH}, sha256 {prompt_hash}. Input: the sentence only (no section). Frozen. The examples and the instruction wording were developed on ids 1 to 20 only; the guideline text is the project's labeling standard and was refined by adjudicating labeled sentences (decisions.md, Clarification and Amendment 2).",
-             f"- Request: temperature {G.TEMPERATURE} (may be silently ignored by these models), thinking level "
-             + ", ".join(f"{m}: {G.THINKING_LEVEL[m]}" for m in names)
-             + f" (thinking cannot be turned off and counts as output tokens), max output tokens {G.MAX_OUTPUT_TOKENS}, "
+             f"- Request: temperature {G.TEMPERATURE} (may be silently ignored by these models), "
+             + ("no thinkingConfig is sent" if gemma else "thinking level " + ", ".join(f"{m}: {G.THINKING_LEVEL[m]}" for m in names)
+                + " (thinking cannot be turned off and counts as output tokens)")
+             + f", max output tokens {G.MAX_OUTPUT_TOKENS}, "
              + ("JSON response restricted to the three labels." if args_info["schema"] else "no response schema (strict parser on a one-word reply)."),
              "- An invalid output is retried once; if still invalid it counts as wrong (never as a correct label).",
-             ] + ([f"- Models run for this report: {', '.join(names)} (the other model was not run)."] if len(names) < len(MODELS) else []) + [
-             "",
+             ] + ([f"- Models run for this report: {', '.join(names)} (the other model was not run)."] if len(names) < len(MODELS) and not gemma else []) + [
+             ""] + (gemma_rule_lines() if gemma else [
              "## Decision rule (fixed before any call)", "",
              f"- IMPROVED if the primary model's macro-F1 on the {len(df)} sentences is at least {LLM_MIN_MACRO_F1:.1f} (model B median {B_REFERENCE_MACRO_F1:.1f} plus 3.0 points). Otherwise NOT IMPROVED.",
-             "- This is a decision rule, not a significance test.", "",
+             "- This is a decision rule, not a significance test.", ""]) + [
              f"## Three classes, n = {len(df)}", "",
              "| metric | " + " | ".join(names) + " | B TF-IDF + LR (median over seeds) |", "|---|" + "---|" * (len(names) + 1)]
     for m in RB.metric_rows(H.CLASSES):
@@ -260,14 +303,23 @@ def build_report(df, preds, usage, prompt_hash, args_info, b_row, b_subset=None)
     if b_subset:
         lines.append(f"| B TF-IDF + LR (median over seeds, trained on all training folds) | {pct(b_subset['accuracy'])} | {pct(b_subset['macro_f1'])} |")
     lines += [""]
-    lines += ["## Tokens and equivalent cost", "",
-              f"Prices in USD per 1M tokens ({PRICE_SOURCE}); thinking tokens are billed as output. The free tier cost 0; the paid-tier equivalent is shown.", "",
-              "| model | input tokens | output tokens | thinking tokens | equivalent cost through 2026-12-31 | from 2027-01-01 |", "|---|---|---|---|---|---|"]
-    for n in names:
-        u = usage[n]
-        lines.append(f"| {n} | {u['input']} | {u['output']} | {u['thinking']} | ${cost_usd(n, u, '2026-12-31'):.4f} | ${cost_usd(n, u, '2027-01-01'):.4f} |")
+    if gemma:
+        lines += ["## Tokens", "", "Free tier; no list price is recorded for this model, so no cost is computed.", "",
+                  "| model | input tokens | output tokens | thinking tokens |", "|---|---|---|---|"]
+        for n in names:
+            u = usage[n]
+            lines.append(f"| {n} | {u['input']} | {u['output']} | {u['thinking']} |")
+    else:
+        lines += ["## Tokens and equivalent cost", "",
+                  f"Prices in USD per 1M tokens ({PRICE_SOURCE}); thinking tokens are billed as output. The free tier cost 0; the paid-tier equivalent is shown.", "",
+                  "| model | input tokens | output tokens | thinking tokens | equivalent cost through 2026-12-31 | from 2027-01-01 |", "|---|---|---|---|---|---|"]
+        for n in names:
+            u = usage[n]
+            lines.append(f"| {n} | {u['input']} | {u['output']} | {u['thinking']} | ${cost_usd(n, u, '2026-12-31'):.4f} | ${cost_usd(n, u, '2027-01-01'):.4f} |")
     primary = G.PRIMARY
-    if primary in res:
+    if gemma:
+        decision = gemma_decision_lines(res[names[0]][0]["macro_f1"], sum(p == INVALID for p in preds[names[0]]), len(df), gemma["gold"])
+    elif primary in res:
         decision = [f"Primary model {primary}: macro-F1 {pct(res[primary][0]['macro_f1'])} against the threshold {LLM_MIN_MACRO_F1:.1f}.", "",
                     f"LLM DECISION: {decide(100 * res[primary][0]['macro_f1'])}", POST_HOC_NOTE, ""]
     else:  # the decision rule belongs to the primary model only; never give a verdict for another model
@@ -281,6 +333,34 @@ def build_report(df, preds, usage, prompt_hash, args_info, b_row, b_subset=None)
     return "\n".join(lines)
 
 
+def gemma_settings(gemma, today):
+    return [f"- Model: the gemma profile, model id {gemma['model_id']} (passed at run time; free tier). Date of this report: {today}.",
+            "- Switches used: " + ("the prompt text placed first in the user message (--system-in-user, same text and hash)" if gemma["system_in_user"]
+                                  else "the prompt as system instruction") + f"; calls spaced at least {gemma['sleep_s']:.0f} s apart.",
+            "- Pre-registered in docs/decisions.md (2026-11-21 Gemma 4 31B teacher validation: pre-registration); the rule below was fixed before any call."]
+
+
+def gemma_rule_lines():
+    return ["## Decision rule (fixed before any call)", "",
+            f"- ACCEPTED as a teacher only if ALL hold: (a) macro-F1 on the 234 sentences is at least {GEMMA_MIN_MACRO_F1:.1f}; "
+            f"(b) invalid outputs are at most {GEMMA_MAX_INVALID} (2 percent of 234); (c) macro-F1 against the frozen owner labels on the 52 "
+            f"three-class gold sentences is at least {GEMMA_MIN_GOLD_MACRO_F1:.1f}. Otherwise NOT ACCEPTED.",
+            "- Point values decide; this is a decision rule, not a significance test. The interval for the 52 sentences is reported.", ""]
+
+
+def gemma_decision_lines(macro_f1, invalid_n, n, gold):
+    """macro_f1 as a fraction on the n sentences; gold from gold_compare.llm_against_owner."""
+    accepted, c = gemma_verdict(100 * macro_f1, invalid_n, 100 * gold["macro_f1"])
+    lo, hi = gold["macro_f1_interval"]
+    ok = lambda b: "met" if b else "NOT met"
+    return [f"- (a) macro-F1 on the {n} sentences: {pct(macro_f1)} (at least {GEMMA_MIN_MACRO_F1:.1f}): {ok(c['a_macro_f1_234'])}.",
+            f"- (b) invalid outputs: {invalid_n} of {n} (at most {GEMMA_MAX_INVALID}): {ok(c['b_invalid'])}.",
+            f"- (c) macro-F1 against the owner labels on {gold['n']} sentences: {pct(gold['macro_f1'])} "
+            f"[95% interval {pct(lo)} to {pct(hi)}, cik bootstrap, 2000 resamples, seed 0] (at least {GEMMA_MIN_GOLD_MACRO_F1:.1f}): {ok(c['c_gold_macro_f1_52'])}. "
+            f"Accuracy on these {gold['n']}: {pct(gold['accuracy'])}; invalid outputs among them: {gold['invalid']} (counted as wrong). Interval is wide (n = {gold['n']}); the verdict uses the point values.",
+            "", "GEMMA DECISION: " + ("ACCEPTED" if accepted else "NOT ACCEPTED"), ""]
+
+
 def check_model_b(df, splits):
     """Recompute model B with the existing harness; its median macro-F1 must round to the reference."""
     per_seed, _, boot = RB.evaluate(df, splits, B.fit_predict_tfidf, H.CLASSES)
@@ -291,9 +371,15 @@ def check_model_b(df, splits):
 
 
 def make_clients(which, prompt, args, sleep=None):
-    keys = ["primary", "secondary"] if which == "both" else [which]
     kw = {} if sleep is None else {"sleep": sleep}
-    return {MODELS[k]: G.GeminiClassifier(MODELS[k], prompt, use_schema=not args.no_schema, pace_s=args.sleep, **kw) for k in keys}
+    gid = getattr(args, "gemma_id", None)
+    if gid:  # Gemma profile: no thinkingConfig, 9 s spacing by default, a per-day 429 stops the run cleanly
+        pace = GEMMA_SLEEP_S if args.sleep is None else args.sleep
+        return {gid: G.GeminiClassifier(gid, prompt, use_schema=not args.no_schema, pace_s=pace, system_in_user=bool(args.system_in_user),
+                                        thinking=None, stop_on_daily_quota=True, **kw)}
+    pace = GEMINI_SLEEP_S if args.sleep is None else args.sleep
+    keys = ["primary", "secondary"] if which == "both" else [which]
+    return {MODELS[k]: G.GeminiClassifier(MODELS[k], prompt, use_schema=not args.no_schema, pace_s=pace, **kw) for k in keys}
 
 
 def do_check_prompt(prompt, prompt_hash):
@@ -313,19 +399,30 @@ def do_check_prompt(prompt, prompt_hash):
 def do_dry_run(prompt, prompt_hash, all_rows, args):
     dev = dev_sentences(all_rows)
     two = dev.head(2)
-    model = G.PRIMARY
+    gid = getattr(args, "gemma_id", None)
+    model = gid or G.PRIMARY
+    sw = dict(use_schema=not args.no_schema)
+    if gid:
+        sw.update(system_in_user=bool(args.system_in_user), thinking=None)
     print(f"DRY RUN: no API call, no key read. Prompt {G.PROMPT_PATH}, sha256 {prompt_hash}, {len(prompt)} characters.")
     print(f"Prompt examples (ids): {prompt_example_ids(all_rows)}; dev sentences below are ids {list(two['id'])}.")
     print(f"POST {G.request_url(model)}")
     print("Header: x-goog-api-key: <value of environment variable GEMINI_API_KEY, not printed>")
     print("Header: Content-Type: application/json")
     for k, (_, row) in enumerate(two.iterrows()):
-        body = G.build_request_body(prompt, row["sentence"], model, use_schema=not args.no_schema)
+        body = G.build_request_body(prompt, row["sentence"], model, **sw)
         print(f"\n--- JSON body for dev sentence id {row['id']} (model {model}) ---")
-        if k:
+        if k and "systemInstruction" in body:
             body["systemInstruction"]["parts"][0]["text"] = f"<identical to the first body: the prompt above, sha256 {prompt_hash[:12]}>"
+        elif k:
+            body["contents"][0]["parts"][0]["text"] = f"<the prompt above (sha256 {prompt_hash[:12]}), a blank line, then the dev sentence>"
         print(json.dumps(body, indent=2, ensure_ascii=False))
-    print(f"\nSecondary model {G.SECONDARY} differs only in the URL model name and thinkingLevel {G.THINKING_LEVEL[G.SECONDARY]!r}.")
+    if gid:
+        pace = GEMMA_SLEEP_S if args.sleep is None else args.sleep
+        print(f"\nGemma profile: no thinkingConfig; prompt as {'the start of the user message' if args.system_in_user else 'system instruction'}; "
+              f"schema {'off (strict one-word parser)' if args.no_schema else 'on'}; spacing {pace:.0f} s; a per-day 429 stops the run, a per-minute 429 is retried.")
+    else:
+        print(f"\nSecondary model {G.SECONDARY} differs only in the URL model name and thinkingLevel {G.THINKING_LEVEL[G.SECONDARY]!r}.")
 
 
 def do_measure(prompt, all_rows, args):
@@ -348,17 +445,85 @@ def do_measure(prompt, all_rows, args):
         mean = {k: sum(r[k] for r in recs) / n_calls for k in ("input", "output", "thinking")}
         print(f"\n== {model}: {len(dev)} dev sentences, two passes ({n_calls} usage records, schema={'off' if args.no_schema else 'on'})")
         print(f"mean tokens per sentence: input {mean['input']:.0f}, output {mean['output']:.0f}, thinking {mean['thinking']:.0f}")
-        for label, d in (("through 2026-12-31", "2026-12-31"), ("from 2027-01-01", "2027-01-01")):
-            c = cost_usd(model, mean, d)
-            print(f"  paid-tier equivalent {label}: ${c:.6f} per sentence; 234 sentences ${c * 234:.4f}; 200,000 sentences ${c * 200000:,.2f}")
-        print(f"  ({PRICE_SOURCE}; free tier actual cost 0; E = estimate from {len(dev)} sentences)")
+        if model in PRICES:
+            for label, d in (("through 2026-12-31", "2026-12-31"), ("from 2027-01-01", "2027-01-01")):
+                c = cost_usd(model, mean, d)
+                print(f"  paid-tier equivalent {label}: ${c:.6f} per sentence; 234 sentences ${c * 234:.4f}; 200,000 sentences ${c * 200000:,.2f}")
+            print(f"  ({PRICE_SOURCE}; free tier actual cost 0; E = estimate from {len(dev)} sentences)")
+        else:
+            print("  no list price is recorded for this model; no cost is computed")
+        if getattr(args, "gemma_id", None):
+            print("  request fields accepted by the API (both passes succeeded with them): " + accepted_fields(prompt, args))
+            print("  (this measurement does not enter the pre-registered rule)")
         diff = sum(a != b for a, b in zip(first, second))
         print(f"label differences between the two passes: {diff} of {len(dev)}; invalid in pass 1: {first.count(INVALID)}, pass 2: {second.count(INVALID)}")
         gold = list(dev["label"])
         print(f"agreement with the labels on these dev sentences (report only): pass 1 {sum(a == g for a, g in zip(first, gold))}/{len(dev)}, pass 2 {sum(a == g for a, g in zip(second, gold))}/{len(dev)}")
 
 
+def accepted_fields(prompt, args):
+    body = G.build_request_body(prompt, "x", args.gemma_id, use_schema=not args.no_schema,
+                                system_in_user=bool(args.system_in_user), thinking=None)
+    return (", ".join(k for k in body) + "; generationConfig: " + ", ".join(body["generationConfig"])
+            + ("; prompt in the user message" if args.system_in_user else "; prompt as systemInstruction"))
+
+
+def rejected_field_hint(err, args):
+    if getattr(args, "gemma_id", None) and getattr(err, "status", None) == 400:
+        return ("A request field was rejected. If the message names the system instruction, run again with --system-in-user; "
+                "if it names the response schema, run again with --no-schema. Record the change in docs/decisions.md before the 234-sentence run.")
+    return ""
+
+
+def do_run_gemma(prompt, prompt_hash, args):
+    """The 234 sentences with the gemma profile; the report and the pre-registered verdict (docs/results/llm_gemma.md)."""
+    import gold_compare as GCmp  # imported here: gold_compare itself imports this module
+    df, _ = H.load_eval_data()
+    assert len(df) == EXPECTED_ROWS, f"expected {EXPECTED_ROWS} evaluation rows, got {len(df)}"
+    splits = H.make_splits(df)
+    H.assert_no_group_leak(df, splits)
+    try:  # the gold check comes first, so a problem with the frozen sheet stops the run before any call
+        gold = GCmp.load_gold(GCmp.SHEET_PATH, GCmp.KEY_PATH, df)
+    except GCmp.StopRun as e:
+        print(f"STOP: {e}")
+        raise SystemExit(1)
+    b_row = check_model_b(df, splits)
+    print(f"Model B reproduced: median macro-F1 {100 * b_row['macro_f1']:.1f}; gold sheet checked ({len(gold)} rows). Starting calls (cache first).")
+    (model, cl), = make_clients(GEMMA_PROFILE, prompt, args).items()
+    out, tot, fails = [], {"input": 0, "output": 0, "thinking": 0}, 0
+    for i, s in enumerate(df["sentence"], 1):
+        try:
+            r = cl.classify(s)
+        except (G.ApiError, G.StopRun) as e:
+            print(f"STOP at sentence {i} of {len(df)} for {model}: {e}")
+            print("Results so far are cached; fix the cause and run again.")
+            hint = rejected_field_hint(e, args)
+            if hint:
+                print(hint)
+            raise SystemExit(1)
+        fails = fails + 1 if r["label"] is None else 0
+        out.append(r["label"] or INVALID)
+        for k in tot:
+            tot[k] += r["usage"][k]
+        if fails >= ABORT_AFTER_FAILURES:
+            print(f"STOP: {fails} invalid outputs in a row for {model}; check the request and the prompt.")
+            raise SystemExit(1)
+        if i % 20 == 0:
+            print(f"{model}: {i}/{len(df)}", flush=True)
+    pred_by_id = dict(zip((int(x) for x in df["id"]), out))
+    info = {"model_id": model, "system_in_user": bool(args.system_in_user), "sleep_s": cl.pace_s,
+            "gold": GCmp.llm_against_owner(gold, pred_by_id)}
+    report = build_report(df, {model: out}, {model: tot}, prompt_hash, {"schema": not args.no_schema}, b_row,
+                          model_b_subset(df, splits), gemma=info)
+    print(report)
+    os.makedirs(os.path.dirname(GEMMA_OUT_PATH), exist_ok=True)
+    with open(GEMMA_OUT_PATH, "w", encoding="utf-8") as f:
+        f.write(report)
+
+
 def do_run(prompt, prompt_hash, args):
+    if getattr(args, "gemma_id", None):
+        return do_run_gemma(prompt, prompt_hash, args)
     df, _ = H.load_eval_data()
     assert len(df) == EXPECTED_ROWS, f"expected {EXPECTED_ROWS} evaluation rows, got {len(df)}"
     splits = H.make_splits(df)
@@ -400,10 +565,19 @@ def main(argv=None):
     mode.add_argument("--measure", type=int, metavar="N", help="N dev sentences (ids 1 to 20 minus the prompt example ids), two passes")
     mode.add_argument("--check-prompt", action="store_true", help="near-duplicate check of the prompt examples against the 234 evaluation sentences; no call")
     mode.add_argument("--run", action="store_true", help="classify the 234 evaluation sentences and write the report")
-    ap.add_argument("--model", choices=["primary", "secondary", "both"], default="both")
+    ap.add_argument("--model", choices=["primary", "secondary", "both", GEMMA_PROFILE], default=None,
+                    help="Gemini profile (default both) or gemma (needs --model-id or the environment variable " + MODEL_ID_ENV + ")")
+    ap.add_argument("--model-id", default=None, help="run this model as the gemma profile; read the exact id from the model list in AI Studio (never guessed)")
+    ap.add_argument("--system-in-user", action="store_true", help="gemma profile: put the frozen prompt text at the start of the user message instead of systemInstruction")
     ap.add_argument("--no-schema", action="store_true", help="send no response schema; strict parser on a one-word reply")
-    ap.add_argument("--sleep", type=float, default=6.0, help="seconds between network calls (default 6, a conservative guess)")
+    ap.add_argument("--sleep", type=float, default=None,
+                    help=f"seconds between network calls (default {GEMINI_SLEEP_S:.0f} for Gemini, {GEMMA_SLEEP_S:.0f} for the gemma profile)")
     args = ap.parse_args(argv)
+    args.gemma_id = resolve_gemma_id(args)
+    if args.system_in_user and not args.gemma_id:
+        ap.error("--system-in-user belongs to the gemma profile (Gemini calls are unchanged)")
+    if args.model is None:
+        args.model = "both"
     prompt, prompt_hash = G.load_prompt()
     all_rows = H.load_all_rows()
     try:
@@ -417,6 +591,9 @@ def main(argv=None):
             do_dry_run(prompt, prompt_hash, all_rows, args)
     except (G.ApiError, G.StopRun) as e:
         print(f"STOP: {e}")
+        hint = rejected_field_hint(e, args)
+        if hint:
+            print(hint)
         raise SystemExit(1)
 
 

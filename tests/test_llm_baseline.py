@@ -399,6 +399,172 @@ def test_provenance_groups_cover_all_rows():
     assert sum(r[1] for r in rows) == len(df)
 
 
+# ---------- Gemma profile (stub transports only) ----------
+import contextlib
+import hashlib
+import io
+import types
+
+GEMMA_ID = "gemma-fake-model-id"
+
+
+def gemma_cl(transport, **kw):
+    d = tempfile.mkdtemp()
+    sleeps = []
+    cl = G.GeminiClassifier(GEMMA_ID, PROMPT, transport=transport, sleep=sleeps.append, cache_dir=os.path.join(d, "c"),
+                            usage_log="", key=FAKE_KEY, thinking=None, stop_on_daily_quota=True, pace_s=9.0, **kw)
+    return cl, sleeps, d
+
+
+def run_main(argv, env=None):
+    old = os.environ.get(RL.MODEL_ID_ENV)
+    os.environ.pop(RL.MODEL_ID_ENV, None)
+    if env:
+        os.environ.update(env)
+    buf = io.StringIO()
+    code = 0
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            RL.main(argv)
+    except SystemExit as e:
+        code = e.code if e.code is not None else 0
+    finally:
+        os.environ.pop(RL.MODEL_ID_ENV, None)
+        if old is not None:
+            os.environ[RL.MODEL_ID_ENV] = old
+    return code, buf.getvalue()
+
+
+def test_gemma_model_id_is_required_and_never_guessed():
+    code, out = run_main(["--run", "--model", "gemma"])
+    assert code not in (0, None) and "model id" in str(out) + str(code) and RL.MODEL_ID_ENV in str(out) + str(code)
+    code, out = run_main(["--dry-run", "--model", "gemma", "--model-id", "bad id/../x"])
+    assert code not in (0, None) and "model id may contain only" in str(out) + str(code)
+    code, out = run_main(["--dry-run", "--model", "primary", "--model-id", GEMMA_ID])
+    assert code not in (0, None)  # --model-id selects the gemma profile; it cannot be mixed with a Gemini profile
+    args = types.SimpleNamespace(model="gemma", model_id=None)
+    assert RL.resolve_gemma_id(args, {RL.MODEL_ID_ENV: " " + GEMMA_ID + " "}) == GEMMA_ID  # the environment only with --model gemma
+    assert RL.resolve_gemma_id(types.SimpleNamespace(model=None, model_id=None), {RL.MODEL_ID_ENV: GEMMA_ID}) is None
+    assert RL.resolve_gemma_id(types.SimpleNamespace(model=None, model_id=GEMMA_ID), {}) == GEMMA_ID
+    code, out = run_main(["--dry-run", "--model-id", GEMMA_ID], env={G.KEY_ENV: FAKE_KEY})
+    assert code == 0 and FAKE_KEY not in out and GEMMA_ID in out and '"thinkingConfig"' not in out  # the key is never read or printed
+
+
+def test_gemma_request_body_and_default_pace():
+    b = G.build_request_body("P", "S", GEMMA_ID, thinking=None)
+    gc = b["generationConfig"]
+    assert "thinkingConfig" not in gc and gc["temperature"] == 0 and gc["maxOutputTokens"] == 2048 and "systemInstruction" in b
+    cl = RL.make_clients("gemma", PROMPT, types.SimpleNamespace(gemma_id=GEMMA_ID, sleep=None, no_schema=False, system_in_user=False))[GEMMA_ID]
+    assert cl.pace_s == 9.0 and cl.thinking is None and cl.stop_on_daily_quota
+    cl = RL.make_clients("gemma", PROMPT, types.SimpleNamespace(gemma_id=GEMMA_ID, sleep=12.0, no_schema=True, system_in_user=True))[GEMMA_ID]
+    assert cl.pace_s == 12.0 and cl.system_in_user and not cl.use_schema
+    gem = RL.make_clients("primary", PROMPT, types.SimpleNamespace(gemma_id=None, sleep=None, no_schema=False, system_in_user=False))
+    assert gem[G.PRIMARY].pace_s == 6.0 and gem[G.PRIMARY].thinking == "auto" and not gem[G.PRIMARY].stop_on_daily_quota
+
+
+def test_cache_key_includes_model_id_prompt_hash_and_switches_and_gemini_keys_are_unchanged():
+    d = tempfile.mkdtemp()
+    kw = dict(transport=FakeTransport([]), cache_dir=d, usage_log="", key=FAKE_KEY)
+    a = G.GeminiClassifier("gemma-a", "P1", thinking=None, **kw)._cache_path("s")
+    assert a != G.GeminiClassifier("gemma-b", "P1", thinking=None, **kw)._cache_path("s")
+    assert a != G.GeminiClassifier("gemma-a", "P2", thinking=None, **kw)._cache_path("s")
+    assert a != G.GeminiClassifier("gemma-a", "P1", thinking=None, system_in_user=True, **kw)._cache_path("s")
+    assert a != G.GeminiClassifier("gemma-a", "P1", thinking=None, use_schema=False, **kw)._cache_path("s")
+    assert a != G.GeminiClassifier(G.PRIMARY, "P1", **kw)._cache_path("s")
+    gem = G.GeminiClassifier(G.PRIMARY, "P1", **kw)
+    old_formula = hashlib.sha256("\n".join([G.PRIMARY, gem.prompt_hash, "schema", "s"]).encode("utf-8")).hexdigest()
+    assert gem._cache_path("s") == os.path.join(d, G.PRIMARY, old_formula + ".json")  # earlier Gemini cache entries stay valid
+
+
+def test_per_day_429_stops_cleanly_keeps_the_cache_and_per_minute_429_is_retried():
+    day = G.ApiError(429, "You exceeded your current quota [quota: GenerateRequestsPerDayPerProjectPerModel-FreeTier]")
+    t = FakeTransport([resp('{"label": "vague"}'), day, resp('{"label": "risk"}')])
+    cl, sleeps, _ = gemma_cl(t)
+    assert cl.classify("s1")["label"] == "vague"
+    try:
+        cl.classify("s2")
+    except G.StopRun as e:
+        assert "daily quota" in str(e) and "cached" in str(e)
+    else:
+        raise AssertionError("a per-day 429 must stop the run")
+    assert t.calls == 2 and sleeps == [9.0]  # one pacing sleep before the second call; no retry and no backoff after the per-day error
+    assert cl.classify("s1")["cached"]  # the first result is still in the cache
+    minute = G.ApiError(429, "Quota exceeded [quota: GenerateRequestsPerMinutePerProjectPerModel-FreeTier]")
+    t2 = FakeTransport([minute, resp('{"label": "concrete"}')])
+    cl2, sleeps2, _ = gemma_cl(t2)
+    assert cl2.classify("s")["label"] == "concrete" and t2.calls == 2 and sleeps2  # waited and retried
+    # the same per-day error on the default (Gemini) classifier keeps the old behaviour: retried with backoff
+    t3 = FakeTransport([day, resp('{"label": "risk"}')])
+    cl3, _, _ = make(t3)
+    assert cl3.classify("s")["label"] == "risk" and t3.calls == 2
+    assert G.is_daily_quota(day) and not G.is_daily_quota(minute) and not G.is_daily_quota(G.ApiError(500, "per day"))
+    body = json.dumps({"error": {"message": "Quota exceeded", "details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel"}]}]}})
+    assert "PerDay" in G.error_message(body) and G.error_message("not json") == "not json"
+
+
+def test_system_in_user_keeps_the_prompt_text_and_hash():
+    assert hashlib.sha256(open(G.PROMPT_PATH, "rb").read()).hexdigest().startswith("0becbdaa")  # the frozen prompt is unchanged
+    b = G.build_request_body(PROMPT, "A sentence.", GEMMA_ID, thinking=None, system_in_user=True)
+    assert "systemInstruction" not in b
+    text = b["contents"][0]["parts"][0]["text"]
+    assert text.startswith(PROMPT) and text.endswith("A sentence.")
+    t = FakeTransport([resp('{"label": "vague"}')])
+    cl, _, _ = gemma_cl(t, system_in_user=True)
+    assert cl.prompt_hash == PROMPT_HASH and cl.classify("A sentence.")["label"] == "vague"
+    assert "systemInstruction" not in t.bodies[0][1] and t.bodies[0][1]["contents"][0]["parts"][0]["text"].startswith(PROMPT)
+
+
+def test_gemma_verdict_each_condition_failing_alone_gives_not_accepted():
+    ok, c = RL.gemma_verdict(88.9, 0, 85.5)
+    assert ok and all(c.values())
+    assert RL.gemma_verdict(80.0, 4, 70.0)[0]  # boundaries are inclusive
+    assert not RL.gemma_verdict(79.9, 0, 85.5)[0] and not RL.gemma_verdict(79.9, 0, 85.5)[1]["a_macro_f1_234"]
+    assert not RL.gemma_verdict(88.9, 5, 85.5)[0] and not RL.gemma_verdict(88.9, 5, 85.5)[1]["b_invalid"]
+    assert not RL.gemma_verdict(88.9, 0, 69.9)[0] and not RL.gemma_verdict(88.9, 0, 69.9)[1]["c_gold_macro_f1_52"]
+    assert RL.GEMMA_MIN_MACRO_F1 == 80.0 and RL.GEMMA_MAX_INVALID == 4 and RL.GEMMA_MIN_GOLD_MACRO_F1 == 70.0
+
+
+def synthetic_gold(df, n=54):
+    """gold rows (owner labels equal to the existing labels, two not_ai rows) for the first n evaluation sentences."""
+    sub = df.head(n)
+    import pandas as pd
+    out = pd.DataFrame({"gold_id": range(1, n + 1), "eval_id": [int(i) for i in sub["id"]], "cik": list(sub["cik"]),
+                        "existing_label": list(sub["label"]), "owner_label": list(sub["label"])})
+    out.loc[0, "owner_label"] = "not_ai"
+    out.loc[1, "owner_label"] = "not_ai"
+    return out
+
+
+def test_gemma_report_and_verdict_from_fake_predictions():
+    import gold_compare as GC
+    df, _ = H.load_eval_data()
+    truth = list(df["label"])
+    gold = synthetic_gold(df)
+    usage = {GEMMA_ID: {"input": 10, "output": 2, "thinking": 0}}
+    b_row = {k: 0.5 for k in RL.RB.metric_rows(H.CLASSES)}
+
+    def report(preds):
+        by_id = dict(zip((int(x) for x in df["id"]), preds))
+        info = {"model_id": GEMMA_ID, "system_in_user": False, "sleep_s": 9.0, "gold": GC.llm_against_owner(gold, by_id)}
+        return RL.build_report(df, {GEMMA_ID: preds}, usage, PROMPT_HASH, {"schema": True}, b_row, gemma=info)
+
+    rep = report(truth)
+    assert "GEMMA DECISION: ACCEPTED" in rep and "LLM DECISION" not in rep and "equivalent cost" not in rep and "no thinkingConfig is sent" in rep
+    assert "95% interval" in rep and "gemma profile" in rep
+    bad_a = [RL.INVALID] * 4 + truth[4:]  # four invalid outputs is allowed, but they hurt condition (a) only if macro-F1 falls below 80
+    assert "GEMMA DECISION: ACCEPTED" in report(bad_a)
+    five = [RL.INVALID] * 5 + truth[5:]
+    assert "GEMMA DECISION: NOT ACCEPTED" in report(five) and "(b) invalid outputs: 5 of 234" in report(five)
+    allwrong = [("vague" if t != "vague" else "risk") for t in truth]
+    assert "GEMMA DECISION: NOT ACCEPTED" in report(allwrong)
+    # (c) alone failing: right on the 234 except for the gold rows, which are all wrong
+    gold_ids = set(int(i) for i in gold["eval_id"])
+    only_gold_wrong = [("vague" if t != "vague" else "risk") if int(i) in gold_ids else t for i, t in zip(df["id"], truth)]
+    r = report(only_gold_wrong)
+    assert "GEMMA DECISION: NOT ACCEPTED" in r and "(c) macro-F1 against the owner labels on 52 sentences" in r and "NOT met" in r
+    assert gold["owner_label"].iloc[2] not in ("not_ai",) and sum(gold["owner_label"] == "not_ai") == 2
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

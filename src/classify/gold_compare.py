@@ -242,6 +242,19 @@ def build_report(r, include_ids=True):
     return "\n".join(L)
 
 
+def llm_against_owner(gold, pred_by_eval_id):
+    """Macro-F1 and accuracy of one LLM run against the frozen owner labels on the three-class gold rows (the not_ai rows removed).
+    pred_by_eval_id: {eval_id: label or RLB.INVALID}. An invalid output counts as wrong. Interval: cik bootstrap, 2000 resamples, seed 0.
+    Returns aggregates only."""
+    g3 = gold[gold["owner_label"] != "not_ai"].reset_index(drop=True)
+    pred = [pred_by_eval_id[int(i)] for i in g3["eval_id"]]
+    sub = substitute_invalid(g3["owner_label"], pred, CLASSES3)
+    m = H.metrics(g3["owner_label"], sub, CLASSES3)
+    boot, _ = cluster_boot(g3["cik"], {"x": (g3["owner_label"], sub)}, CLASSES3)
+    return {"n": len(g3), "invalid": sum(p == RLB.INVALID for p in pred), "accuracy": m["accuracy"], "macro_f1": m["macro_f1"],
+            "macro_f1_interval": boot["x"]["macro_f1"][1:], "accuracy_interval": boot["x"]["accuracy"][1:]}
+
+
 # ---------- post-hoc extra: model E (not pre-registered) ----------
 class _CacheOnlyEncoder:
     def encode(self, sentences):

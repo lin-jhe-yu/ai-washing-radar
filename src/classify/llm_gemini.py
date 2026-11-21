@@ -57,18 +57,26 @@ def load_prompt(path=PROMPT_PATH):
     return text, hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def build_request_body(prompt, sentence, model, use_schema=True):
-    """The exact JSON body of one generateContent call (no key inside)."""
-    gen = {"temperature": TEMPERATURE, "maxOutputTokens": MAX_OUTPUT_TOKENS,
-           "thinkingConfig": {"thinkingLevel": THINKING_LEVEL[model]}}
+def build_request_body(prompt, sentence, model, use_schema=True, system_in_user=False, thinking="auto"):
+    """The exact JSON body of one generateContent call (no key inside).
+
+    thinking="auto": the level listed in THINKING_LEVEL for the model (Gemini); None: no thinkingConfig at all (Gemma profile).
+    system_in_user: the same prompt text goes first in the user message instead of systemInstruction."""
+    gen = {"temperature": TEMPERATURE, "maxOutputTokens": MAX_OUTPUT_TOKENS}
+    if thinking == "auto":
+        gen["thinkingConfig"] = {"thinkingLevel": THINKING_LEVEL[model]}
+    elif thinking:
+        gen["thinkingConfig"] = {"thinkingLevel": thinking}
     if use_schema:
         gen["responseMimeType"] = "application/json"
         gen["responseJsonSchema"] = {"type": "object",
                                      "properties": {"label": {"type": "string", "enum": list(LABELS)}},
                                      "required": ["label"]}
-    return {"systemInstruction": {"parts": [{"text": prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": sentence}]}],
+    body = {"contents": [{"role": "user", "parts": [{"text": (prompt + "\n\n" + sentence) if system_in_user else sentence}]}],
             "generationConfig": gen}
+    if not system_in_user:
+        body = {"systemInstruction": {"parts": [{"text": prompt}]}, **body}
+    return body
 
 
 def request_url(model):
@@ -108,6 +116,29 @@ def extract_usage(resp):
             "thinking": int(u.get("thoughtsTokenCount", 0) or 0)}
 
 
+DAILY_QUOTA_RE = re.compile(r"per[\s_-]?day|perday|daily", re.I)
+
+
+def is_daily_quota(err):
+    """True for an HTTP 429 whose message (including the quota ids appended by error_message) names a per-day quota."""
+    return err.status == 429 and bool(DAILY_QUOTA_RE.search(err.message))
+
+
+def error_message(raw):
+    """Message of an error response body; quota ids from the error details are appended so a per-day quota can be recognized."""
+    try:
+        err = json.loads(raw)["error"]
+        msg = err["message"]
+    except (ValueError, KeyError, TypeError):
+        return raw[:500]
+    ids = []
+    for d in err.get("details", []) if isinstance(err, dict) else []:
+        for v in (d.get("violations", []) if isinstance(d, dict) else []):
+            if isinstance(v, dict):
+                ids += [str(v[k]) for k in ("quotaId", "quotaMetric") if v.get(k)]
+    return msg + (" [quota: " + ", ".join(dict.fromkeys(ids)) + "]" if ids else "")
+
+
 def http_transport(url, body, key):
     """POST the body as JSON; return the parsed response. Raises ApiError (message scrubbed of the key)."""
     req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
@@ -116,11 +147,7 @@ def http_transport(url, body, key):
         with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
             return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        raw = e.read().decode("utf-8", "replace")
-        try:
-            msg = json.loads(raw)["error"]["message"]
-        except (ValueError, KeyError, TypeError):
-            msg = raw[:500]
+        msg = error_message(e.read().decode("utf-8", "replace"))
         raise ApiError(e.code, msg.replace(key, "<key>")) from None
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise ApiError(0, f"network error: {type(e).__name__}") from None
@@ -133,8 +160,10 @@ class GeminiClassifier:
     """
 
     def __init__(self, model, prompt, use_schema=True, pace_s=6.0, transport=http_transport, sleep=time.sleep,
-                 cache_dir=CACHE_DIR, usage_log=USAGE_LOG, key=None, max_retries=MAX_RETRIES):
+                 cache_dir=CACHE_DIR, usage_log=USAGE_LOG, key=None, max_retries=MAX_RETRIES,
+                 system_in_user=False, thinking="auto", stop_on_daily_quota=False):
         self.model, self.prompt, self.use_schema, self.pace_s = model, prompt, use_schema, pace_s
+        self.system_in_user, self.thinking, self.stop_on_daily_quota = system_in_user, thinking, stop_on_daily_quota
         self.prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
         self.transport, self.sleep = transport, sleep
         self.cache_dir, self.usage_log = cache_dir, usage_log
@@ -149,12 +178,14 @@ class GeminiClassifier:
 
     def _cache_path(self, sentence):
         mode = "schema" if self.use_schema else "noschema"
+        # The defaults leave the key unchanged, so earlier Gemini cache entries stay valid; other settings change it.
+        mode += ("+usermsg" if self.system_in_user else "") + ("+nothinking" if self.thinking is None else "")
         h = hashlib.sha256("\n".join([self.model, self.prompt_hash, mode, sentence]).encode("utf-8")).hexdigest()
         return os.path.join(self.cache_dir, self.model, h + ".json")
 
     def _post_with_retries(self, sentence):
         url, key = request_url(self.model), self._key_value()
-        body = build_request_body(self.prompt, sentence, self.model, self.use_schema)
+        body = build_request_body(self.prompt, sentence, self.model, self.use_schema, self.system_in_user, self.thinking)
         for attempt in range(self.max_retries + 1):
             if self.calls:  # pace every call except the first one of this object
                 self.sleep(self.pace_s)
@@ -162,6 +193,8 @@ class GeminiClassifier:
             try:
                 return self.transport(url, body, key)
             except ApiError as e:
+                if self.stop_on_daily_quota and is_daily_quota(e):
+                    raise StopRun(f"daily quota exhausted ({e}); stopped without retry, results so far stay cached") from None
                 retryable = e.status == 429 or e.status >= 500 or e.status == 0
                 if not retryable:
                     raise
