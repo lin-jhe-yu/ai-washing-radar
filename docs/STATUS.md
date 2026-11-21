@@ -47,7 +47,7 @@ Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-21)
-1. Gemma 4 31B teacher validation (pre-registered 2026-11-21, decisions.md): the owner passes the model id from AI Studio at run time; first a format check with --measure on a few dev sentences, then the 234 sentences at 9 s or more between calls. Accepted only if macro-F1 on the 234 is at least 80.0, invalid outputs are at most 4, and macro-F1 on the 52 gold sentences is at least 70.0.  The code step is done (2026-11-21, commit below: --model-id or GEMMA_MODEL_ID, --system-in-user, --no-schema, 9 s spacing, per-day 429 stops cleanly, docs/results/llm_gemma.md with the verdict; stub tests only, never run against the real API, A).
+1. Teacher-student plan (pre-registered 2026-11-21, decisions.md): Gemini 3.5 Flash Lite (paid tier, frozen prompt) labels 3,000 sampled 10-K sentences in two batches of 1,500 (about 2.1 USD, E); a model E student trained on the teacher labels is accepted only if macro-F1 on the 234 is at least 75.0 and against the 52 owner gold sentences at least 65.0. Next code step: the sampling script (exclusions, seed 20261121) and the teacher labeling run, which needs the owner's key. The Gemma 4 31B validation was stopped unfinished by the owner; no Gemma result was evaluated and the 40 cached Gemma outputs are not used.
 2. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
 3. Atlas free tier test (Search and Vector indexes, capacity).
 4. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
