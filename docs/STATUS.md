@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-11-21 (Saturday, CT date of the work). Update this file at the end of every session.
+Last updated: 2026-11-22 (Sunday, CT date of the work). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
@@ -43,12 +43,13 @@ Done
 
 - Runner extended for the Gemma profile 2026-11-21 (code and tests only; M for the 39 passing tests in tests/test_llm_baseline.py, A for real-API behavior): the frozen prompt hash is unchanged, Gemini calls and cache keys are unchanged, no API call was made.
 - Teacher sampling and labeling scripts written 2026-11-21 (code and stub tests only; M for the 18 passing tests in tests/test_teacher.py, A for behavior on the real data and the real API): src/classify/teacher_sample.py (seed 20261121, registered quotas, caps and exclusions, deterministic id files without text) and src/classify/teacher_label.py (Gemini 3.5 Flash Lite, frozen prompt, cache, cost cap, workers, aggregates only); commands in docs/RUNBOOK.md section 11. The plan is NOT run: no sentence was sampled and no teacher label exists.
+- Teacher batch 1 labeled (owner run, output pasted 2026-11-22; M, decisions.md "Teacher batch 1: result of the labeling run"): 1,500 sentences, invalid 0, vague 555, concrete 510, risk 435, estimated cost 1.0748 USD (E); about a third of the AI sentences are exact duplicate texts (E). Student script written (src/classify/student.py, tests/test_student.py; 12 stub tests pass, M; code only, not run on the real data, A).
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-21)
-1. Teacher-student plan (pre-registered 2026-11-21, decisions.md; scripts written, not run): the owner copies data/parse10k from the bucket, runs `teacher_sample.py --batch 1` (twice, same sha256) and pastes the output, then the dry run, then the real labeling run with the key typed by `read -s` (RUNBOOK section 11). Then the student training script (model E settings, teacher labels only) and the evaluation against the 234 and the 52 gold sentences; accepted only if macro-F1 is at least 75.0 and 65.0. The Gemma 4 31B validation was stopped unfinished; no Gemma result was evaluated.
+1. Teacher-student plan, batch 1 labeled: run `python src/classify/student.py --batches 1` (informational, no API call; needs data/parse10k, data/teacher, the frozen gold sheet and the embedding cache) and paste the output. Then draw and label batch 2 (RUNBOOK section 11), run `student.py --batches 1 2` for the registered verdict (macro-F1 at least 75.0 on the 234 and at least 65.0 on the 52 gold sentences), or state that the owner stops after batch 1.
 2. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
 3. Atlas free tier test (Search and Vector indexes, capacity).
 4. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
