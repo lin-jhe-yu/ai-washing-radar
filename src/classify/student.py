@@ -107,11 +107,11 @@ def fit_predict(train, test, lookup):
     return E.make_fit_predict(lookup)(train, test)
 
 
-def analyse(train, eval_df, gold, gem_by_id, encoder, cache_dir=E.CACHE_DIR, n_boot=H.N_BOOT):
+def analyse(train, eval_df, gold, gem_by_id, encoder, cache_dir=E.CACHE_DIR, n_boot=H.N_BOOT, model_key=E.MODEL_NAME):
     """Pure given the encoder: no file is written. gem_by_id: {eval_id: label or invalid} or None."""
     assert_no_eval_in_train(train["sentence"], eval_df["sentence"])
-    lookup = {**E.embed_sentences(list(train["sentence"]), encoder, cache_dir=cache_dir),
-              **E.embed_sentences(list(eval_df["sentence"]), encoder, cache_dir=cache_dir)}
+    lookup = {**E.embed_sentences(list(train["sentence"]), encoder, model_name=model_key, cache_dir=cache_dir),
+              **E.embed_sentences(list(eval_df["sentence"]), encoder, model_name=model_key, cache_dir=cache_dir)}
     g3 = gold[gold["owner_label"] != "not_ai"].reset_index(drop=True)
     ev_by_id = {int(i): k for k, i in enumerate(eval_df["id"])}
     g3_pos = [ev_by_id[int(i)] for i in g3["eval_id"]]
@@ -209,7 +209,7 @@ def write_report(path, key, section):
 
 
 def run(batches, out_dir=TS.OUT_DIR, root=TS.DATA_ROOT, eval_path=H.LABEL_PATH, sheet_path=GCmp.SHEET_PATH, key_path=GCmp.KEY_PATH,
-        encoder=None, cache_dir=E.CACHE_DIR, out_path=OUT_PATH, gem=True, check_hash=GCmp.FROZEN_SHA256, log=print, n_boot=H.N_BOOT):
+        encoder=None, cache_dir=E.CACHE_DIR, out_path=OUT_PATH, gem=True, check_hash=GCmp.FROZEN_SHA256, log=print, n_boot=H.N_BOOT, model_key=E.MODEL_NAME):
     batches = sorted(set(batches))
     if batches not in ([1], [1, 2]):
         raise StopRun("--batches must be 1 or 1 2")
@@ -226,7 +226,7 @@ def run(batches, out_dir=TS.OUT_DIR, root=TS.DATA_ROOT, eval_path=H.LABEL_PATH, 
             gem_by_id = GCmp.gemini_from_cache(eval_df, prompt)
         except GCmp.StopRun as e:
             raise StopRun(str(e)) from None
-    res = analyse(train, eval_df, gold, gem_by_id, encoder or E.SentenceEncoder(), cache_dir, n_boot)
+    res = analyse(train, eval_df, gold, gem_by_id, encoder or E.SentenceEncoder(), cache_dir, n_boot, model_key)
     log(f"training set: {res['n_train']} sentences ({counts['invalid']} invalid labels dropped of {counts['ids']})")
     log("training labels by section:\n" + res["train_by_section"].to_string())
     log("training labels by filing year:\n" + res["train_by_year"].to_string())
@@ -246,13 +246,35 @@ def run(batches, out_dir=TS.OUT_DIR, root=TS.DATA_ROOT, eval_path=H.LABEL_PATH, 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--batches", type=int, nargs="+", required=True)
+    ap.add_argument("--batches", type=int, nargs="+")
+    ap.add_argument("--encoder", help="model id; MiniLM (default) or the candidate selected by --compare-encoders")
+    ap.add_argument("--compare-encoders", action="store_true", help="the registered encoder comparison (decisions.md 2026-11-22)")
+    ap.add_argument("--force", action="store_true", help="repeat the gold step of the comparison; needs --reason")
+    ap.add_argument("--reason", default="")
     a = ap.parse_args(argv)
     try:
-        run(a.batches)
+        import student_encoders as SE  # imported here: student_encoders imports this module
+        if a.compare_encoders:
+            SE.main_compare(force=a.force, reason=a.reason)
+            return 0
+        if not a.batches:
+            ap.error("--batches is required unless --compare-encoders is given")
+        kw = {}
+        if a.encoder and a.encoder != SE.MINILM:
+            if not SE.allowed_encoder(a.encoder):
+                raise StopRun("the gold labels are evaluated only for MiniLM or the candidate selected by --compare-encoders; "
+                              "run the comparison first")
+            enc = SE.load_encoder(a.encoder)
+            kw = {"encoder": enc, "model_key": SE.cache_key(enc.model_id, enc.prompt)}
+        run(a.batches, **kw)
     except (StopRun, TS.StopRun, GCmp.StopRun) as e:
         print(f"STOP: {e}")
         return 1
+    except Exception as e:
+        if type(e).__name__ in ("StopRun", "Unavailable"):
+            print(f"STOP: {e}")
+            return 1
+        raise
     return 0
 
 
