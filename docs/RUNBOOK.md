@@ -213,3 +213,13 @@ Plan and rules: docs/decisions.md 2026-11-21 "Teacher-student plan: pre-registra
    Expected: aggregates only (labels by section and by year, invalid count, tokens, estimated cost) and "COMPLETE: 1500 of 1500". If it prints INCOMPLETE (cost cap, quota or an API failure) run the same command again after fixing the cause: finished sentences come from the cache (data/llm_cache) and cost nothing; invalid outputs are asked again. Options: --workers (default 4), --pace-s (default 1.0 second before each call of a worker, at most about 240 requests per minute).
 5. Batch 2 only after batch 1 is labeled and its learning-curve numbers are known: `python src/classify/teacher_sample.py --batch 2` (refused if data/teacher/batch1_ids.csv is missing), then steps 3 and 4 with `--batch 2`.
 6. Afterwards: `env | grep GEMINI` prints nothing; the real cost comes from the Billing report (the script prints an estimate at list prices). data/ is git-ignored: nothing from data/teacher goes into git.
+
+## 12. Apply the selected student to all 10-K sentences [code and fake-encoder tests only; never run on the real data]
+Scripts: src/classify/student_apply.py, tests/test_student_apply.py. The encoder is read from docs/results/student_encoders_extension.json (EmbeddingGemma 300M at the time of writing), never hard-coded. Needs data/parse10k (2022 to 2026), data/teacher (batch 1 ids and labels), the sentence-transformers library and the model files (a Hugging Face login if the model is gated; the token is never written to a file). No API key, no cloud call. Run from the repository root on the laptop.
+1. Smoke test on 2,000 sentences (writes data/student/sentence_labels_limit2000.parquet, not the full file):
+       python src/classify/student_apply.py --limit 2000
+   Expected: the selected encoder and prompt, the student trained on 1,500 sentences, "first computed chunk ... projected total encoding time" (about 1 hour for all 145,414 sentences, E), counts by label, section and year, the share of predictions with maximum probability below 0.5, 0.6 and 0.7, no sentence text. Paste the output.
+2. The full run (resumable; if the laptop sleeps or you stop it with Ctrl+C, run the same command again: finished chunks are read from data/student/emb_cache and are not recomputed):
+       python src/classify/student_apply.py
+   Expected: data/student/sentence_labels.parquet with one row per sentence (sid, year, section, accession, label, three probabilities, in_train), "chunks encoded in this run" plus "read from the cache" equal to the chunk count. data/ is git-ignored: nothing from data/student goes into git.
+3. Predictions of the 1,500 training sentences are in-sample (column in_train); use them with care in any evaluation.

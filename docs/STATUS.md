@@ -50,12 +50,13 @@ Done
 - Student encoder comparison run by the owner 2026-11-22 (M; docs/results/student_encoders.md and student_encoders_gold.json): EmbeddingGemma selected (180-sentence macro-F1 84.6 against MiniLM 79.6; gte-modernbert and Qwen excluded by the 3 h speed rule), 234: 87.9, gold: 75.4, rules (a) and (b) met. Amendment 1 (decisions.md, docs only) raises the speed rule to 4 h so gte-modernbert (3.37 h projected, E) can be scored; the extension code is the next step.
 - Extension run code written 2026-11-22 (code and fake-encoder tests only; 19 tests pass in tests/test_student_encoders.py, M; A for behavior with the real model): `student.py --extend-encoder Alibaba-NLP/gte-modernbert-base` (Amendment 1): refuses without the amendment entry, runs once, never reads gold labels for the selection, does not modify the earlier stored results. Not run: no gte-modernbert score exists yet.
 - Student results recorded 2026-11-22 (M; decisions.md "Student: encoder results, batch 2 not drawn, verdict"): MiniLM student on batch 1 NOT ACCEPTED (gold 55.3); the owner stops before batch 2. Encoder comparison plus the Amendment 1 extension: EmbeddingGemma 300M selected (180-sentence macro-F1 84.6 against gte-modernbert 84.5 and MiniLM 79.6; 234: 87.9, gold: 75.4 [60.9 to 86.2]), rules (a) and (b) met, ENCODER VERDICT: ACCEPTED (point values); EmbeddingGemma and gte-modernbert are tied within noise, both above MiniLM. No cascade for now.
+- Apply script written 2026-11-22 (code and fake-encoder tests only; M for the 10 passing tests in tests/test_student_apply.py, A for behavior with the real model and the full data): src/classify/student_apply.py reads the selected encoder from docs/results/student_encoders_extension.json, trains the registered student on the batch 1 labels, encodes all 145,414 sentences in resumable chunks and writes data/student/sentence_labels.parquet (no text). Commands in docs/RUNBOOK.md section 12. Not run.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-21)
-1. Apply the selected student (EmbeddingGemma 300M + logistic regression on the 1,500 batch 1 labels) to all 145,414 sentences of the 10-K floor with `student_apply.py` (about 1 hour of encoding on the laptop, E; resumable; no API key). The code is the next commit, not run yet.
+1. Run the apply script (RUNBOOK section 12): first `python src/classify/student_apply.py --limit 2000` and paste the output, then the full run (about 1 hour of encoding on the laptop, E; resumable; no API key). The result is data/student/sentence_labels.parquet.
 2. Sample-check the sentences (the 8-K sentences, 7,932, and the 2022 10-K sentences) before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
 3. Company-year table (XBRL features joined on the fiscal period, student labels aggregated per company and year).
 4. Atlas free tier test (Search and Vector indexes, capacity).
