@@ -46,6 +46,7 @@ Done
 - Teacher batch 1 labeled (owner run, output pasted 2026-11-22; M, decisions.md "Teacher batch 1: result of the labeling run"): 1,500 sentences, invalid 0, vague 555, concrete 510, risk 435, estimated cost 1.0748 USD (E); about a third of the AI sentences are exact duplicate texts (E). Student script written (src/classify/student.py, tests/test_student.py; 12 stub tests pass, M; code only, not run on the real data, A).
 - Student encoder comparison pre-registered 2026-11-22 (docs only; decisions.md "Student encoder comparison: pre-registration"): four candidates fixed, selection on the non-gold evaluation sentences (180, not 182, see the entry), speed rule, gold evaluated once for the selected candidate. No model loaded, nothing computed.
 - Multi-encoder student code written 2026-11-22 (code and fake-encoder tests only; M for the 10 passing tests in tests/test_student_encoders.py, A for behavior with the real models): src/classify/student_encoders.py and `student.py --compare-encoders` / `--encoder` run the registered comparison (decisions.md 2026-11-22). No model was loaded or downloaded and nothing was computed on the real data.
+- Progress output added to `student.py --compare-encoders` 2026-11-22 (code and fake-encoder tests only; 13 tests pass in tests/test_student_encoders.py, M): overview line, "candidate k of N", stage timings, progress bars, total elapsed; no change to the procedure, the cache key or any result (tested with and without progress).
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).

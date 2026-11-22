@@ -29,7 +29,7 @@ class Clock:
 class FakeEnc:
     """Deterministic vectors from the text, plus a label signal of the given strength (the fake knows the labels)."""
 
-    def __init__(self, model_id, signal, label_of, clock, per_s=0.001, prompt=None, n_params=1000, prompt_name=None):
+    def __init__(self, model_id, signal, label_of, clock, per_s=0.002, prompt=None, n_params=1000, prompt_name=None):
         self.model_id, self.signal, self.label_of, self.clock, self.per_s = model_id, signal, label_of, clock, per_s
         self.prompt, self.prompt_name, self.n_params = prompt, prompt_name or ("Classification" if prompt else None), n_params
         self.calls = 0
@@ -203,7 +203,7 @@ def test_speed_rule_excludes_a_slow_candidate():
     assert rec["cand/c"]["status"] == "excluded (too slow)" and abs(rec["cand/c"]["projected_seconds"] - 0.2 * 145414) < 1e-6
     assert "macro_f1_select" not in rec["cand/c"] and r["selected"] == "cand/d"
     assert "projected for 145414 sentences 8.08 h" in log
-    assert rec["cand/b"]["speed"]["n"] == 100 and abs(rec["cand/b"]["speed"]["projected_seconds"] - 0.001 * 145414) < 1e-6
+    assert rec["cand/b"]["speed"]["n"] == 100 and abs(rec["cand/b"]["speed"]["projected_seconds"] - 0.002 * 145414) < 1e-6
 
 
 def test_reserve_only_when_a_candidate_is_unavailable():
@@ -263,6 +263,69 @@ def test_classification_prompt_reads_only_the_named_entry():
     assert SE.classification_prompt({"classification": "c: "})[1] == "c: "
     assert SE.classification_prompt({"query": "q", "document": "d"}) == (None, None)
     assert SE.classification_prompt(None) == (None, None) and SE.classification_prompt({"classification": " "}) == (None, None)
+
+
+def test_progress_output_has_no_text_and_changes_no_result():
+    train, ev, gold, lab = data()
+    res, logs = {}, {}
+    for flag in (False, True):
+        r, log, d = go(train, ev, gold, lab, progress=flag, wall=Clock())
+        res[flag] = {k: v for k, v in r.items()}
+        for rec in res[flag]["recs"]:  # the fake clock adds up chunks in a different order: equal up to float rounding
+            if "speed" in rec:
+                rec["speed"] = {k: round(v, 6) for k, v in rec["speed"].items()}
+                rec["projected_seconds"] = round(rec["projected_seconds"], 6)
+        logs[flag] = log
+        res[flag]["gold_file"] = json.load(open(os.path.join(d, "g.json")))
+    assert res[False] == res[True]  # same recs (speed, scores), same selection, same stored gold result
+    plain, prog = logs[False], logs[True]
+    assert SE.OVERVIEW in prog and SE.OVERVIEW not in plain
+    for part in ("candidate 1 of 4: ref/a", "candidate 4 of 4: cand/d", "  load:", "  speed test, 150 sentences", "  encode 150 training sentences",
+                 "  encode 72 evaluation sentences", "  train and predict:", "  score non-gold:", "select: cand/c", "gold once (cand/c)", "total elapsed:"):
+        assert part in prog, part
+    assert prog.startswith(SE.OVERVIEW) and prog.count("candidate ") >= 4
+    assert [l for l in prog.splitlines() if l in plain.splitlines()] == plain.splitlines()  # the plain output is a subset, unchanged
+    for sent in list(train["sentence"]) + list(ev["sentence"]):
+        assert sent not in prog
+    for k in ("trainsent", "evalsent", "hf_"):
+        assert k not in prog
+
+
+def test_progress_proxy_chunks_and_keeps_the_cache_key():
+    train, ev, gold, lab = data()
+    said = []
+    base = FakeEnc("m/a", 1.0, lab, Clock(), prompt="p1")
+    prox = SE._Progress(base, said.append, chunk=40)
+    prox.label = "encoding training"
+    sents = list(train["sentence"])
+    plain = FakeEnc("m/a", 1.0, lab, Clock(), prompt="p1").encode(sents)
+    out = prox.encode(sents)
+    assert np.array_equal(plain, out) and base.calls == 4  # 150 sentences in chunks of 40
+    assert prox.model_id == "m/a" and prox.prompt == "p1"  # forwarded: the cache key is unchanged
+    d1, d2 = tempfile.mkdtemp(), tempfile.mkdtemp()
+    SE.fit_all(FakeEnc("m/a", 1.0, lab, Clock(), prompt="p1"), train, ev, d1)
+    SE.fit_all(SE._Progress(FakeEnc("m/a", 1.0, lab, Clock(), prompt="p1"), said.append), train, ev, d2)
+    assert sorted(os.listdir(d1)) == sorted(os.listdir(d2))  # same cache file names with and without progress
+
+
+def test_real_encoder_uses_the_library_bar_only_while_progress_is_on():
+    seen = []
+
+    class FakeST:
+        prompts = {}
+
+        def parameters(self):
+            return []
+
+        def encode(self, sentences, **kw):
+            seen.append(kw["show_progress_bar"])
+            return np.ones((len(sentences), 3))
+
+    enc = SE.PromptEncoder(FakeST(), "m/x")
+    enc.encode(["a"])
+    SE._Progress(enc, print).encode(["a", "b"])
+    enc.encode(["a"])
+    assert seen == [False, True, False]
 
 
 if __name__ == "__main__":
