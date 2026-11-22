@@ -1,0 +1,21 @@
+{
+ "selected": "google/embeddinggemma-300m",
+ "prompt_name": "Classification",
+ "n_eval": 234,
+ "n_gold": 52,
+ "macro_f1_234": 0.8791346646185355,
+ "accuracy_234": 0.8974358974358975,
+ "macro_f1_gold": 0.754494547597996,
+ "accuracy_gold": 0.7692307692307693,
+ "interval_234": [
+  0.8337786081859309,
+  0.9196473200536701
+ ],
+ "interval_gold": [
+  0.6092415866768582,
+  0.8623855712623317
+ ],
+ "rule_a_met": true,
+ "rule_b_met": true,
+ "accepted": true
+}
