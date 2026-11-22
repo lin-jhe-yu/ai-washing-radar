@@ -84,6 +84,50 @@ def summarize(res, today=None, log=print):
     log(f"calls in this run: {len(new)} sentences; estimated cost of this run: {new['cost_usd'].sum():.4f} USD (E, list prices)")
 
 
+def label_sentences(sentences, prompt, max_usd=DEFAULT_MAX_USD, workers=DEFAULT_WORKERS, pace_s=DEFAULT_PACE_S, transport=None,
+                    sleep=None, cache_dir=G.CACHE_DIR, today=None):
+    """Label a list of sentences with the primary model and the frozen prompt (cache, retries, cost cap as described above).
+    Returns (results, stop reason or None); results[i] is a dict (label or "invalid", token counts, cached, attempts, cost_usd) for
+    sentences[i], or None if that sentence was not reached because the run stopped. The key is read from the environment only."""
+    today = today or datetime.date.today().isoformat()
+    if not os.environ.get(G.KEY_ENV):
+        raise TS.StopRun(f"environment variable {G.KEY_ENV} is not set")
+    sentences = list(sentences)
+    n = len(sentences)
+    cl0 = make_classifier(prompt, pace_s, transport, sleep, cache_dir)
+    cached = [is_cached(cl0, s) for s in sentences]
+    lock, state = threading.Lock(), {"cost": 0.0, "stop": None}
+    local = threading.local()
+
+    def worker(i):
+        if state["stop"]:
+            return None
+        if not hasattr(local, "cl"):
+            local.cl = make_classifier(prompt, pace_s, transport, sleep, cache_dir)
+        try:
+            r = local.cl.classify(sentences[i])
+        except (G.StopRun, G.ApiError) as e:
+            with lock:
+                state["stop"] = state["stop"] or f"stopped by an API failure: {e}"
+            return None
+        cost = 0.0 if r["cached"] else RL.cost_usd(G.PRIMARY, r["usage"], today)
+        with lock:
+            state["cost"] += cost
+            if state["cost"] >= max_usd and not state["stop"]:
+                state["stop"] = f"cost cap reached ({state['cost']:.4f} USD >= {max_usd} USD); the cache is kept"
+        return {"label": r["label"] or INVALID, "input_tokens": r["usage"]["input"],
+                "output_tokens": r["usage"]["output"], "thinking_tokens": r["usage"]["thinking"], "cached": r["cached"],
+                "attempts": r["attempts"], "cost_usd": cost}
+
+    order = sorted(range(n), key=lambda i: not cached[i])  # cached rows first: they cost nothing
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        outs = list(ex.map(worker, order))
+    results = [None] * n
+    for i, r in zip(order, outs):
+        results[i] = r
+    return results, state["stop"]
+
+
 def run(batch, max_usd=DEFAULT_MAX_USD, workers=DEFAULT_WORKERS, pace_s=DEFAULT_PACE_S, dry_run=False, out_dir=TS.OUT_DIR,
         root=TS.DATA_ROOT, cache_dir=G.CACHE_DIR, transport=None, sleep=None, log=print, today=None):
     """Returns (result frame, stop reason or None). In dry-run mode nothing is called and the key is not read."""
@@ -103,46 +147,18 @@ def run(batch, max_usd=DEFAULT_MAX_USD, workers=DEFAULT_WORKERS, pace_s=DEFAULT_
         log("sentences by section:\n" + df["section"].value_counts().to_string())
         log("sentences by filing year:\n" + df["year"].value_counts().sort_index().to_string())
         return None, None
-    if not os.environ.get(G.KEY_ENV):
-        raise TS.StopRun(f"environment variable {G.KEY_ENV} is not set")
-    lock, state = threading.Lock(), {"cost": 0.0, "stop": None}
-    local = threading.local()
-
-    def worker(i):
-        if state["stop"]:
-            return None
-        if not hasattr(local, "cl"):
-            local.cl = make_classifier(prompt, pace_s, transport, sleep, cache_dir)
-        try:
-            r = local.cl.classify(df["sentence"].iloc[i])
-        except (G.StopRun, G.ApiError) as e:
-            with lock:
-                state["stop"] = state["stop"] or f"stopped by an API failure: {e}"
-            return None
-        cost = 0.0 if r["cached"] else RL.cost_usd(G.PRIMARY, r["usage"], today)
-        with lock:
-            state["cost"] += cost
-            if state["cost"] >= max_usd and not state["stop"]:
-                state["stop"] = f"cost cap reached ({state['cost']:.4f} USD >= {max_usd} USD); the cache is kept"
-        return {"sid": df["sid"].iloc[i], "label": r["label"] or INVALID, "input_tokens": r["usage"]["input"],
-                "output_tokens": r["usage"]["output"], "thinking_tokens": r["usage"]["thinking"], "cached": r["cached"],
-                "attempts": r["attempts"], "cost_usd": cost}
-
-    order = sorted(range(n), key=lambda i: not cached[i])  # cached rows first: they cost nothing
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        out = [r for r in ex.map(worker, order) if r is not None]
+    results, stop = label_sentences(list(df["sentence"]), prompt, max_usd, workers, pace_s, transport, sleep, cache_dir, today)
+    out = [dict(sid=df["sid"].iloc[i], **r) for i, r in enumerate(results) if r is not None]
     res = pd.DataFrame(out, columns=["sid", "label", "input_tokens", "output_tokens", "thinking_tokens", "cached", "attempts", "cost_usd"])
     res["cached"] = res["cached"].astype(bool)  # an empty result must still filter correctly
-    pos = {s: k for k, s in enumerate(df["sid"])}
-    res = res.sort_values("sid", key=lambda c: c.map(pos), kind="stable").reset_index(drop=True)
     os.makedirs(out_dir, exist_ok=True)
     res.drop(columns=["cost_usd"]).to_parquet(labels_path(batch, out_dir), index=False)
     meta = df[["sid", "section", "year"]]
     summarize(res.merge(meta, on="sid"), today, log)
     log(f"{'COMPLETE' if len(res) == n else 'INCOMPLETE'}: {len(res)} of {n} sentences have a result; written to {labels_path(batch, out_dir)}")
-    if state["stop"]:
-        log("STOP: " + state["stop"])
-    return res, state["stop"]
+    if stop:
+        log("STOP: " + stop)
+    return res, stop
 
 
 def main(argv=None, transport=None, sleep=None):

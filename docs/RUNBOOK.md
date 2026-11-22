@@ -223,3 +223,14 @@ Scripts: src/classify/student_apply.py, tests/test_student_apply.py. The encoder
        python src/classify/student_apply.py
    Expected: data/student/sentence_labels.parquet with one row per sentence (sid, year, section, accession, label, three probabilities, in_train), "chunks encoded in this run" plus "read from the cache" equal to the chunk count. data/ is git-ignored: nothing from data/student goes into git.
 3. Predictions of the 1,500 training sentences are in-sample (column in_train); use them with care in any evaluation.
+
+## 13. Route low-confidence student labels to the teacher [code and fake-client tests only; never run on the real data]
+Rule (decisions.md 2026-11-22): maximum predicted probability strictly below 0.5 gets the Gemini 3.5 Flash Lite label (frozen prompt, same cache as the teacher labels). Needs data/student/sentence_labels.parquet (from student_apply.py), data/parse10k and data/teacher. Run from the repository root.
+1. Dry run (the default; no API call, the key is not read, nothing is written):
+       python src/classify/student_route.py
+   Expected: sentences below 0.5 by year, section and in_train; unique texts after duplicate removal; how many already have a label (teacher cache or batch 1); how many would be sent; the estimated cost (E) against the cap of 10 USD. Paste the output.
+2. The real run (resumable; the key is typed without echo and removed afterwards):
+       read -s GEMINI_API_KEY && export GEMINI_API_KEY
+       python src/classify/student_route.py --run --max-usd 10.0
+       unset GEMINI_API_KEY
+   It refuses to start if the estimated cost is above the cap, and stops cleanly if the real cost reaches it (nothing partial is written; run the same command again to continue from the cache). Output: data/student/sentence_labels_routed.parquet (all columns plus final_label and label_source) and docs/results/student_routing.md (aggregates only).
