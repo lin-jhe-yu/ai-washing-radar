@@ -29,10 +29,20 @@ import student as S
 MINILM = "sentence-transformers/all-MiniLM-L6-v2"
 CANDIDATES = (MINILM, "Alibaba-NLP/gte-modernbert-base", "google/embeddinggemma-300m", "Qwen/Qwen3-Embedding-0.6B")
 RESERVE = "BAAI/bge-base-en-v1.5"
+GTE = "Alibaba-NLP/gte-modernbert-base"
+GEMMA = "google/embeddinggemma-300m"
+AMENDED_MAX_HOURS = 4.0  # Amendment 1 (decisions.md): the speed rule is 4 hours instead of 3
+AMENDMENT_HEADING = "Student encoder comparison: Amendment 1 (before any gte-modernbert score is seen)"
+STORED_SELECT = {MINILM: 79.6, GEMMA: 84.6}  # macro-F1 on the 180 non-gold sentences, reused unchanged (Amendment 1)
+# MiniLM student on batch 1 (docs/results/student.md, M): macro-F1 on the 234 and on the gold 52, with the cik bootstrap interval.
+MINILM_STORED = {"234": (78.8, 72.7, 84.6), "gold": (55.3, 40.2, 68.8)}
 SPEED_N = 1000
 FULL_N = 145414
 MAX_HOURS = 3.0
 GOLD_JSON = "docs/results/student_encoders_gold.json"
+EXT_JSON = "docs/results/student_encoders_extension.json"
+EXT_MD = "docs/results/student_encoders_extension.md"
+DECISIONS_PATH = "docs/decisions.md"
 OUT_PATH = "docs/results/student_encoders.md"
 CLASSES = H.CLASSES
 pct = S.pct
@@ -99,12 +109,19 @@ def read_gold_result(path=GOLD_JSON):
     return json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
 
 
-def allowed_encoder(name, path=GOLD_JSON):
-    """student.py --encoder: MiniLM, or the candidate selected by the comparison (gold is evaluated only for the selected one)."""
-    if name == MINILM:
-        return True
+def final_selected(path=GOLD_JSON, ext_path=None):
+    """The encoder in force: the one selected by the extension run if there is one, else the one of the first comparison."""
+    ext_path = ext_path if ext_path is not None else (EXT_JSON if path == GOLD_JSON else None)
+    ext = read_gold_result(ext_path) if ext_path else None
+    if ext and ext.get("selected"):
+        return ext["selected"]
     res = read_gold_result(path)
-    return bool(res) and res.get("selected") == name
+    return res.get("selected") if res else None
+
+
+def allowed_encoder(name, path=GOLD_JSON, ext_path=None):
+    """student.py --encoder: MiniLM, or the candidate selected by the comparison (gold is evaluated only for the selected one)."""
+    return name == MINILM or (name is not None and final_selected(path, ext_path) == name)
 
 
 def speed(encoder, sentences, clock=time.perf_counter, n=SPEED_N, full_n=FULL_N):
@@ -337,4 +354,172 @@ def main_compare(force=False, reason="", log=print):
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         f.write(build_report(res))
     log(f"written: {OUT_PATH} and {GOLD_JSON}")
+    return res
+
+
+# ---------------------------------------------------------------- extension run (Amendment 1)
+def amendment_present(path=DECISIONS_PATH):
+    return os.path.exists(path) and ("## 2026-11-22 " + AMENDMENT_HEADING) in open(path, encoding="utf-8").read()
+
+
+def read_stored(report_path=OUT_PATH, gold_json=GOLD_JSON):
+    """Stored results of the first comparison: {id: {select, n_params, proj, '234': (point, low, high), 'gold': (...)}}, percentages.
+    Reads the report table (selection values) and the stored gold file (EmbeddingGemma); MiniLM's 234 and gold values are the constants
+    above. Stops if a file is missing or a value differs from the one named in Amendment 1."""
+    if not os.path.exists(report_path):
+        raise StopRun(f"missing {report_path}: the first comparison must have been run")
+    rows = {}
+    for line in open(report_path, encoding="utf-8"):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 7 and cells[0] in (MINILM, GEMMA, GTE):
+            try:
+                rows[cells[0]] = {"select": float(cells[6]), "n_params": int(cells[3]), "proj": cells[5]}
+            except ValueError:
+                pass
+    gold = read_gold_result(gold_json)
+    if not gold or gold.get("selected") != GEMMA:
+        raise StopRun(f"{gold_json} is missing or does not name {GEMMA} as the selected candidate")
+    for mid, want in STORED_SELECT.items():
+        if mid not in rows or rows[mid]["select"] != want:
+            raise StopRun(f"stored 180-sentence value of {mid} differs from Amendment 1 ({want})")
+    r1 = lambda x: round(100 * x, 1)
+    rows[GEMMA]["234"] = (r1(gold["macro_f1_234"]), *map(r1, gold["interval_234"]))
+    rows[GEMMA]["gold"] = (r1(gold["macro_f1_gold"]), *map(r1, gold["interval_gold"]))
+    rows[MINILM].update(MINILM_STORED)
+    return {k: rows[k] for k in (MINILM, GEMMA)} | ({GTE: rows[GTE]} if GTE in rows else {})
+
+
+def select_amended(values):
+    """values: {id: {'select': percent, 'n_params': int or None}}. Highest 180-sentence macro-F1 compared at one decimal (the stored values
+    have one decimal); ties go to the smaller model. Reads nothing about gold."""
+    return min(values, key=lambda k: (-round(values[k]["select"], 1), values[k]["n_params"] if values[k]["n_params"] is not None else float("inf")))
+
+
+def extend(train, eval_df, gold, stored, name=GTE, loader=load_encoder, cache_dir=E.CACHE_DIR, clock=time.perf_counter,
+           wall=time.perf_counter, n_boot=H.N_BOOT, speed_n=SPEED_N, full_n=FULL_N, max_hours=AMENDED_MAX_HOURS,
+           decisions_path=DECISIONS_PATH, ext_json=EXT_JSON, force=False, reason="", log=print, progress=False):
+    """Amendment 1: score gte-modernbert once, select among the three by the 180-sentence value, apply the registered rules to the
+    selected encoder. stored: result of read_stored(). Writes ext_json; the stored results of the first comparison are not touched."""
+    if name != GTE:
+        raise StopRun(f"only {GTE} can be added (the registered list)")
+    if not amendment_present(decisions_path):
+        raise StopRun(f"{decisions_path} has no entry \"{AMENDMENT_HEADING}\": register the amendment first")
+    old = read_gold_result(ext_json)
+    if old and not (force and reason.strip()):
+        raise StopRun(f"{ext_json} exists: the extension was already run; a rerun needs --force and --reason \"...\"")
+    if force and not reason.strip():
+        raise StopRun("--force needs a recorded reason")
+    S.assert_no_eval_in_train(train["sentence"], eval_df["sentence"])
+    say = log if progress else (lambda m: None)
+    t_start = wall()
+    say(f"extension run (Amendment 1): load, speed test (1,000 sentences), encode (training, evaluation), train, score non-gold; "
+        f"then select among three; then verdict for the selected encoder")
+    say(f"candidate: {name}")
+    t0 = wall()
+    try:
+        enc = loader(name)
+    except Unavailable as e:
+        raise StopRun(f"{name} cannot be loaded ({e}); nothing was computed and nothing was written") from None
+    say(f"  load: {wall() - t0:.1f} s")
+    if progress:
+        enc = _Progress(enc, say)
+        enc.label = "speed test"
+    t0 = wall()
+    sp = speed(enc, train["sentence"], clock, speed_n, full_n)
+    say(f"  speed test, {sp['n']} sentences: {wall() - t0:.1f} s")
+    rec = {"speed": sp, "projected_seconds": sp["projected_seconds"], "prompt_name": enc.prompt_name, "prompt": enc.prompt,
+           "n_params": enc.n_params}
+    values = {k: {"select": v["select"], "n_params": v["n_params"]} for k, v in stored.items() if k != GTE}
+    pred = None
+    if sp["projected_seconds"] > max_hours * 3600:
+        rec["status"] = "excluded (too slow)"
+    else:
+        pred = fit_all(enc, train, eval_df, cache_dir, say, wall)
+        gold_ids = {int(i) for i in gold["eval_id"]}  # ids only: the selection never reads a gold label
+        non_gold = np.array([int(i) not in gold_ids for i in eval_df["id"]])
+        t0 = wall()
+        m180 = H.metrics(eval_df["label"][non_gold], pred[non_gold], CLASSES)
+        rec.update(status="eligible", select=100 * m180["macro_f1"])
+        values[name] = {"select": rec["select"], "n_params": rec["n_params"]}
+        say(f"  score non-gold: {wall() - t0:.1f} s")
+    selected = select_amended(values)
+    say(f"select: {selected}")
+    cands = {k: dict(v) for k, v in stored.items() if k != GTE}
+    if pred is not None:  # gold labels are read only now, after the selection; the scores are reported, never used for the choice
+        g3 = gold[gold["owner_label"] != "not_ai"].reset_index(drop=True)
+        pos = {int(i): k for k, i in enumerate(eval_df["id"])}
+        gpred = pred[[pos[int(i)] for i in g3["eval_id"]]]
+        m234, mgold = H.metrics(eval_df["label"], pred, CLASSES), H.metrics(g3["owner_label"], gpred, CLASSES)
+        boot, _ = GCmp.cluster_boot(eval_df["cik"], {"234": (eval_df["label"], pred)}, CLASSES, n_boot)
+        bg, _ = GCmp.cluster_boot(g3["cik"], {"gold": (g3["owner_label"], gpred)}, CLASSES, n_boot)
+        r1 = lambda x: round(100 * x, 1)
+        cands[name] = {"select": rec["select"], "n_params": rec["n_params"], "proj": f"{sp['projected_seconds'] / 3600:.2f} h",
+                       "234": (r1(m234["macro_f1"]), r1(boot["234"]["macro_f1"][1]), r1(boot["234"]["macro_f1"][2])),
+                       "gold": (r1(mgold["macro_f1"]), r1(bg["gold"]["macro_f1"][1]), r1(bg["gold"]["macro_f1"][2]))}
+        say(f"  gold report-only score: computed after the selection")
+    v = S.verdict(cands[selected]["234"][0], cands[selected]["gold"][0])
+    res = {"selected": selected, "gte": rec, "candidates": cands, "n_train": len(train), "n_select": int(len(eval_df) - len(gold)),
+           "max_hours": max_hours, "n_gold": int((gold["owner_label"] != "not_ai").sum()),
+           "rule_a_met": bool(v["a"]), "rule_b_met": bool(v["b"]), "accepted": bool(v["accepted"])}
+    out = json.loads(json.dumps(res, default=lambda o: None if o is None else str(o)))
+    out["gte"].pop("prompt", None)
+    if old:
+        out["force_reason"] = reason.strip()
+        out["superseded"] = {k: old[k] for k in old if k != "superseded"} | {"superseded": old.get("superseded")}
+    os.makedirs(os.path.dirname(ext_json) or ".", exist_ok=True)
+    with open(ext_json, "w", encoding="utf-8") as f:
+        json.dump(out, f, indent=1)
+    res["force_reason"] = out.get("force_reason")
+    for k, c in cands.items():
+        log(f"{k}: 180 non-gold {c['select']:.1f}" + (f"; 234 {c['234'][0]}; gold (report only) {c['gold'][0]}" if "234" in c else ""))
+    log(f"{name}: {rec['status']}; encoding {sp['n']} sentences took {sp['seconds']:.1f} s, projected for {full_n} sentences "
+        f"{sp['projected_seconds'] / 3600:.2f} h (E)")
+    log(f"SELECTED: {selected}" + (f" (applying it to all {full_n} sentences takes about {sp['projected_seconds'] / 3600:.1f} h, E)" if selected == name else ""))
+    if progress:
+        log(f"total elapsed: {wall() - t_start:.1f} s")
+    log(f"rule (a) {'met' if v['a'] else 'NOT met'}, rule (b) {'met' if v['b'] else 'NOT met'}: "
+        f"ENCODER VERDICT for {selected}: {'ACCEPTED' if v['accepted'] else 'NOT ACCEPTED'} (point values)")
+    return res
+
+
+def build_extension_report(res):
+    """Markdown, aggregates only. Gold is marked report-only."""
+    ci = lambda t: f"{t[0]:.1f} [{t[1]:.1f} to {t[2]:.1f}]"
+    L = ["# Student encoder comparison: extension run (Amendment 1)", "",
+         "Aggregates only, no sentence text. Values are percentages. M = measured, E = projection. Rule: docs/decisions.md "
+         "\"Student encoder comparison: Amendment 1 (before any gte-modernbert score is seen)\": the speed rule is "
+         f"{res['max_hours']} hours; the choice among the three candidates uses only the macro-F1 on the {res['n_select']} non-gold "
+         "evaluation sentences against the existing labels (compared at one decimal, ties to the smaller model). The stored values of "
+         "MiniLM and EmbeddingGemma are reused unchanged from docs/results/student_encoders.md. Student: logistic regression with the "
+         f"settings of docs/results/embeddings.md, text only, trained on batch 1 ({res['n_train']} teacher-labeled sentences).", "",
+         "| candidate | parameters | projected encoding time for 145,414 (E) | macro-F1, 180 non-gold sentences (selection) | macro-F1, 234 sentences [95% interval] | macro-F1, owner gold 52 [95% interval] (REPORT ONLY, not used for the choice) |",
+         "|---|---|---|---|---|---|"]
+    for k, c in res["candidates"].items():
+        L.append(f"| {k} | {c['n_params']} | {c['proj']} | {c['select']:.1f} | {ci(c['234'])} | {ci(c['gold'])} |"
+                 if "234" in c else f"| {k} | {c['n_params']} | {c['proj']} | n/a | n/a | n/a |")
+    g = res["gte"]
+    L += ["", f"{GTE}: {g['status']}; prompt: {g.get('prompt_name') or 'no prefix'}; encoding {g['speed']['n']} sentences took "
+          f"{g['speed']['seconds']:.1f} s, projected {g['speed']['projected_seconds'] / 3600:.2f} h for 145,414 sentences (E).", "",
+          f"Selected: **{res['selected']}**.", "",
+          f"- (a) macro-F1 on the 234 at least {S.MIN_MACRO_F1_234}: {res['candidates'][res['selected']]['234'][0]:.1f} -> {'met' if res['rule_a_met'] else 'NOT met'}",
+          f"- (b) macro-F1 on the gold sentences at least {S.MIN_MACRO_F1_GOLD}: {res['candidates'][res['selected']]['gold'][0]:.1f} -> {'met' if res['rule_b_met'] else 'NOT met'}",
+          f"- ENCODER VERDICT for the selected encoder (point values): {'ACCEPTED' if res['accepted'] else 'NOT ACCEPTED'}", ""]
+    if res.get("force_reason"):
+        L += [f"This extension run was repeated with --force. Recorded reason: {res['force_reason']}. The earlier result is kept in {EXT_JSON} under \"superseded\".", ""]
+    L += ["The gold set has now been looked at for three candidates. Its interval is about plus or minus 14 points, so differences of a few points "
+          "cannot be told apart, and the gold score of the selected candidate is somewhat optimistic because the same 52 sentences were used to compare "
+          "candidates. The choice was fixed by the 180-sentence score before any gold score of gte-modernbert was computed and is not revised.", ""]
+    return "\n".join(L)
+
+
+def main_extend(name, force=False, reason="", log=print):
+    """CLI body of student.py --extend-encoder."""
+    stored = read_stored()
+    train, counts, _ = S.load_training([1])
+    eval_df, _ = H.load_eval_data()
+    gold = GCmp.load_gold(GCmp.SHEET_PATH, GCmp.KEY_PATH, eval_df)
+    res = extend(train, eval_df, gold, stored, name=name, force=force, reason=reason, log=log, progress=True)
+    with open(EXT_MD, "w", encoding="utf-8") as f:
+        f.write(build_extension_report(res))
+    log(f"written: {EXT_MD} and {EXT_JSON}")
     return res

@@ -249,13 +249,17 @@ def main(argv=None):
     ap.add_argument("--batches", type=int, nargs="+")
     ap.add_argument("--encoder", help="model id; MiniLM (default) or the candidate selected by --compare-encoders")
     ap.add_argument("--compare-encoders", action="store_true", help="the registered encoder comparison (decisions.md 2026-11-22)")
-    ap.add_argument("--force", action="store_true", help="repeat the gold step of the comparison; needs --reason")
+    ap.add_argument("--extend-encoder", metavar="NAME", help="Amendment 1: score the one added candidate (Alibaba-NLP/gte-modernbert-base) once")
+    ap.add_argument("--force", action="store_true", help="repeat the gold step or the extension run; needs --reason")
     ap.add_argument("--reason", default="")
     a = ap.parse_args(argv)
     try:
         import student_encoders as SE  # imported here: student_encoders imports this module
         if a.compare_encoders:
             SE.main_compare(force=a.force, reason=a.reason)
+            return 0
+        if a.extend_encoder:
+            SE.main_extend(a.extend_encoder, force=a.force, reason=a.reason)
             return 0
         if not a.batches:
             ap.error("--batches is required unless --compare-encoders is given")
