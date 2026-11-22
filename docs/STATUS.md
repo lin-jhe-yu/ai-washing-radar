@@ -52,17 +52,20 @@ Done
 - Student results recorded 2026-11-22 (M; decisions.md "Student: encoder results, batch 2 not drawn, verdict"): MiniLM student on batch 1 NOT ACCEPTED (gold 55.3); the owner stops before batch 2. Encoder comparison plus the Amendment 1 extension: EmbeddingGemma 300M selected (180-sentence macro-F1 84.6 against gte-modernbert 84.5 and MiniLM 79.6; 234: 87.9, gold: 75.4 [60.9 to 86.2]), rules (a) and (b) met, ENCODER VERDICT: ACCEPTED (point values); EmbeddingGemma and gte-modernbert are tied within noise, both above MiniLM. No cascade for now.
 - Apply script written 2026-11-22 (code and fake-encoder tests only; M for the 10 passing tests in tests/test_student_apply.py, A for behavior with the real model and the full data): src/classify/student_apply.py reads the selected encoder from docs/results/student_encoders_extension.json, trains the registered student on the batch 1 labels, encodes all 145,414 sentences in resumable chunks and writes data/student/sentence_labels.parquet (no text). Commands in docs/RUNBOOK.md section 12. Not run.
 - Calibration and routing report code written 2026-11-22 (code and fake-encoder tests only; M for the 7 passing tests in tests/test_student_calibration.py, A for behavior with the real model): src/classify/student_calibration.py reports accuracy by confidence bin, expected calibration error, a gold two-bin summary (report only), a routing simulation with cached Gemini labels and a cost table into docs/results/student_calibration.md. Descriptive only; no routing rule is adopted. Not run on the real data.
+- Student calibration report run by the owner 2026-11-22 (M; code 52bc5d3, docs/results/student_calibration.md; decisions.md "Student calibration report and the routing rule for low-confidence labels"): accuracy rises with confidence in every bin (below 0.5: 23.1%, n = 13; at least 0.9: 100%, n = 84), ECE 12.8 (234) and 11.0 (180) points, underconfident in the middle bins; gold report only: below 0.7 63.6% (n = 22), 0.7 and above 86.7% (n = 30). Owner decision: route sentences with maximum probability strictly below 0.5 to the Gemini teacher label (frozen prompt, same cache, duplicates sent once, invalid keeps the student label, cap 10 USD); estimate about 8,000 sentences and 5.8 USD (E), to be measured with the dry run.
+- Student apply: the smoke test (`--limit 2000`) passed and the full run (student_apply.py) was started by the owner on 2026-11-22 (owner statement; its output is not yet recorded here). The routing script card (src/classify/student_route.py) was given to Claude Code; at the time of this entry its code is not yet committed.
 
 Running now
-- Nothing is running. VM aiwr-dl is stopped (see Done).
+- The full apply (student_apply.py) on the owner's laptop, started 2026-11-22 (owner statement, resumable). Nothing runs in the cloud; VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-21)
-1. Run the apply script (RUNBOOK section 12): first `python src/classify/student_apply.py --limit 2000` and paste the output, then the full run (about 1 hour of encoding on the laptop, E; resumable; no API key). The result is data/student/sentence_labels.parquet.
-2. Sample-check the sentences (the 8-K sentences, 7,932, and the 2022 10-K sentences) before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
-3. Company-year table (XBRL features joined on the fiscal period, student labels aggregated per company and year).
-4. Atlas free tier test (Search and Vector indexes, capacity).
-5. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
-6. Optional: run gemini-3.8-flash as an extra report if it becomes available.
+1. Let the full apply finish (student_apply.py, resumable: rerun the same command after an interruption) and record its aggregates (counts by label, section and year; share of maximum probability below 0.5, 0.6 and 0.7; elapsed time).
+2. Routing (registered 2026-11-22: maximum probability strictly below 0.5): run the dry run of src/classify/student_route.py (default mode, no API call) and paste the output; then, if the estimate is within the 10 USD cap, the real run with `--run` (the key is typed with `read -s` and unset afterwards).
+3. Sample-check the sentences (the 8-K sentences, 7,932, and the 2022 10-K sentences) before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
+4. Company-year table (XBRL features joined on the fiscal period, student labels aggregated per company and year).
+5. Atlas free tier test (Search and Vector indexes, capacity).
+6. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
+7. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
