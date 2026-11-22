@@ -49,16 +49,18 @@ Done
 - Progress output added to `student.py --compare-encoders` 2026-11-22 (code and fake-encoder tests only; 13 tests pass in tests/test_student_encoders.py, M): overview line, "candidate k of N", stage timings, progress bars, total elapsed; no change to the procedure, the cache key or any result (tested with and without progress).
 - Student encoder comparison run by the owner 2026-11-22 (M; docs/results/student_encoders.md and student_encoders_gold.json): EmbeddingGemma selected (180-sentence macro-F1 84.6 against MiniLM 79.6; gte-modernbert and Qwen excluded by the 3 h speed rule), 234: 87.9, gold: 75.4, rules (a) and (b) met. Amendment 1 (decisions.md, docs only) raises the speed rule to 4 h so gte-modernbert (3.37 h projected, E) can be scored; the extension code is the next step.
 - Extension run code written 2026-11-22 (code and fake-encoder tests only; 19 tests pass in tests/test_student_encoders.py, M; A for behavior with the real model): `student.py --extend-encoder Alibaba-NLP/gte-modernbert-base` (Amendment 1): refuses without the amendment entry, runs once, never reads gold labels for the selection, does not modify the earlier stored results. Not run: no gte-modernbert score exists yet.
+- Student results recorded 2026-11-22 (M; decisions.md "Student: encoder results, batch 2 not drawn, verdict"): MiniLM student on batch 1 NOT ACCEPTED (gold 55.3); the owner stops before batch 2. Encoder comparison plus the Amendment 1 extension: EmbeddingGemma 300M selected (180-sentence macro-F1 84.6 against gte-modernbert 84.5 and MiniLM 79.6; 234: 87.9, gold: 75.4 [60.9 to 86.2]), rules (a) and (b) met, ENCODER VERDICT: ACCEPTED (point values); EmbeddingGemma and gte-modernbert are tied within noise, both above MiniLM. No cascade for now.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-21)
-1. Encoder extension (Amendment 1, decisions.md 2026-11-22): run `python src/classify/student.py --extend-encoder Alibaba-NLP/gte-modernbert-base` on the laptop (about 3.4 h projected for 145,414 sentences, E; for the 1,500 + 234 sentences of this run far less; free, no API key) and paste the output. It runs once. If gte-modernbert has the highest 180-sentence macro-F1 (above EmbeddingGemma 84.6) it becomes the selected encoder, otherwise EmbeddingGemma stays (234: 87.9, gold: 75.4, rules (a) and (b) met). Then draw and label batch 2 (RUNBOOK section 11) and run `student.py --batches 1 2 --encoder <selected>` for the registered verdict, or state that the owner stops after batch 1.
-2. Sample-check the 8-K sentences (7,932) and the 2022 10-K sentences before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
-3. Atlas free tier test (Search and Vector indexes, capacity).
-4. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
-5. Optional: run gemini-3.8-flash as an extra report if it becomes available.
+1. Apply the selected student (EmbeddingGemma 300M + logistic regression on the 1,500 batch 1 labels) to all 145,414 sentences of the 10-K floor with `student_apply.py` (about 1 hour of encoding on the laptop, E; resumable; no API key). The code is the next commit, not run yet.
+2. Sample-check the sentences (the 8-K sentences, 7,932, and the 2022 10-K sentences) before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
+3. Company-year table (XBRL features joined on the fiscal period, student labels aggregated per company and year).
+4. Atlas free tier test (Search and Vector indexes, capacity).
+5. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
+6. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.

@@ -1,7 +1,7 @@
 # Facts (verified numbers and open assumptions)
 
 Status codes: M = measured by our own scripts, E = estimated (arithmetic or a small sample), A = assumed.
-If docs/decisions.md and this file disagree, this file is current. Last updated: 2026-11-18.
+If docs/decisions.md and this file disagree, this file is current. Last updated: 2026-11-22.
 
 ## Corpus (SEC EDGAR)
 | Fact | Value | Status | Source |
@@ -87,6 +87,10 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Hard question, gemini-3.5-flash-lite (report only) | n = 102; accuracy 82.4 [74.3 to 89.4], macro-F1 83.0 [73.7 to 89.3] against the floor 56.9 and the E and D results above | M | docs/results/llm_baseline.md; gemini-3.5-flash-lite is the primary model since Amendment 4 (post-hoc); note: agreement with AI labels, not independent truth |
 | gemini-3.5-flash-lite by label provenance (accuracy / macro-F1; small groups, unstable) | claude_only (133 rows) 97.7 / 96.8; two_ai_agree (56) 85.7 / 85.1; no_source_tag (29, ids 21 to 50) 89.7 / 85.6; human_adjudicated (16) 56.2 / 53.2 | M | docs/results/llm_baseline.md; gemini-3.5-flash-lite is the primary model since Amendment 4 (post-hoc); note: agreement with AI labels, not independent truth |
 | gemini-3.5-flash-lite excluding ids 44, 46, 147, 230 (paraphrased in the prompt guideline) | n = 230; accuracy 90.9, macro-F1 88.6 (model B on the same rows: 73.5 and 68.3, medians over seeds); the removal did not change the score | M | docs/results/llm_baseline.md; gemini-3.5-flash-lite is the primary model since Amendment 4 (post-hoc); note: agreement with AI labels, not independent truth |
+| Student on teacher labels, MiniLM, batch 1 (1,500 Gemini 3.5 Flash Lite labels; logistic regression of model E, text only) | macro-F1 78.8 [72.7 to 84.6] on the 234; owner gold (52) 55.3 [40.2 to 68.8]; verdict NOT ACCEPTED (rule (b) at least 65.0 not met); batch 2 not drawn (owner stops early) | M | docs/results/student.md, decisions.md 2026-11-22 |
+| Student encoder comparison, macro-F1 on 180 non-gold sentences / 234 / owner gold 52 (gold report only) | MiniLM 79.6 / 78.8 / 55.3; EmbeddingGemma 300M (prompt "Classification") 84.6 / 87.9 [83.4 to 92.0] / 75.4 [60.9 to 86.2]; gte-modernbert-base (no prefix) 84.5 / 87.1 [81.9 to 91.6] / 77.7 [62.3 to 88.2]; Qwen3-Embedding-0.6B excluded by the speed rule, never scored | M | docs/results/student_encoders.md and student_encoders_extension.md |
+| Projected time to encode 145,414 sentences (linear from 1,000 sentences, laptop) | MiniLM 0.11 h, EmbeddingGemma 1.01 h, gte-modernbert 3.04 h, Qwen3-Embedding-0.6B 17.24 h | E | same |
+| Selected student encoder | google/embeddinggemma-300m (84.6 against 84.5 on the 180 sentences; tied within noise with gte-modernbert); rules (a) at least 75.0 on the 234 and (b) at least 65.0 on gold both met, ENCODER VERDICT: ACCEPTED (point values); lower end of the gold interval 60.9; license: Gemma terms of use | M | decisions.md 2026-11-22 |
 
 ## Compute and GCP
 | Fact | Value | Status | Source |
