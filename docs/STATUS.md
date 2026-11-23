@@ -56,18 +56,24 @@ Done
 - Student apply: the smoke test (`--limit 2000`) passed and the full run (student_apply.py) was started by the owner on 2026-11-22 (owner statement; its output is not yet recorded here). The routing script card (src/classify/student_route.py) was given to Claude Code; at the time of this entry its code is not yet committed.
 - Routing script written 2026-11-22 (code and fake-client tests only; M for the 10 passing tests in tests/test_student_route.py, A for behavior on the real data and the real API): src/classify/student_route.py (default dry run; `--run` makes the teacher calls with the cap, cache, duplicate handling and invalid rule of the 2026-11-22 decision; writes data/student/sentence_labels_routed.parquet and docs/results/student_routing.md). teacher_label.py gained a reusable `label_sentences` function (its own 18 tests still pass). Commands in docs/RUNBOOK.md section 13. Not run.
 - Post-routing summary 2026-11-22 (M, counts only; src/classify/student_route_summary.py, 5 tests in tests/test_student_route_summary.py; docs/results/student_routing.md, section "Post-routing summary"): the files data/student/sentence_labels.parquet and sentence_labels_routed.parquet exist (145,414 sentences; Business 52,213, MD&A 12,238, Risk Factors 80,963); routing replaced the label source for 7,546 sentences (teacher; Business 3,531, MD&A 873, Risk Factors 3,142), 0 invalid. In Business and MD&A the share of concrete among concrete plus vague is 57.2 (2022), 57.5, 54.8, 52.2, 49.1 (2026) percent before routing and 57.0, 56.7, 54.0, 51.4, 48.4 after; routing moves it by 0.2 to 0.8 points, so the decline across years is already in the student labels (observation, A: real change, student bias or sampling not separated; the 2022 sample check is still open). The routing run itself was done by the owner; its terminal output is not recorded in this repository.
+- Full student apply done 2026-11-22 (M, owner run): 145,414 sentences, google/embeddinggemma-300m, 3,203 s; 1,500 are training sentences (in-sample); student labels risk 72,852, vague 38,770, concrete 33,792.
+- Routing done 2026-11-22 (M, owner run, threshold strictly below 0.5): 7,546 sentences routed, 5,207 teacher calls, 0 invalid outputs; final labels risk 73,132, vague 39,052, concrete 33,230; estimated cost 3.72 USD (E).
+- Post-routing summary added to docs/results/student_routing.md (commit 2b32d12; counts only).
+- Full apply and routing results recorded in decisions.md and docs/FACTS.md (commit 8ed068a; cost line reworded in c3691b0).
 
 Running now
-- Nothing is running. The full apply and the routing run finished on the owner's laptop on 2026-11-22 (the output files exist, see Done). Nothing runs in the cloud; VM aiwr-dl is stopped.
+- Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-21)
-1. Record the full-apply and routing results in decisions.md and docs/FACTS.md (the owner pastes the terminal aggregates of student_apply.py and student_route.py: label counts, share below 0.5, 0.6 and 0.7, routed counts, cost; the Billing report gives the real cost).
-2. Review the post-routing summary (docs/results/student_routing.md) before building the gap score on the routed labels.
-3. Sample-check the sentences (the 8-K sentences, 7,932, and the 2022 10-K sentences) before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
-4. Company-year table (XBRL features joined on the fiscal period, student labels aggregated per company and year).
-5. Atlas free tier test (Search and Vector indexes, capacity).
-6. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
-7. Optional: run gemini-3.8-flash as an extra report if it becomes available.
+1. Billing breakdown for the routing run, due the next day.
+2. [done 2026-11-22, commit 8ed068a] Record the full-apply and routing results in decisions.md and docs/FACTS.md (the owner pastes the terminal aggregates of student_apply.py and student_route.py: label counts, share below 0.5, 0.6 and 0.7, routed counts, cost; the Billing report gives the real cost).
+3. [done 2026-11-22, commit 2b32d12] Review the post-routing summary (docs/results/student_routing.md) before building the gap score on the routed labels.
+4. Sample-check the sentences (the 8-K sentences, 7,932, and the 2022 10-K sentences) before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
+5. Company-year table (XBRL features joined on the fiscal period, student labels aggregated per company and year).
+6. Pre-registration of the score formula.
+7. Atlas free tier test (Search and Vector indexes, capacity).
+8. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
+9. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
@@ -92,6 +98,7 @@ Earlier list (kept for reference; superseded 2026-11-16 by the list above where 
 - Composer note: a Cloud Composer environment ("adsp-airflow") cost about $15.14 of usage before credits (covered by the free trial). The owner states the first run was for this project and the second for another assignment; none exists now (list returned 0 items, M). Check Composer at the end of every job (LESSONS 28).
 
 ## Open questions and risks
+- Concrete share among concrete plus vague in Business and MD&A falls from 57.2% (2022) to 49.1% (2026) before routing (routing moves it by 0.2 to 0.8 points, M); cause not established (new companies, wording change, or student drift); needs a fixed-company panel and the 2022 sample check.
 - Do Airflow and Pub/Sub count toward the three-tool rule or earn extra credit? The assignment lists Atlas, Spark, GKE, DuckDB and Claude with the MongoDB MCP server.
   Ask the teaching staff.
 - The Atlas free tier may not allow Search and Vector indexes; its capacity is 512 MB. Unverified.
