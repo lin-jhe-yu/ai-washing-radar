@@ -97,6 +97,11 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Final labels after routing | risk 73,132, vague 39,052, concrete 33,230 | M | data/student/sentence_labels_routed.parquet |
 | Cost of the routing run | Billing cap 15.00 USD (owner-reported); --max-usd for the routing run 10.00 USD (registered); estimate 3.72 USD (E); Billing cumulative 4.81 USD after the run (M, owner-reported); the cost of this run alone is not yet known (breakdown due the next day) | E, M | decisions.md 2026-11-22 |
 | Share of concrete among concrete plus vague, Business and MD&A, by filing year 2022 / 2023 / 2024 / 2025 / 2026 | before routing 57.2 / 57.5 / 54.8 / 52.2 / 49.1 percent; after routing 57.0 / 56.7 / 54.0 / 51.4 / 48.4; routing moves it by 0.2 to 0.8 points; cause not established (new companies, wording change or student drift); Risk Factors is not part of this share, so the section mix does not explain it | M (shares), A (cause) | docs/results/student_routing.md |
+| Gemini API Billing, all models, 28 days (2026-10-27 to 2026-11-23), project-wide, all API keys | Cost 4.82 USD, Savings 4.82 USD, Total cost 0.00 USD | M | owner screenshots of the Gemini API Billing page, 2026-11-23 |
+| Gemini API Billing, Gemini 3.5 Flash Lite, 7 days (2026-11-17 to 2026-11-23) | Cost 4.80 USD, Savings 4.80 USD, Total cost 0.00 USD | M | same |
+| Gemini API monthly spend cap | 4.82 of 15.00 USD used; the cap is a Billing setting, --max-usd 10.0 was the program limit of the routing run | M | same |
+| Limits of the Gemini Billing figures | project-wide, not the routing run alone; the page offers no range shorter than 7 days, so the routing run cannot be split out; the origin of "Savings" is unknown and not assumed; about 10 minutes of latency for the cap and hours for cost data; the 4.81 USD of the routing-run row above is an earlier owner-reported reading, the 4.82 USD is the 28-day window of 2026-11-23 | M, A | same |
+| Consistency check of the Flash Lite cost | routing estimate 3.72 + batch 1 estimate 1.07 (1,500 x 0.000714) = 4.79 USD against 4.80 USD measured; not proof, other Flash Lite calls are inside the 4.80 | E | arithmetic |
 
 ## Compute and GCP
 | Fact | Value | Status | Source |

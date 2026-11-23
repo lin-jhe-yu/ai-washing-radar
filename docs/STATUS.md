@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-11-22 (Sunday, CT date of the work). Update this file at the end of every session.
+Last updated: 2026-11-23 (Monday, CT date of the work). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
@@ -65,7 +65,7 @@ Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
 
 ## Next (in this order, set 2026-11-21)
-1. Billing breakdown for the routing run, due the next day.
+1. Billing breakdown for the routing run: closed 2026-11-23: totals recorded; the per-run split is not available from the Billing page.
 2. [done 2026-11-22, commit 8ed068a] Record the full-apply and routing results in decisions.md and docs/FACTS.md (the owner pastes the terminal aggregates of student_apply.py and student_route.py: label counts, share below 0.5, 0.6 and 0.7, routed counts, cost; the Billing report gives the real cost).
 3. [done 2026-11-22, commit 2b32d12] Review the post-routing summary (docs/results/student_routing.md) before building the gap score on the routed labels.
 4. Sample-check the sentences (the 8-K sentences, 7,932, and the 2022 10-K sentences) before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text).
