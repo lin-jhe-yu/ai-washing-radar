@@ -162,3 +162,47 @@ Counts and shares only, no sentence text. M = measured from data/student/sentenc
 Company-level bootstrap of the change in (b) (2,000 resamples of the 654 panel companies, seed 0), 95% percentile interval: before routing -6.0 [-8.8 to -3.2]; after routing -6.6 [-9.6 to -3.8].
 
 Reading (descriptive, not a finding): a change that stays close to the all-company change means the fall is not an artefact of which companies appear in a year; it does not say whether the cause is a change in the companies' wording, the student's behaviour or the parser output of a year. Pooling over sentences gives companies with many sentences more weight.
+
+## Teacher-label trend and company-weighted panel
+
+Counts and shares only, no sentence text. M = measured. Shares in percent. Business and MD&A only. Descriptive: nothing here decides a cause.
+
+### Part 1. Batch 1 teacher labels by filing year, against the student labels of the same sentences
+
+Batch 1 has 1000 Business and MD&A sentences (0 invalid teacher labels dropped), sampled with equal numbers per year (Business 120 and MD&A 80 per year, at most 3 per filing and 15 per company) from distinct texts. Share = concrete / (concrete + vague); the interval is the Wilson 95% interval. The student labels are IN-SAMPLE here: the student was trained on exactly these teacher labels, so its agreement with the teacher (86.2% of these sentences) is inflated and says nothing about its accuracy.
+
+| year | section | sentences | teacher concrete | teacher vague | teacher share | teacher interval | student concrete | student vague | student share | student interval |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2022 | Business | 120 | 67 | 49 | 57.8 | 48.7 to 66.4 | 72 | 44 | 62.1 | 53.0 to 70.4 |
+| 2022 | MD&A | 80 | 37 | 43 | 46.2 | 35.7 to 57.1 | 38 | 41 | 48.1 | 37.4 to 58.9 |
+| 2022 | Business + MD&A | 200 | 104 | 92 | 53.1 | 46.1 to 59.9 | 110 | 85 | 56.4 | 49.4 to 63.2 |
+| 2023 | Business | 120 | 64 | 53 | 54.7 | 45.7 to 63.4 | 67 | 50 | 57.3 | 48.2 to 65.9 |
+| 2023 | MD&A | 80 | 43 | 34 | 55.8 | 44.7 to 66.4 | 35 | 39 | 47.3 | 36.3 to 58.5 |
+| 2023 | Business + MD&A | 200 | 107 | 87 | 55.2 | 48.1 to 62.0 | 102 | 89 | 53.4 | 46.3 to 60.3 |
+| 2024 | Business | 120 | 58 | 49 | 54.2 | 44.8 to 63.3 | 63 | 45 | 58.3 | 48.9 to 67.2 |
+| 2024 | MD&A | 80 | 38 | 38 | 50.0 | 39.0 to 61.0 | 42 | 34 | 55.3 | 44.1 to 65.9 |
+| 2024 | Business + MD&A | 200 | 96 | 87 | 52.5 | 45.2 to 59.6 | 105 | 79 | 57.1 | 49.8 to 64.0 |
+| 2025 | Business | 120 | 52 | 52 | 50.0 | 40.6 to 59.4 | 58 | 48 | 54.7 | 45.2 to 63.9 |
+| 2025 | MD&A | 80 | 39 | 35 | 52.7 | 41.5 to 63.7 | 38 | 34 | 52.8 | 41.4 to 63.9 |
+| 2025 | Business + MD&A | 200 | 91 | 87 | 51.1 | 43.8 to 58.4 | 96 | 82 | 53.9 | 46.6 to 61.1 |
+| 2026 | Business | 120 | 40 | 63 | 38.8 | 30.0 to 48.5 | 45 | 59 | 43.3 | 34.2 to 52.9 |
+| 2026 | MD&A | 80 | 31 | 43 | 41.9 | 31.3 to 53.3 | 32 | 40 | 44.4 | 33.5 to 55.9 |
+| 2026 | Business + MD&A | 200 | 71 | 106 | 40.1 | 33.2 to 47.5 | 77 | 99 | 43.8 | 36.6 to 51.1 |
+
+Change 2022 to 2026 in the share (Business + MD&A, points, Newcombe 95% interval for the difference of two proportions): teacher -12.9 [-22.7 to -2.8]; student (in-sample) -12.7 [-22.5 to -2.5].
+
+### Part 2. Company-weighted concrete share in the fixed panel, student labels before and after routing
+
+Fixed panel: 654 companies with a Business or MD&A sentence in 2022 and in 2026 (SIC 6189 excluded; the panel of panel_check.py). Company-weighted share = mean over companies of each company's share in the year (each company counts once); a company with no concrete or vague sentence in a year is left out of that year's mean (companies counted below). The pooled share (every sentence counts once, as in the panel section above) is shown for comparison.
+
+| year | companies with a share (before) | company-weighted before | company-weighted after | pooled before | pooled after | median sentences per company |
+|---|---|---|---|---|---|---|
+| 2022 | 640 | 56.6 | 56.6 | 59.0 | 59.1 | 3.0 |
+| 2023 | 606 | 55.6 | 55.1 | 58.3 | 57.8 | 3.0 |
+| 2024 | 591 | 54.6 | 54.4 | 56.8 | 56.1 | 4.0 |
+| 2025 | 607 | 51.6 | 51.5 | 55.2 | 54.7 | 7.0 |
+| 2026 | 643 | 49.2 | 49.2 | 53.0 | 52.5 | 9.0 |
+
+Change 2022 to 2026 of the company-weighted share (points), company-level bootstrap (2,000 resamples of the 654 panel companies, seed 0), 95% percentile interval: before routing -7.4 [-10.4 to -4.4]; after routing -7.4 [-10.5 to -4.4].
+
+Reading (descriptive, not a finding): the company-weighted share asks how the typical company changed, the pooled share how the typical sentence changed; a company-weighted change that is close to the pooled change means the few companies with many sentences do not drive the pooled result. Batch 1 is the same sentences the student learned from, so Part 1 compares two labelings of one sample, not independent evidence.
