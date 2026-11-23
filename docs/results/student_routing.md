@@ -123,3 +123,42 @@ MD&A alone:
 | MD&A | 11365 | 873 | 0 | 12238 |
 | Risk Factors | 77821 | 3142 | 0 | 80963 |
 | All | 137868 | 7546 | 0 | 145414 |
+
+## Fixed-company panel check
+
+Counts and shares only, no sentence text. M = measured from data/student/sentence_labels_routed.parquet; cik from data/bulk/filings.parquet, SIC from data/bulk/entities.parquet. Question: does the fall of the share of concrete among concrete plus vague survive when only the same companies are compared? Population: Business and MD&A sentences without SIC 6189 (asset-backed issuers). Before = student label, after = final_label (routing). Shares are pooled over sentences, in percent. The filing year is the year of the 10-K filing; 2026 is a partial year.
+
+- cik join: 100.0% of the 12342 accessions; sentences without an entity row (kept): 0 (0 companies); sentences with an entity row but no SIC value (kept): 0.
+- Business and MD&A sentences: 64451; removed as SIC 6189: 0 sentences (0 companies).
+- Companies in the population: 3053. Fixed panel (at least one such sentence in 2022 and in 2026): 654 companies; they hold 53.6% of the population's sentences.
+
+### (a) All companies
+
+| year | companies | sentences | median per company | before concrete | before vague | before share | after concrete | after vague | after share |
+|---|---|---|---|---|---|---|---|---|---|
+| 2022 | 1206 | 6711 | 2.0 | 3727 | 2786 | 57.2 | 3724 | 2806 | 57.0 |
+| 2023 | 1238 | 7466 | 2.0 | 4140 | 3066 | 57.5 | 4108 | 3131 | 56.7 |
+| 2024 | 1446 | 11187 | 3.0 | 5698 | 4697 | 54.8 | 5625 | 4799 | 54.0 |
+| 2025 | 1779 | 15942 | 3.0 | 7517 | 6878 | 52.2 | 7408 | 7009 | 51.4 |
+| 2026 | 2119 | 23145 | 4.0 | 10047 | 10433 | 49.1 | 9940 | 10583 | 48.4 |
+
+### (b) Fixed panel
+
+| year | companies | sentences | median per company | before concrete | before vague | before share | after concrete | after vague | after share |
+|---|---|---|---|---|---|---|---|---|---|
+| 2022 | 654 | 4243 | 3.0 | 2428 | 1688 | 59.0 | 2438 | 1687 | 59.1 |
+| 2023 | 616 | 4491 | 3.0 | 2533 | 1809 | 58.3 | 2522 | 1842 | 57.8 |
+| 2024 | 604 | 6354 | 4.0 | 3432 | 2611 | 56.8 | 3403 | 2660 | 56.1 |
+| 2025 | 618 | 8291 | 7.0 | 4286 | 3476 | 55.2 | 4253 | 3524 | 54.7 |
+| 2026 | 654 | 11186 | 9.0 | 5448 | 4829 | 53.0 | 5412 | 4902 | 52.5 |
+
+### Change in the concrete share, 2022 to 2026 (points)
+
+| case | before routing | after routing |
+|---|---|---|
+| (a) all companies | -8.2 | -8.6 |
+| (b) fixed panel | -6.0 | -6.6 |
+
+Company-level bootstrap of the change in (b) (2,000 resamples of the 654 panel companies, seed 0), 95% percentile interval: before routing -6.0 [-8.8 to -3.2]; after routing -6.6 [-9.6 to -3.8].
+
+Reading (descriptive, not a finding): a change that stays close to the all-company change means the fall is not an artefact of which companies appear in a year; it does not say whether the cause is a change in the companies' wording, the student's behaviour or the parser output of a year. Pooling over sentences gives companies with many sentences more weight.
