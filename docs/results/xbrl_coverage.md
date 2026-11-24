@@ -127,3 +127,164 @@ Number of 10-Ks for which the indicator (any tag of the group has a value) diffe
 | us-gaap:ResearchAndDevelopmentArrangementWithFederalGovernmentCostsIncurredNet | 16 |
 
 Reading (descriptive, not a finding): the tags above are a proposal; a tag that is missing from this list but common in the discovery table should be considered before a ratio is built. Coverage of the 2026 10-Ks reflects a partial year and companyfacts as downloaded on the date of the file; a 10-K filed shortly before the download may not be in it yet.
+
+## Restatement-leak check
+
+Counts and shares only, no sentence text. M = measured from data/xbrl/companyfacts.zip, data/xbrl/coverage.parquet and data/bulk/filings.parquet. Script: src/analysis/xbrl_restatement.py. Join (b) takes facts of form 10-K whose end equals report_date from any accession, and the latest filed wins; a later 10-K repeats the prior year as a comparative, so (b) can carry restated values that were not public when the 10-K was filed. This section measures how often that happens. Rules for the facts are those of the sections above. The "10-Ks" columns of tables 2 and 3 count the 10-Ks whose cik has a companyfacts file (the others have no facts in either version; table 4 counts all 10-Ks).
+
+### 1. Which group "8,078 companies" describes
+
+The figure of 8,078 companies, printed by the first run of the census, counted the distinct ciks of ALL 29900 operating-company 10-Ks (both groups together), not of the AI group. Distinct ciks: all 8078; 10-Ks with AI sentences (12342 10-Ks): 4842; 10-Ks without AI sentences (17558 10-Ks): 6398; ciks in both groups (some years with AI sentences, some without): 3162.
+
+### 2. 10-Ks with a value in (b) but not in (a)
+
+"filed later" = the chosen (b) fact (the latest filed form-10-K fact of the group for that period) was filed after the 10-K's own filing_date; the gap is filed minus filing_date in days (signed; the median is over all (b)-only 10-Ks of the row).
+
+| indicator | has_ai | year | 10-Ks | b only | filed later | share later | median gap days |
+|---|---|---|---|---|---|---|---|
+| any R&D | AI sentences | 2022 | 1308 | 23 | 23 | 100.0 | 373.0 |
+| any R&D | AI sentences | 2023 | 1442 | 16 | 16 | 100.0 | 376.5 |
+| any R&D | AI sentences | 2024 | 2459 | 35 | 35 | 100.0 | 379.0 |
+| any R&D | AI sentences | 2025 | 3289 | 19 | 19 | 100.0 | 363.0 |
+| any R&D | AI sentences | 2026 | 3833 | 0 | 0 | n/a | n/a |
+| any R&D | AI sentences | 2022 to 2026 | 12331 | 93 | 93 | 100.0 | 368.0 |
+| any R&D | no AI sentences | 2022 | 5437 | 75 | 75 | 100.0 | 377.0 |
+| any R&D | no AI sentences | 2023 | 4878 | 55 | 55 | 100.0 | 381.0 |
+| any R&D | no AI sentences | 2024 | 3364 | 38 | 38 | 100.0 | 378.5 |
+| any R&D | no AI sentences | 2025 | 2290 | 34 | 34 | 100.0 | 358.0 |
+| any R&D | no AI sentences | 2026 | 1454 | 0 | 0 | n/a | n/a |
+| any R&D | no AI sentences | 2022 to 2026 | 17423 | 202 | 202 | 100.0 | 371.0 |
+| any capex | AI sentences | 2022 | 1308 | 34 | 34 | 100.0 | 372.5 |
+| any capex | AI sentences | 2023 | 1442 | 35 | 35 | 100.0 | 368.0 |
+| any capex | AI sentences | 2024 | 2459 | 38 | 38 | 100.0 | 419.0 |
+| any capex | AI sentences | 2025 | 3289 | 48 | 48 | 100.0 | 362.0 |
+| any capex | AI sentences | 2026 | 3833 | 0 | 0 | n/a | n/a |
+| any capex | AI sentences | 2022 to 2026 | 12331 | 155 | 155 | 100.0 | 367.0 |
+| any capex | no AI sentences | 2022 | 5437 | 139 | 139 | 100.0 | 374.0 |
+| any capex | no AI sentences | 2023 | 4878 | 101 | 101 | 100.0 | 371.0 |
+| any capex | no AI sentences | 2024 | 3364 | 79 | 79 | 100.0 | 368.0 |
+| any capex | no AI sentences | 2025 | 2290 | 59 | 59 | 100.0 | 364.0 |
+| any capex | no AI sentences | 2026 | 1454 | 1 | 0 | 0.0 | -7.0 |
+| any capex | no AI sentences | 2022 to 2026 | 17423 | 379 | 378 | 99.7 | 368.0 |
+| any revenue | AI sentences | 2022 | 1308 | 29 | 29 | 100.0 | 389.0 |
+| any revenue | AI sentences | 2023 | 1442 | 23 | 23 | 100.0 | 376.0 |
+| any revenue | AI sentences | 2024 | 2459 | 38 | 38 | 100.0 | 395.5 |
+| any revenue | AI sentences | 2025 | 3289 | 35 | 35 | 100.0 | 364.0 |
+| any revenue | AI sentences | 2026 | 3833 | 0 | 0 | n/a | n/a |
+| any revenue | AI sentences | 2022 to 2026 | 12331 | 125 | 125 | 100.0 | 369.0 |
+| any revenue | no AI sentences | 2022 | 5437 | 131 | 130 | 99.2 | 371.0 |
+| any revenue | no AI sentences | 2023 | 4878 | 133 | 132 | 99.2 | 377.0 |
+| any revenue | no AI sentences | 2024 | 3364 | 67 | 67 | 100.0 | 384.0 |
+| any revenue | no AI sentences | 2025 | 2290 | 40 | 40 | 100.0 | 364.0 |
+| any revenue | no AI sentences | 2026 | 1454 | 3 | 2 | 66.7 | 192.0 |
+| any revenue | no AI sentences | 2022 to 2026 | 17423 | 374 | 371 | 99.2 | 371.0 |
+| Assets | AI sentences | 2022 | 1308 | 26 | 26 | 100.0 | 365.0 |
+| Assets | AI sentences | 2023 | 1442 | 8 | 8 | 100.0 | 363.5 |
+| Assets | AI sentences | 2024 | 2459 | 8 | 8 | 100.0 | 364.5 |
+| Assets | AI sentences | 2025 | 3289 | 20 | 20 | 100.0 | 359.5 |
+| Assets | AI sentences | 2026 | 3833 | 0 | 0 | n/a | n/a |
+| Assets | AI sentences | 2022 to 2026 | 12331 | 62 | 62 | 100.0 | 363.5 |
+| Assets | no AI sentences | 2022 | 5437 | 151 | 150 | 99.3 | 364.0 |
+| Assets | no AI sentences | 2023 | 4878 | 91 | 89 | 97.8 | 364.0 |
+| Assets | no AI sentences | 2024 | 3364 | 30 | 30 | 100.0 | 364.0 |
+| Assets | no AI sentences | 2025 | 2290 | 22 | 22 | 100.0 | 358.5 |
+| Assets | no AI sentences | 2026 | 1454 | 1 | 0 | 0.0 | -7.0 |
+| Assets | no AI sentences | 2022 to 2026 | 17423 | 295 | 291 | 98.6 | 364.0 |
+| NetIncomeLoss | AI sentences | 2022 | 1308 | 29 | 29 | 100.0 | 727.0 |
+| NetIncomeLoss | AI sentences | 2023 | 1442 | 25 | 25 | 100.0 | 725.0 |
+| NetIncomeLoss | AI sentences | 2024 | 2459 | 39 | 39 | 100.0 | 729.0 |
+| NetIncomeLoss | AI sentences | 2025 | 3289 | 63 | 63 | 100.0 | 364.0 |
+| NetIncomeLoss | AI sentences | 2026 | 3833 | 0 | 0 | n/a | n/a |
+| NetIncomeLoss | AI sentences | 2022 to 2026 | 12331 | 156 | 156 | 100.0 | 370.5 |
+| NetIncomeLoss | no AI sentences | 2022 | 5437 | 202 | 201 | 99.5 | 728.0 |
+| NetIncomeLoss | no AI sentences | 2023 | 4878 | 145 | 143 | 98.6 | 722.0 |
+| NetIncomeLoss | no AI sentences | 2024 | 3364 | 65 | 65 | 100.0 | 722.0 |
+| NetIncomeLoss | no AI sentences | 2025 | 2290 | 42 | 42 | 100.0 | 363.0 |
+| NetIncomeLoss | no AI sentences | 2026 | 1454 | 1 | 0 | 0.0 | -7.0 |
+| NetIncomeLoss | no AI sentences | 2022 to 2026 | 17423 | 455 | 451 | 99.1 | 722.0 |
+
+### 3. 10-Ks with a value in both versions: share where the values differ
+
+Compared tag: the first tag of the group (in the order of the tag list) that has a value in (a); its (a) value against the latest filed form-10-K fact of the same tag and period. A difference means the number changed between the 10-K's own filing and a later filing of the same period.
+
+| indicator | has_ai | year | both | values differ | share differ |
+|---|---|---|---|---|---|
+| any R&D | AI sentences | 2022 | 690 | 57 | 8.3 |
+| any R&D | AI sentences | 2023 | 799 | 71 | 8.9 |
+| any R&D | AI sentences | 2024 | 1190 | 108 | 9.1 |
+| any R&D | AI sentences | 2025 | 1475 | 89 | 6.0 |
+| any R&D | AI sentences | 2026 | 1617 | 0 | 0.0 |
+| any R&D | AI sentences | 2022 to 2026 | 5771 | 325 | 5.6 |
+| any R&D | no AI sentences | 2022 | 1705 | 137 | 8.0 |
+| any R&D | no AI sentences | 2023 | 1608 | 123 | 7.6 |
+| any R&D | no AI sentences | 2024 | 1098 | 77 | 7.0 |
+| any R&D | no AI sentences | 2025 | 720 | 34 | 4.7 |
+| any R&D | no AI sentences | 2026 | 381 | 0 | 0.0 |
+| any R&D | no AI sentences | 2022 to 2026 | 5512 | 371 | 6.7 |
+| any capex | AI sentences | 2022 | 956 | 54 | 5.6 |
+| any capex | AI sentences | 2023 | 1128 | 48 | 4.3 |
+| any capex | AI sentences | 2024 | 1905 | 127 | 6.7 |
+| any capex | AI sentences | 2025 | 2440 | 92 | 3.8 |
+| any capex | AI sentences | 2026 | 2729 | 0 | 0.0 |
+| any capex | AI sentences | 2022 to 2026 | 9158 | 321 | 3.5 |
+| any capex | no AI sentences | 2022 | 3269 | 172 | 5.3 |
+| any capex | no AI sentences | 2023 | 3024 | 149 | 4.9 |
+| any capex | no AI sentences | 2024 | 2017 | 87 | 4.3 |
+| any capex | no AI sentences | 2025 | 1268 | 31 | 2.4 |
+| any capex | no AI sentences | 2026 | 655 | 0 | 0.0 |
+| any capex | no AI sentences | 2022 to 2026 | 10233 | 439 | 4.3 |
+| any revenue | AI sentences | 2022 | 1031 | 78 | 7.6 |
+| any revenue | AI sentences | 2023 | 1212 | 100 | 8.3 |
+| any revenue | AI sentences | 2024 | 2060 | 177 | 8.6 |
+| any revenue | AI sentences | 2025 | 2630 | 147 | 5.6 |
+| any revenue | AI sentences | 2026 | 3011 | 0 | 0.0 |
+| any revenue | AI sentences | 2022 to 2026 | 9944 | 502 | 5.0 |
+| any revenue | no AI sentences | 2022 | 3678 | 330 | 9.0 |
+| any revenue | no AI sentences | 2023 | 3406 | 282 | 8.3 |
+| any revenue | no AI sentences | 2024 | 2349 | 183 | 7.8 |
+| any revenue | no AI sentences | 2025 | 1598 | 80 | 5.0 |
+| any revenue | no AI sentences | 2026 | 878 | 2 | 0.2 |
+| any revenue | no AI sentences | 2022 to 2026 | 11909 | 877 | 7.4 |
+| Assets | AI sentences | 2022 | 1274 | 75 | 5.9 |
+| Assets | AI sentences | 2023 | 1428 | 95 | 6.7 |
+| Assets | AI sentences | 2024 | 2421 | 130 | 5.4 |
+| Assets | AI sentences | 2025 | 3216 | 130 | 4.0 |
+| Assets | AI sentences | 2026 | 3755 | 0 | 0.0 |
+| Assets | AI sentences | 2022 to 2026 | 12094 | 430 | 3.6 |
+| Assets | no AI sentences | 2022 | 5085 | 299 | 5.9 |
+| Assets | no AI sentences | 2023 | 4648 | 287 | 6.2 |
+| Assets | no AI sentences | 2024 | 3247 | 157 | 4.8 |
+| Assets | no AI sentences | 2025 | 2208 | 87 | 3.9 |
+| Assets | no AI sentences | 2026 | 1392 | 0 | 0.0 |
+| Assets | no AI sentences | 2022 to 2026 | 16580 | 830 | 5.0 |
+| NetIncomeLoss | AI sentences | 2022 | 1157 | 97 | 8.4 |
+| NetIncomeLoss | AI sentences | 2023 | 1364 | 101 | 7.4 |
+| NetIncomeLoss | AI sentences | 2024 | 2285 | 153 | 6.7 |
+| NetIncomeLoss | AI sentences | 2025 | 2989 | 111 | 3.7 |
+| NetIncomeLoss | AI sentences | 2026 | 3505 | 0 | 0.0 |
+| NetIncomeLoss | AI sentences | 2022 to 2026 | 11300 | 462 | 4.1 |
+| NetIncomeLoss | no AI sentences | 2022 | 4656 | 342 | 7.3 |
+| NetIncomeLoss | no AI sentences | 2023 | 4382 | 314 | 7.2 |
+| NetIncomeLoss | no AI sentences | 2024 | 3060 | 177 | 5.8 |
+| NetIncomeLoss | no AI sentences | 2025 | 2069 | 90 | 4.3 |
+| NetIncomeLoss | no AI sentences | 2026 | 1265 | 0 | 0.0 |
+| NetIncomeLoss | no AI sentences | 2022 to 2026 | 15432 | 923 | 6.0 |
+
+### 4. R&D and revenue (the two groups of the proposed main ratio): 10-Ks with a value in (a)
+
+| has_ai | year | 10-Ks | R&D (a) | revenue (a) | R&D and revenue (a) |
+|---|---|---|---|---|---|
+| AI sentences | 2022 | 1308 | 690 | 1031 | 640 |
+| AI sentences | 2023 | 1442 | 799 | 1212 | 740 |
+| AI sentences | 2024 | 2461 | 1190 | 2060 | 1087 |
+| AI sentences | 2025 | 3291 | 1475 | 2630 | 1315 |
+| AI sentences | 2026 | 3840 | 1617 | 3011 | 1435 |
+| AI sentences | 2022 to 2026 | 12342 | 5771 | 9944 | 5217 |
+| no AI sentences | 2022 | 5473 | 1705 | 3678 | 1414 |
+| no AI sentences | 2023 | 4907 | 1608 | 3406 | 1313 |
+| no AI sentences | 2024 | 3391 | 1098 | 2349 | 882 |
+| no AI sentences | 2025 | 2318 | 720 | 1598 | 568 |
+| no AI sentences | 2026 | 1469 | 381 | 878 | 291 |
+| no AI sentences | 2022 to 2026 | 17558 | 5512 | 11909 | 4468 |
+
+Reading (descriptive, not a finding): the 2026 10-Ks have almost no later filings yet, so their (b) values cannot have leaked. A high share of (b)-only 10-Ks whose chosen fact was filed later, or a high share of differing values, would mean that join (b) mixes restated numbers into the 10-K's year; join (a) uses only what the 10-K itself reported.
