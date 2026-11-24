@@ -288,3 +288,120 @@ Compared tag: the first tag of the group (in the order of the tag list) that has
 | no AI sentences | 2022 to 2026 | 17558 | 5512 | 11909 | 4468 |
 
 Reading (descriptive, not a finding): the 2026 10-Ks have almost no later filings yet, so their (b) values cannot have leaked. A high share of (b)-only 10-Ks whose chosen fact was filed later, or a high share of differing values, would mean that join (b) mixes restated numbers into the 10-K's year; join (a) uses only what the 10-K itself reported.
+
+## Subsample counts
+
+Counts only: no share of events by label or score and no relation between labels and events is computed here; no sentence text. M = measured from data/xbrl/coverage.parquet (join (a)), data/bulk/filings.parquet, data/bulk/entities.parquet and data/student/sentence_labels_routed.parquet. Script: src/analysis/subsample_counts.py. Population: operating-company 10-Ks filed 2022 to 2026 with AI sentences; cik = the smallest cik of the accession. S1 = a value for any R&D tag and any revenue tag; S2 = a value for any capex tag and Assets. Events (Item 4.02, NT 10-K, 10-K/A) of the same cik strictly after the 10-K's filing date, within 12 or 24 months (window end inclusive); a 10-K counts only if its window ended on or before 2026-11-06, the latest filing date in the data. "10-Ks" and "ciks" count all 10-Ks of the row, "complete window" those with a complete window, "10-Ks" under an event type those with at least one such event, "events" the number of events in the windows. Windows of consecutive 10-Ks of one company overlap in the 24-month case, so the event totals count an event once per 10-K window, not once.
+
+### AI group: 12342 10-Ks, 4842 distinct ciks
+
+Events within 12 months:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02: 10-Ks | 8-K Item 4.02: events | NT 10-K: 10-Ks | NT 10-K: events | 10-K/A: 10-Ks | 10-K/A: events |
+|---|---|---|---|---|---|---|---|---|---|
+| 2022 | 1308 | 1301 | 1308 | 38 | 43 | 113 | 114 | 140 | 158 |
+| 2023 | 1442 | 1436 | 1442 | 52 | 57 | 118 | 118 | 186 | 210 |
+| 2024 | 2461 | 2454 | 2461 | 51 | 59 | 155 | 155 | 280 | 319 |
+| 2025 | 3291 | 3283 | 3131 | 33 | 33 | 167 | 167 | 299 | 327 |
+| 2026 | 3840 | 3837 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 12342 | 4842 | 8342 | 174 | 192 | 553 | 554 | 905 | 1014 |
+
+Events within 24 months:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02: 10-Ks | 8-K Item 4.02: events | NT 10-K: 10-Ks | NT 10-K: events | 10-K/A: 10-Ks | 10-K/A: events |
+|---|---|---|---|---|---|---|---|---|---|
+| 2022 | 1308 | 1301 | 1308 | 82 | 93 | 192 | 234 | 251 | 320 |
+| 2023 | 1442 | 1436 | 1442 | 92 | 110 | 229 | 292 | 299 | 397 |
+| 2024 | 2461 | 2454 | 2344 | 84 | 96 | 237 | 308 | 411 | 532 |
+| 2025 | 3291 | 3283 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026 | 3840 | 3837 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 12342 | 4842 | 5094 | 258 | 299 | 658 | 834 | 961 | 1249 |
+
+### S1: R&D and revenue: 5217 10-Ks, 1880 distinct ciks
+
+Events within 12 months:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02: 10-Ks | 8-K Item 4.02: events | NT 10-K: 10-Ks | NT 10-K: events | 10-K/A: 10-Ks | 10-K/A: events |
+|---|---|---|---|---|---|---|---|---|---|
+| 2022 | 640 | 639 | 640 | 14 | 14 | 31 | 32 | 81 | 93 |
+| 2023 | 740 | 739 | 740 | 20 | 23 | 43 | 43 | 92 | 100 |
+| 2024 | 1087 | 1085 | 1087 | 21 | 25 | 54 | 54 | 138 | 158 |
+| 2025 | 1315 | 1312 | 1245 | 12 | 12 | 61 | 61 | 137 | 150 |
+| 2026 | 1435 | 1433 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 5217 | 1880 | 3712 | 67 | 74 | 189 | 190 | 448 | 501 |
+
+Events within 24 months:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02: 10-Ks | 8-K Item 4.02: events | NT 10-K: 10-Ks | NT 10-K: events | 10-K/A: 10-Ks | 10-K/A: events |
+|---|---|---|---|---|---|---|---|---|---|
+| 2022 | 640 | 639 | 640 | 24 | 25 | 66 | 78 | 126 | 156 |
+| 2023 | 740 | 739 | 740 | 32 | 39 | 84 | 105 | 145 | 189 |
+| 2024 | 1087 | 1085 | 1031 | 36 | 41 | 87 | 112 | 199 | 270 |
+| 2025 | 1315 | 1312 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026 | 1435 | 1433 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 5217 | 1880 | 2411 | 92 | 105 | 237 | 295 | 470 | 615 |
+
+### S2: capex and Assets: 9153 10-Ks, 3517 distinct ciks
+
+Events within 12 months:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02: 10-Ks | 8-K Item 4.02: events | NT 10-K: 10-Ks | NT 10-K: events | 10-K/A: 10-Ks | 10-K/A: events |
+|---|---|---|---|---|---|---|---|---|---|
+| 2022 | 955 | 953 | 955 | 21 | 23 | 51 | 52 | 102 | 112 |
+| 2023 | 1128 | 1128 | 1128 | 30 | 33 | 67 | 67 | 131 | 144 |
+| 2024 | 1905 | 1901 | 1905 | 27 | 32 | 80 | 80 | 207 | 229 |
+| 2025 | 2440 | 2435 | 2312 | 24 | 24 | 87 | 87 | 215 | 232 |
+| 2026 | 2725 | 2723 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 9153 | 3517 | 6300 | 102 | 112 | 285 | 286 | 655 | 717 |
+
+Events within 24 months:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02: 10-Ks | 8-K Item 4.02: events | NT 10-K: 10-Ks | NT 10-K: events | 10-K/A: 10-Ks | 10-K/A: events |
+|---|---|---|---|---|---|---|---|---|---|
+| 2022 | 955 | 953 | 955 | 43 | 46 | 95 | 116 | 176 | 220 |
+| 2023 | 1128 | 1128 | 1128 | 49 | 57 | 131 | 167 | 211 | 271 |
+| 2024 | 1905 | 1901 | 1804 | 52 | 59 | 126 | 160 | 307 | 385 |
+| 2025 | 2440 | 2435 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026 | 2725 | 2723 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 9153 | 3517 | 3887 | 144 | 162 | 352 | 443 | 694 | 876 |
+
+### Distinct ciks with at least one event (among the 10-Ks with a complete window; companies repeat across years)
+
+| subsample | window | ciks (complete window) | ciks with any event | ciks with 8-K Item 4.02 | ciks with NT 10-K | ciks with 10-K/A |
+|---|---|---|---|---|---|---|
+| AI group | 12 months | 3868 | 969 | 162 | 389 | 710 |
+| AI group | 24 months | 2848 | 915 | 187 | 448 | 647 |
+| S1: R&D and revenue | 12 months | 1571 | 423 | 60 | 141 | 338 |
+| S1: R&D and revenue | 24 months | 1239 | 418 | 67 | 177 | 324 |
+| S2: capex and Assets | 12 months | 2875 | 673 | 96 | 219 | 527 |
+| S2: capex and Assets | 24 months | 2146 | 633 | 111 | 256 | 485 |
+
+### S1 companies with a 10-K in at least two different filing years
+
+S1 has 1880 distinct ciks; 1415 of them have a 10-K in S1 in at least two different filing years.
+
+### AI sentences per 10-K (the whole AI group, all sections and Business plus MD&A only)
+
+Distribution (min, quartiles, max) and the number of 10-Ks by size; "share with none" is the share of AI 10-Ks without any AI sentence in that scope.
+
+all three sections:
+
+| filing year | 10-Ks | min | 25% | median | 75% | max | 0 | 1 | 2 to 4 | 5 to 9 | 10 or more | share with none % |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2022 | 1308 | 1.0 | 1.0 | 2.0 | 6.0 | 419.0 | 0 | 472 | 437 | 203 | 196 | 0.0 |
+| 2023 | 1442 | 1.0 | 1.0 | 2.0 | 7.0 | 419.0 | 0 | 503 | 447 | 231 | 261 | 0.0 |
+| 2024 | 2461 | 1.0 | 1.0 | 4.0 | 11.0 | 490.0 | 0 | 694 | 639 | 445 | 683 | 0.0 |
+| 2025 | 3291 | 1.0 | 2.0 | 6.0 | 13.0 | 537.0 | 0 | 632 | 765 | 677 | 1217 | 0.0 |
+| 2026 | 3840 | 1.0 | 4.0 | 9.0 | 19.0 | 494.0 | 0 | 428 | 668 | 833 | 1911 | 0.0 |
+| 2022 to 2026 | 12342 | 1.0 | 2.0 | 5.0 | 13.0 | 537.0 | 0 | 2729 | 2956 | 2389 | 4268 | 0.0 |
+
+Business and MD&A:
+
+| filing year | 10-Ks | min | 25% | median | 75% | max | 0 | 1 | 2 to 4 | 5 to 9 | 10 or more | share with none % |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2022 | 1308 | 0.0 | 1.0 | 2.0 | 5.0 | 245.0 | 96 | 443 | 409 | 194 | 166 | 7.3 |
+| 2023 | 1442 | 0.0 | 1.0 | 2.0 | 5.0 | 251.0 | 198 | 431 | 412 | 203 | 198 | 13.7 |
+| 2024 | 2461 | 0.0 | 0.0 | 1.0 | 4.0 | 294.0 | 1010 | 452 | 454 | 233 | 312 | 41.0 |
+| 2025 | 3291 | 0.0 | 0.0 | 1.0 | 4.0 | 336.0 | 1506 | 527 | 508 | 315 | 435 | 45.8 |
+| 2026 | 3840 | 0.0 | 0.0 | 1.0 | 5.0 | 292.0 | 1719 | 554 | 590 | 372 | 605 | 44.8 |
+| 2022 to 2026 | 12342 | 0.0 | 0.0 | 1.0 | 4.0 | 336.0 | 4529 | 2407 | 2373 | 1317 | 1716 | 36.7 |
