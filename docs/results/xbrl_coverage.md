@@ -405,3 +405,158 @@ Business and MD&A:
 | 2025 | 3291 | 0.0 | 0.0 | 1.0 | 4.0 | 336.0 | 1506 | 527 | 508 | 315 | 435 | 45.8 |
 | 2026 | 3840 | 0.0 | 0.0 | 1.0 | 5.0 | 292.0 | 1719 | 554 | 590 | 372 | 605 | 44.8 |
 | 2022 to 2026 | 12342 | 0.0 | 0.0 | 1.0 | 4.0 | 336.0 | 4529 | 2407 | 2373 | 1317 | 1716 | 36.7 |
+
+## Sentence-count thresholds
+
+Counts only: no share of concrete, no score and no relation between labels and events is computed; no sentence text. M = measured. Population, subsamples and window rules as in the section "Subsample counts": operating-company 10-Ks filed 2022 to 2026 with AI sentences, join (a), cik = the smallest cik of the accession; S1 = a value for any R&D tag and any revenue tag; S2 = a value for any capex tag and Assets. n_cv = the number of Business and MD&A AI sentences of the 10-K whose final_label (after routing) is concrete or vague; the labels are used only to count sentences. For each m the rows show the 10-Ks with n_cv >= m and their distinct ciks, and, among those with a complete 12-month window (ended on or before 2026-11-06), the events of the same cik strictly after the filing date within 12 months and the distinct ciks with at least one Item 4.02 event.
+
+### AI group
+
+n_cv >= 1:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 1188 | 1182 | 1188 | 41 | 111 | 148 | 36 |
+| 2023 | 1213 | 1207 | 1213 | 49 | 112 | 186 | 44 |
+| 2024 | 1347 | 1342 | 1347 | 43 | 130 | 218 | 36 |
+| 2025 | 1594 | 1588 | 1507 | 21 | 143 | 207 | 21 |
+| 2026 | 1922 | 1920 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 7264 | 2811 | 5255 | 154 | 496 | 759 | 128 |
+
+n_cv >= 2:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 758 | 756 | 758 | 25 | 64 | 95 | 23 |
+| 2023 | 796 | 791 | 796 | 30 | 68 | 121 | 28 |
+| 2024 | 931 | 927 | 931 | 32 | 91 | 140 | 28 |
+| 2025 | 1145 | 1141 | 1083 | 17 | 114 | 152 | 17 |
+| 2026 | 1400 | 1398 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 5030 | 2006 | 3568 | 104 | 337 | 508 | 89 |
+
+n_cv >= 3:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 544 | 542 | 544 | 17 | 44 | 74 | 15 |
+| 2023 | 596 | 591 | 596 | 29 | 49 | 102 | 27 |
+| 2024 | 730 | 727 | 730 | 25 | 73 | 108 | 21 |
+| 2025 | 923 | 921 | 872 | 16 | 93 | 124 | 16 |
+| 2026 | 1147 | 1145 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 3940 | 1599 | 2742 | 87 | 259 | 408 | 72 |
+
+n_cv >= 5:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 351 | 349 | 351 | 9 | 29 | 46 | 8 |
+| 2023 | 393 | 388 | 393 | 16 | 36 | 65 | 16 |
+| 2024 | 508 | 506 | 508 | 18 | 53 | 66 | 15 |
+| 2025 | 665 | 664 | 622 | 10 | 60 | 90 | 10 |
+| 2026 | 870 | 869 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 2787 | 1184 | 1874 | 53 | 178 | 267 | 47 |
+
+### S1: R&D and revenue
+
+n_cv >= 1:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 602 | 601 | 602 | 14 | 32 | 88 | 14 |
+| 2023 | 660 | 659 | 660 | 21 | 40 | 93 | 18 |
+| 2024 | 725 | 723 | 725 | 20 | 46 | 109 | 17 |
+| 2025 | 803 | 800 | 758 | 12 | 54 | 103 | 12 |
+| 2026 | 891 | 889 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 3681 | 1288 | 2745 | 67 | 172 | 393 | 54 |
+
+n_cv >= 2:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 429 | 429 | 429 | 9 | 24 | 63 | 9 |
+| 2023 | 477 | 476 | 477 | 12 | 23 | 66 | 11 |
+| 2024 | 558 | 556 | 558 | 15 | 33 | 74 | 13 |
+| 2025 | 645 | 643 | 611 | 12 | 43 | 87 | 12 |
+| 2026 | 727 | 725 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 2836 | 1034 | 2075 | 48 | 123 | 290 | 40 |
+
+n_cv >= 3:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 334 | 334 | 334 | 7 | 19 | 48 | 7 |
+| 2023 | 376 | 375 | 376 | 11 | 20 | 57 | 10 |
+| 2024 | 457 | 456 | 457 | 12 | 28 | 58 | 10 |
+| 2025 | 552 | 551 | 523 | 12 | 36 | 74 | 12 |
+| 2026 | 635 | 633 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 2354 | 885 | 1690 | 42 | 103 | 237 | 34 |
+
+n_cv >= 5:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 235 | 235 | 235 | 3 | 14 | 31 | 3 |
+| 2023 | 275 | 274 | 275 | 9 | 18 | 42 | 9 |
+| 2024 | 337 | 336 | 337 | 11 | 21 | 40 | 9 |
+| 2025 | 426 | 425 | 401 | 8 | 29 | 56 | 8 |
+| 2026 | 516 | 515 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 1789 | 708 | 1248 | 31 | 82 | 169 | 27 |
+
+### S2: capex and Assets
+
+n_cv >= 1:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 862 | 860 | 862 | 21 | 50 | 102 | 19 |
+| 2023 | 940 | 940 | 940 | 27 | 62 | 124 | 24 |
+| 2024 | 1075 | 1071 | 1075 | 25 | 62 | 150 | 20 |
+| 2025 | 1231 | 1227 | 1161 | 16 | 70 | 145 | 16 |
+| 2026 | 1437 | 1436 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 5545 | 2094 | 4038 | 89 | 244 | 521 | 74 |
+
+n_cv >= 2:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 581 | 581 | 581 | 16 | 35 | 74 | 14 |
+| 2023 | 632 | 632 | 632 | 17 | 39 | 81 | 16 |
+| 2024 | 762 | 759 | 762 | 15 | 43 | 104 | 13 |
+| 2025 | 902 | 899 | 851 | 13 | 51 | 112 | 13 |
+| 2026 | 1092 | 1091 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 3969 | 1563 | 2826 | 61 | 168 | 371 | 52 |
+
+n_cv >= 3:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 427 | 427 | 427 | 14 | 24 | 58 | 12 |
+| 2023 | 480 | 480 | 480 | 16 | 28 | 67 | 15 |
+| 2024 | 600 | 598 | 600 | 11 | 33 | 77 | 9 |
+| 2025 | 737 | 735 | 697 | 13 | 43 | 91 | 13 |
+| 2026 | 894 | 893 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 3138 | 1255 | 2204 | 54 | 128 | 293 | 45 |
+
+n_cv >= 5:
+
+| filing year | 10-Ks | ciks | complete window | 8-K Item 4.02 events | NT 10-K events | 10-K/A events | ciks with a 4.02 event |
+|---|---|---|---|---|---|---|---|
+| 2022 | 285 | 285 | 285 | 7 | 14 | 36 | 6 |
+| 2023 | 324 | 324 | 324 | 10 | 20 | 43 | 10 |
+| 2024 | 427 | 426 | 427 | 9 | 25 | 50 | 7 |
+| 2025 | 552 | 551 | 518 | 9 | 31 | 71 | 9 |
+| 2026 | 702 | 702 | 0 | 0 | 0 | 0 | 0 |
+| 2022 to 2026 | 2290 | 959 | 1554 | 35 | 90 | 200 | 31 |
+
+### Ciks with n_cv >= m in at least two different filing years
+
+| subsample | m | ciks with n_cv >= m | ciks in at least two filing years |
+|---|---|---|---|
+| S1: R&D and revenue | 1 | 1288 | 916 |
+| S1: R&D and revenue | 2 | 1034 | 728 |
+| S1: R&D and revenue | 3 | 885 | 615 |
+| S1: R&D and revenue | 5 | 708 | 472 |
+| S2: capex and Assets | 1 | 2094 | 1410 |
+| S2: capex and Assets | 2 | 1563 | 1017 |
+| S2: capex and Assets | 3 | 1255 | 819 |
+| S2: capex and Assets | 5 | 959 | 605 |
