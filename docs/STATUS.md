@@ -60,6 +60,7 @@ Done
 - Routing done 2026-11-22 (M, owner run, threshold strictly below 0.5): 7,546 sentences routed, 5,207 teacher calls, 0 invalid outputs; final labels risk 73,132, vague 39,052, concrete 33,230; estimated cost 3.72 USD (E).
 - Post-routing summary added to docs/results/student_routing.md (commit 2b32d12; counts only).
 - Full apply and routing results recorded in decisions.md and docs/FACTS.md (commit 8ed068a; cost line reworded in c3691b0).
+- Pre-registration of the claim-gap score and the validation plan written 2026-11-25 (docs only; decisions.md "Pre-registration: claim-gap score and validation"): m = 1, join (a), main proxy R&D divided by revenue, main outcome Item 4.02 (12 months), one two-sided run, rank gap, logistic regression with a company-level bootstrap; no code written, no score computed.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
@@ -70,10 +71,12 @@ Running now
 3. [done 2026-11-22, commit 2b32d12] Review the post-routing summary (docs/results/student_routing.md) before building the gap score on the routed labels.
 4. [10-K part done 2026-11-23: owner blind check of 120 sentences from 2022 and 2026, AI relevance 99.2%, complete sentences 97.5%; precision only, recall not measured; sampler commit eada340] Sample-check the sentences (the 8-K sentences, 7,932, and the 2022 10-K sentences) before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text). The 8-K sentences and the decision on their role are still open.
 5. Company-year table (XBRL features joined on the fiscal period, student labels aggregated per company and year). [download done 2026-11-24; coverage census done; owner decisions on the join and proxies recorded 2026-11-25; choice of m awaiting owner; pre-registration next]
-6. Pre-registration of the score formula.
-7. Atlas free tier test (Search and Vector indexes, capacity).
-8. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
-9. Optional: run gemini-3.8-flash as an extra report if it becomes available.
+6. [done 2026-11-25, pre-registration entry in decisions.md] Pre-registration of the score formula.
+7. Score script and company-year table (tests on synthetic data first), then the single main run of the registered test (decisions.md 2026-11-25, item 11). Nothing is computed before the script is committed.
+8. Face-validity check: the owner reads 30 10-Ks (15 from the highest and 15 from the lowest decile of the gap, seed 20261125); descriptive, no events involved.
+9. Atlas free tier test (Search and Vector indexes, capacity).
+10. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
+11. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
