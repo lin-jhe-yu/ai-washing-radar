@@ -11,7 +11,7 @@ accuses a company of fraud and it is not sentiment analysis. The classifier meas
 2. Parses 10-Ks into Item 1 (Business), Item 1A (Risk Factors) and Item 7 (MD&A) and finds AI sentences with a keyword list.
 3. Classifies each sentence as concrete, vague or risk (not_ai catches keyword false matches).
 4. Aggregates to a company-year score (one row per operating-company 10-K, about 41,900 filings over 2020 to 2026) and joins XBRL facts on the fiscal period.
-5. Compares claim intensity with XBRL proxies (R&D, capex) to get a gap score. R&D alone is not enough: only 8 of 27 pilot companies reported it.
+5. Compares claim intensity with XBRL proxies (R&D, capex) to get a gap score. R&D alone is not enough: R&D and revenue are both reported for 42.3% of AI-sentence 10-Ks (2022 to 2026, join by accession, M, docs/results/xbrl_coverage.md).
 6. Finds passages added or removed between years (MinHash LSH).
 7. Validates the gap against later outcomes with time-based splits. Candidate outcomes: 8-K Item 4.02 (non-reliance), NT 10-K (late filing), 10-K/A.
 8. Serves results through a Streamlit dashboard and Claude over the MongoDB MCP server with cited answers.
@@ -24,7 +24,7 @@ Labels (guideline v0.5, docs/labeling_guideline.md):
 
 ## Data and rights
 SEC EDGAR is public. Fair access: at most 10 requests per second and a User-Agent with contact information. Sources: the full-index and the bulk submissions file (lists,
-form types, items, report dates), main documents of 10-K and 8-K, XBRL companyfacts (1.41 GB compressed; not downloaded yet), and the submissions API for a time-boxed
+form types, items, report dates), main documents of 10-K and 8-K, XBRL companyfacts (1.41 GB compressed; downloaded 2026-11-24, 1,429,204,054 bytes), and the submissions API for a time-boxed
 live feed demo. Asset-backed issuers (SIC 6189) are excluded from the company-year panel; blank-check companies are flagged.
 
 ## Tools

@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-11-24 (Tuesday, CT date of the work). Update this file at the end of every session.
+Last updated: 2026-11-25 (Wednesday, CT date of the work). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
@@ -69,7 +69,7 @@ Running now
 2. [done 2026-11-22, commit 8ed068a] Record the full-apply and routing results in decisions.md and docs/FACTS.md (the owner pastes the terminal aggregates of student_apply.py and student_route.py: label counts, share below 0.5, 0.6 and 0.7, routed counts, cost; the Billing report gives the real cost).
 3. [done 2026-11-22, commit 2b32d12] Review the post-routing summary (docs/results/student_routing.md) before building the gap score on the routed labels.
 4. [10-K part done 2026-11-23: owner blind check of 120 sentences from 2022 and 2026, AI relevance 99.2%, complete sentences 97.5%; precision only, recall not measured; sampler commit eada340] Sample-check the sentences (the 8-K sentences, 7,932, and the 2022 10-K sentences) before interpreting counts or trends, then decide the role of the 8-K sentences (outcome events or AI text). The 8-K sentences and the decision on their role are still open.
-5. Company-year table (XBRL features joined on the fiscal period, student labels aggregated per company and year). [download done 2026-11-24; coverage census done; join rule and proxies awaiting owner decision; pre-registration next]
+5. Company-year table (XBRL features joined on the fiscal period, student labels aggregated per company and year). [download done 2026-11-24; coverage census done; owner decisions on the join and proxies recorded 2026-11-25; choice of m awaiting owner; pre-registration next]
 6. Pre-registration of the score formula.
 7. Atlas free tier test (Search and Vector indexes, capacity).
 8. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
