@@ -130,6 +130,12 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Ciks with n_cv >= m in at least two filing years | S1: 916 of 1,288 (m=1), 728 of 1,034 (m=2), 615 of 885 (m=3), 472 of 708 (m=5) | M | same |
 | Rule for choosing m | the largest m in {1, 2, 3, 5} with at least 60 S1 Item 4.02 events in the 12-month window; selects m = 1 (67 events; m = 2 has 48); reported as proposed before the m = 2 and m = 3 rows were seen (chat statement, no earlier record in the repository); awaiting owner decision | A | decisions.md 2026-11-25 |
 | Rough power | about 54 companies with an event; a high-against-low comparison detects a hazard ratio near 2; real power lower because years of one company are not independent; stated in chat, not computed in the repository | E | decisions.md 2026-11-25 |
+| Company-year table and claim-gap score (main population) | 29,900 operating-company 10-Ks; main population 3,622 10-Ks, by filing year 590, 647, 713, 795, 877 (S1 at m = 1 has 3,681; 59 removed for revenue not positive; none with negative R&D); no outcome read | M | docs/results/gap_score.md, src/gap/build_company_year.py (aa35e9f) |
+| Exclusions of the gap build, 2022 to 2026 (sequential, not overlapping) | no concrete or vague sentence in Business or MD&A 5,078 (4,529 with no Business or MD&A AI sentence at all); no R&D value 3,281; no revenue value 302; revenue not positive 59; R&D negative 0; non-AI group 17,558 | M | same |
+| p0 and median specificity | p0 0.627, 0.604, 0.568, 0.555, 0.523 (2022 to 2026); median specificity 0.703 (2022) to 0.508 (2026) | M | same |
+| Spearman correlation of the two ranks (specificity, R&D over revenue) | 0.056, 0.049, 0.052, 0.109, 0.143 for 2022 to 2026 (no outcome involved) | M | same |
+| Main-population 10-Ks with n = 1 | 28.8% (2022) to 18.2% (2026); ambiguous facts 0 | M | same |
+| sha256 of data/gap/company_year.parquet | 0e3220ffa94390fe04a2260d5ec199da10887fcc54ce67dbc8c1577b51717e32 (reproduced on a rerun); checked by the main-test script before it runs | M | decisions.md 2026-11-25 |
 
 ## Compute and GCP
 | Fact | Value | Status | Source |
