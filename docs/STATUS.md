@@ -61,7 +61,7 @@ Done
 - Post-routing summary added to docs/results/student_routing.md (commit 2b32d12; counts only).
 - Full apply and routing results recorded in decisions.md and docs/FACTS.md (commit 8ed068a; cost line reworded in c3691b0).
 - Pre-registration of the claim-gap score and the validation plan written 2026-11-25 (docs only; decisions.md "Pre-registration: claim-gap score and validation"): m = 1, join (a), main proxy R&D divided by revenue, main outcome Item 4.02 (12 months), one two-sided run, rank gap, logistic regression with a company-level bootstrap; no code written, no score computed.
-- Company-year table and claim-gap score built 2026-11-25 (M; src/gap/build_company_year.py, 7 tests in tests/test_gap_build.py, commit aa35e9f; docs/results/gap_score.md; decisions.md "Company-year table and claim-gap score built"): main population 3,622 10-Ks, no outcome read, sha256 0e3220ff...7e32. A pre-registration addendum for the main-test script is in decisions.md ("Pre-registration addendum", written before any outcome is read).
+- Company-year table and claim-gap score built 2026-11-25 (M; src/gap/build_company_year.py, 7 tests in tests/test_gap_build.py, commit aa35e9f; docs/results/gap_score.md; decisions.md "Company-year table and claim-gap score built"): main population 3,622 10-Ks, no outcome read, sha256 0e3220ff...7e32. A pre-registration addendum for the main-test script is in decisions.md ("Pre-registration addendum", commit 7642b4a, written before any outcome is read).
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
