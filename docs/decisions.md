@@ -634,3 +634,12 @@ Docs only. No history was rewritten, no code changed. M unless marked.
 - Optional, the owner's choice: new commits use the GitHub noreply address (git config user.email); older commits stay as they are.
 - Known leftovers: the author address in the history; a university address that was in three pilot scripts is fixed at HEAD (no tracked file at HEAD contains it) and is still in the history (2 commits added or removed it, counted with git log -S).
 - If the assignment text is later found to forbid a personal e-mail address in the repository, rewrite the history only once, on 2026-12-09 or 2026-12-10, after a git bundle backup with its sha256 and with a table of old to new commit ids; every citation by commit id would then be updated from that table.
+
+## 2026-11-25 DuckDB re-implementation of the claim-gap score
+Docs only. Commit 486153d, report docs/results/duckdb_check.md. M unless marked.
+- src/gap/gap_duckdb.py re-implements in DuckDB SQL the c and n counts, p0, specificity, the average-rank percentile ranks (window functions, ties by average rank), the gap and the 12-month Item 4.02 indicator. It reads sentence_labels_routed.parquet, filings.parquet, entities.parquet and company_year.parquet (the last for rd, revenue and as the reference). Nothing registered was changed.
+- Comparison with company_year.parquet: 29,900 rows; c and n 29,900 values each, rd_over_revenue 9,358, specificity, both ranks and gap 3,622 values each; maximum absolute difference 0 in every column, 0 rows differing at tolerance 1e-9; 0 accessions on one side only.
+- Counts against the registered ones: 2,700 10-Ks, 61 events, 54 companies with an event, 1,055 companies; by filing year 590/14, 647/18, 713/17, 750/12. All equal.
+- Timing, n = 1: DuckDB 0.08 s for the score steps and 0.06 s for the event indicator. The pandas build time is not measured (its run log is not in the repository), so no speed comparison is claimed.
+- Scope: it checks the computation, not the inputs. R&D and revenue come from company_year.parquet, not recomputed from companyfacts.zip; labels and the event definition are the same as in the pandas version.
+- Incident: DuckDB 2.0 rejects the old lambda syntax (x -> f(x)); only the new script was changed (lambda x: f(x)).

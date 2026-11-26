@@ -82,11 +82,12 @@ Evidence in the repo
 - SQL: src/analysis/gate2_query.py (DuckDB over the Parquet outputs of 57 filings, compared with reference values; decisions.md "Gate 2 re-judged: passed (slice test)").
 - Multi-source joins and windows (pandas, not SQL): src/analysis/event_counts.py (filings, entities and the routed labels; 12 and 24 month windows after the filing date, with co-registrant rules), src/analysis/xbrl_coverage.py (companyfacts members read from the zip and joined to filings, entities and the AI flag), src/analysis/xbrl_restatement.py, src/analysis/panel_check.py, src/analysis/subsample_counts.py, src/analysis/threshold_counts.py, src/gap/build_company_year.py.
 - Results checked against the source: src/analysis/compare_stats.py (per-file comparison of the single machine and Spark; every year identical, decisions.md "Full Spark pass over the corpus floor"); the regression test in tests/test_gap_main_test.py that reproduces the recorded event counts (8,342 complete windows; 174, 553 and 905 10-Ks with Item 4.02, NT 10-K and 10-K/A events); sentence samples checked by the owner (decisions.md "Sample check, fixed-company panel and trend check"); tests/ has 31 Python test files and a stub test for the run script (tests/test_fullpass_stubs.sh).
+- DuckDB SQL over the company-year joins and event windows (2026-11-25, commit 486153d): src/gap/gap_duckdb.py re-implements c and n, p0, specificity, average-rank percentiles (window functions), the gap and the 12-month Item 4.02 indicator; checked against company_year.parquet (29,900 rows, maximum absolute difference 0) and the registered counts (2,700 10-Ks, 61 events, 54 companies); docs/results/duckdb_check.md.
 - Performance considered: docs/FACTS.md timing rows (single machine, cluster half, full pass, student apply 3,203 s); 8-K files packed in shards of 1,000 filings (docs/ARCHITECTURE.md "Scale argument and what is measured").
 - Search or pipeline stages: the Spark jobs (spark/parse_job.py, spark/parse_shards_job.py, ops/fullpass.sh). Atlas Search or vector search: not found.
 
 Gap
-- Queries written in SQL exist only for the Gate 2 slice; the large joins are pandas.
+- SQL now covers the Gate 2 slice and the score and event steps (gap_duckdb.py); XBRL values are not re-read in SQL (R&D and revenue come from company_year.parquet); the XBRL and parsing joins are pandas.
 - "Ask it twice" (one key number computed two ways, planned as Spark SQL against a MongoDB aggregation, docs/PROJECT_BRIEF.md and docs/ARCHITECTURE.md) is not done; no MongoDB query exists.
 - There is no search stage.
 
