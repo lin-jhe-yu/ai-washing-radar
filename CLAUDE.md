@@ -30,7 +30,8 @@ what their financials show (the "gap"), and checks the gap against later outcome
 - All repository content (documents, code, comments, commit messages) is written in English. The owner chats in Traditional Chinese, but nothing in Chinese goes into the repo.
 
 ## Hard rules
-- No keys, passwords, tokens, connection strings, personal e-mail addresses or GCP project IDs in the repo, the zip, the slides or the recording.
+- No keys, passwords, tokens, connection strings or GCP project IDs in the repo, the zip, the slides or the recording. File contents, the zip, the slides and the recording
+  contain no personal e-mail address; the git author field in the history is a documented exception (see docs/decisions.md "Git author e-mail: kept in history").
   The SEC User-Agent comes from the environment variable SEC_USER_AGENT. The file .env is git-ignored; never print it.
 - SEC fair access: at most 10 requests per second; we use 5. Only one downloader per IP at a time. On HTTP 403 stop and wait about 10 minutes.
 - Data never goes into git (data/ is ignored). Raw documents live in Cloud Storage, not in MongoDB.
@@ -65,7 +66,7 @@ what their financials show (the "gap"), and checks the gap against later outcome
 | Labeling rules and labels | docs/labeling_guideline.md, docs/labels/ |
 | Charts | docs/figures/ |
 
-Not written yet: docs/RUBRIC_CHECKLIST.md.
+docs/RUBRIC_CHECKLIST.md is written (commit 7eccb94): the six rubric criteria with the evidence in the repo, the gaps and the actions.
 
 ## Repo map
 - src/ingest: SEC index and bulk submissions, manifests, downloaders (10-K one object per file, 8-K Parquet shards).
