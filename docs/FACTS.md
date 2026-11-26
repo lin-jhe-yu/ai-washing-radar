@@ -136,6 +136,10 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Spearman correlation of the two ranks (specificity, R&D over revenue) | 0.056, 0.049, 0.052, 0.109, 0.143 for 2022 to 2026 (no outcome involved) | M | same |
 | Main-population 10-Ks with n = 1 | 28.8% (2022) to 18.2% (2026); ambiguous facts 0 | M | same |
 | sha256 of data/gap/company_year.parquet | 0e3220ffa94390fe04a2260d5ec199da10887fcc54ce67dbc8c1577b51717e32 (reproduced on a rerun); checked by the main-test script before it runs | M | decisions.md 2026-11-25 |
+| Main test, test population (counts only, before the single run) | 2,700 10-Ks (main population, filing years 2022 to 2025, complete 12-month window); 61 events (Item 4.02 within 12 months); 54 companies with an event; 1,055 companies; windows ended on or before 2026-11-06; nothing estimated, nothing written; stop threshold of 30 events not triggered | M | main_test.py --counts-only (owner run, script commit b25c00c), decisions.md 2026-11-25 |
+| Comparison with S1 at m = 1 before the revenue exclusions | 2,745 10-Ks with a complete window, 67 events, 54 companies with an event | M | docs/results/xbrl_coverage.md |
+| Rough power of the main test | 6 parameters, about 10 events per parameter; detectable odds ratio about 1.4 to 1.5 per standard deviation of the gap (about 1.09 per 0.1 of gap; standard deviation of the gap about 0.4); real power lower because years of one company are not independent | E | assistant's estimate, decisions.md 2026-11-25 |
+| Main test, technical state | statsmodels 0.14.6 installed; output file created only after the model and the full bootstrap (main_test.py lines 195 to 202); expected bootstrap time about 4 seconds | M, E | owner output; synthetic timing |
 
 ## Compute and GCP
 | Fact | Value | Status | Source |

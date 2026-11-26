@@ -76,7 +76,7 @@ Running now
 7. [score script and company-year table done 2026-11-25, commit aa35e9f; the main run is item 10] Score script and company-year table (tests on synthetic data first), then the single main run of the registered test (decisions.md 2026-11-25, item 11). Nothing is computed before the script is committed.
 8. Main-test script with tests on synthetic data first (it checks the sha256 of the table, reuses the window rules of event_counts.py, refuses a second run; see the pre-registration addendum in decisions.md), committed before any run.
 9. Face-validity check: the owner reads 30 10-Ks (15 from the highest and 15 from the lowest decile of the gap, seed 20261125); descriptive, no events involved.
-10. The single main run of the registered test (decisions.md 2026-11-25, items 5 and 11 and the addendum); the output file must not exist; no change of formula, population or outcome afterwards.
+10. The single main run of the registered test (decisions.md 2026-11-25, items 5 and 11 and the addendum); the output file must not exist; no change of formula, population or outcome afterwards. [counts-only done 2026-11-25: 2,700 10-Ks, 61 events, 54 companies with an event; single run pending; reading and incident rules in decisions.md "Main test: counts before the single run"]
 11. Atlas free tier test (Search and Vector indexes, capacity).
 12. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
 13. Optional: run gemini-3.8-flash as an extra report if it becomes available.
