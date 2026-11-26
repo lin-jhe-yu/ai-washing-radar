@@ -62,6 +62,8 @@ Done
 - Full apply and routing results recorded in decisions.md and docs/FACTS.md (commit 8ed068a; cost line reworded in c3691b0).
 - Pre-registration of the claim-gap score and the validation plan written 2026-11-25 (docs only; decisions.md "Pre-registration: claim-gap score and validation"): m = 1, join (a), main proxy R&D divided by revenue, main outcome Item 4.02 (12 months), one two-sided run, rank gap, logistic regression with a company-level bootstrap; no code written, no score computed.
 - Company-year table and claim-gap score built 2026-11-25 (M; src/gap/build_company_year.py, 7 tests in tests/test_gap_build.py, commit aa35e9f; docs/results/gap_score.md; decisions.md "Company-year table and claim-gap score built"): main population 3,622 10-Ks, no outcome read, sha256 0e3220ff...7e32. A pre-registration addendum for the main-test script is in decisions.md ("Pre-registration addendum", commit 7642b4a, written before any outcome is read).
+- Main test done 2026-11-25 (M; single registered run, script b25c00c; docs/results/gap_main_test.md committed unchanged in efa5086; decisions.md "Main test result"): 2,700 10-Ks, 61 events, 54 companies with an event; gap coefficient 0.4947 [-0.3957, 1.3613], odds ratio per 0.1 of gap 1.0507 [0.9612, 1.1458]; the interval includes zero: no association detected.
+- Face-validity check done 2026-11-25 (M; sample d8bd97d, summary 283b9ed; decisions.md "Face-validity check (item 8): owner read and blind second reader"): owner more 6, equal 14, less 7, unsure 3; blind second reader (Claude) 5, 10, 4, 11; exact agreement 11 of 30; descriptive, no effect on the main test.
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
@@ -74,12 +76,13 @@ Running now
 5. Company-year table (XBRL features joined on the fiscal period, student labels aggregated per company and year). [download done 2026-11-24; coverage census done; owner decisions on the join and proxies recorded 2026-11-25; choice of m awaiting owner; pre-registration next]
 6. [done 2026-11-25, commit 3e0bb90] Pre-registration of the score formula (decisions.md "Pre-registration: claim-gap score and validation").
 7. [score script and company-year table done 2026-11-25, commit aa35e9f; the main run is item 10] Score script and company-year table (tests on synthetic data first), then the single main run of the registered test (decisions.md 2026-11-25, item 11). Nothing is computed before the script is committed.
-8. Main-test script with tests on synthetic data first (it checks the sha256 of the table, reuses the window rules of event_counts.py, refuses a second run; see the pre-registration addendum in decisions.md), committed before any run.
-9. Face-validity check: the owner reads 30 10-Ks (15 from the highest and 15 from the lowest decile of the gap, seed 20261125); descriptive, no events involved.
-10. The single main run of the registered test (decisions.md 2026-11-25, items 5 and 11 and the addendum); the output file must not exist; no change of formula, population or outcome afterwards. [counts-only done 2026-11-25: 2,700 10-Ks, 61 events, 54 companies with an event; single run pending; reading and incident rules in decisions.md "Main test: counts before the single run"]
-11. Atlas free tier test (Search and Vector indexes, capacity).
-12. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
-13. Optional: run gemini-3.8-flash as an extra report if it becomes available.
+8. [done 2026-11-25, commit b25c00c] Main-test script with tests on synthetic data first (it checks the sha256 of the table, reuses the window rules of event_counts.py, refuses a second run; see the pre-registration addendum in decisions.md), committed before any run.
+9. [done 2026-11-25, owner read and blind second reader, decisions.md] Face-validity check: the owner reads 30 10-Ks (15 from the highest and 15 from the lowest decile of the gap, seed 20261125); descriptive, no events involved.
+10. [done 2026-11-25, result committed in efa5086, decisions.md "Main test result"] The single main run of the registered test (decisions.md 2026-11-25, items 5 and 11 and the addendum); the output file must not exist; no change of formula, population or outcome afterwards. [counts-only done 2026-11-25: 2,700 10-Ks, 61 events, 54 companies with an event; single run pending; reading and incident rules in decisions.md "Main test: counts before the single run"]
+11. Secondary analyses script (the "reported but not main" list of the pre-registration: the two component ranks as separate regressors; NT 10-K and 10-K/A; the 24-month window; S2; m = 2, 3, 5; the within-company change design; the 2022-2023 and 2024-2025 split), tests on synthetic data first; none is promoted to a main result.
+12. Atlas free tier test (Search and Vector indexes, capacity).
+13. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
+14. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
