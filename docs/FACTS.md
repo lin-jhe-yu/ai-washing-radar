@@ -207,7 +207,7 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 
 ## Not verified yet (assumptions)
 - Claude API classification accuracy and cost per sentence.
-- Whether the Atlas free tier supports Search and Vector indexes, and its capacity for sentences and vectors.
+- Atlas free tier: a text Search index and a vector index were built and queried at 5,000 sentences (M, decisions.md 'Atlas free tier probe, 5,000 sentences'). Not verified at full scale: the search index size is unknown and the 512 MB limit is an assumption (A). All sentences as text are expected to fit (about 55 MB, E); full vectors are not (about 490 MB with the text, E).
 - Whether the gap relates to later outcomes, and how many usable outcome events exist for operating companies.
 - Single-machine versus cluster time on the same 6,431 filings: done 2026-11-17 (see the rows above); n = 1 each.
 - Volume of 8-K exhibit text (only whole-package size is known). Total AI sentences in the full corpus (about 200,000 is a rough extrapolation) and the cross-year duplicate rate. The 8-K main documents contribute little AI text (E, one shard of 2022: 2 AI sentences in 1,000 filings). Estimate for the 8-K floor (327,796 filings): about 650 to 1,300 AI sentences if every shard looked like the two checked (E); both shards are from 2022 to early 2023, so 2024 to 2026 are not covered and later rates may be higher.

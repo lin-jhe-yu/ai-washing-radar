@@ -110,7 +110,7 @@ Earlier list (kept for reference; superseded 2026-11-16 by the list above where 
 - Concrete share falls 8 points in Business and MD&A from 2022 to 2026; the decline persists in a fixed panel and in teacher labels; cause not established.
 - Do Airflow and Pub/Sub count toward the three-tool rule or earn extra credit? The assignment lists Atlas, Spark, GKE, DuckDB and Claude with the MongoDB MCP server.
   Ask the teaching staff.
-- The Atlas free tier may not allow Search and Vector indexes; its capacity is 512 MB. Unverified.
+- Atlas free tier: a text Search index and a vector index were built and queried at 5,000 sentences (M, decisions.md 'Atlas free tier probe, 5,000 sentences'). Not verified at full scale: the search index size is unknown and the 512 MB limit is an assumption (A). All sentences as text are expected to fit (about 55 MB, E); full vectors are not (about 490 MB with the text, E).
 - The cluster may not beat one machine at equal cores (12 vCPU quota). Report whatever is measured.
 - Outcome events for validation are few and partly SPAC related. Count them for operating companies before promising a validation design.
 - 220 main documents are plain text (.txt) rather than HTML; the parser does not handle them yet.

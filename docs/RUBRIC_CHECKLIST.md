@@ -105,12 +105,13 @@ Evidence in the repo
 - Class tools with evidence: Spark on GKE (decisions.md "Full Spark pass over the corpus floor", docs/FULL_PASS_RUN_PLAN.md, docs/CLUSTER_RUN_PLAN.md); Cloud Storage for raw files (docs/RUNBOOK.md); DuckDB only in the small check src/analysis/gate2_query.py. The brief counts MongoDB Atlas, Spark, Kubernetes on GKE, DuckDB and Claude with the MongoDB MCP server (docs/PROJECT_BRIEF.md, "Tools"; at least three must work end to end).
 - Atlas probe (2026-11-25, commit cbec3e7): src/serve/atlas_probe.py with mocked-client tests; the owner's run inserted 5,000 sentences and 5,000 x 768 vectors in database aiwr_probe with 0 errors, built an Atlas Search index and a vector search index, and ran 3 text and 3 nearest-neighbour queries (decisions.md "Atlas free tier probe, 5,000 sentences", docs/FACTS.md). This is a capacity probe, not the loaded corpus.
 - Runs from the repo: docs/RUNBOOK.md (commands for each stage), requirements.txt, spark/Dockerfile, the tests.
-- Not found: any MongoDB or Atlas code, any MCP code, any Streamlit app, any Airflow DAG, any Pub/Sub code, an architecture diagram as an image. The directories app/, dags/, infra/, notebooks/ and src/serve/ hold only a .gitkeep file.
+- Not found: any MCP code, any Streamlit app, any Airflow DAG, any Pub/Sub code, an architecture diagram as an image. The directories app/, dags/, infra/ and notebooks/ hold only a .gitkeep file.
 
 Gap
 - A third class tool with a clear job is not demonstrated: Spark and GKE are counted together as one batch stage, and DuckDB has no real job yet.
 - docs/ARCHITECTURE.md status tags are older than the repository (for example the classifier and the company-year table are still marked planned).
 - README "Architecture" is a placeholder, and no diagram image exists.
+- src/serve/atlas_probe.py (cbec3e7) exists and ran a capacity probe on the free tier; the loaded corpus, the MCP connection and the ask-it-twice query do not exist yet.
 
 Action
 - Owner: decide which three tools will be shown (for example Spark, GKE and DuckDB with a real job, or add Atlas and MCP) and the cut order if time is short.
