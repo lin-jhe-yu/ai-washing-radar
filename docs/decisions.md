@@ -704,3 +704,16 @@ Docs only. This is a decision taken after seeing run 1, not part of the original
 - Reporting: run 2 is the main result; run 1 is reported beside it as a run that deviated from the protocol. No third run.
 - Environment: if the owner restricts the read-only database user to read on aiwr before run 2, this is recorded here with its date.
 - Grading: the same grader (src/qa/grade.py) and the same refusal checklist; the owner grades the refusal questions.
+
+Addendum 2026-11-26: environment of run 2, recorded before the first question
+Docs only. These details were found after the protocol commit (84964db), from setup checks inside the project, before any run 2 question. The permission mode and the tool loading were changed after seeing run 1. M unless marked; "owner-reported" means stated by the owner.
+- Client: Claude Desktop; project aiwr-qa with the registered instructions (sha256 d19b55406712a2c0f940a030abacd472f990cf49a6e6dec274abf59bfc0f8196). In the first setup check the instructions field held a terminal command by mistake; it was replaced and checked again (the model repeated the registered text; FIRSTWORD passed).
+- Memory: account memory was found on (personal details were listed; not recorded here). Then "Generate memory from chats" was paused, "Search and reference chats" was turned off and "Use account memory" was turned off in the project. A new check answered: no memory, inside a project with instructions (M, owner-reported).
+- Model: Opus 5.5, fixed (the selector shows Opus 5.5, Medium, and a permission mode). The "Medium" setting is unchanged and its meaning is not verified (A).
+- Permission mode: it showed Auto (Claude runs on its own and pauses if anything looks unsafe) during the setup checks; the mode of run 1 is not recorded. For run 2 it is set to Manual (Claude asks before using new tools or opening new sites). Rule, fixed before the run: allow permission prompts for the database tool (mongodb); refuse every other prompt (files, folders, commands, other plugins, web); record the question id and the prompt; no retry.
+- Tool access: "Tools already loaded" chosen (owner-reported). This is a change made after seeing run 1; the 7 wrong answers of run 1 had no database tool call and the tool may not have been loaded (A).
+- Web search: no switch was found in Settings > Capabilities or the + menu. A test search in Manual mode ran without a permission prompt (owner-reported; the test chat was deleted and is not one of the 25 questions), so web search is not controlled in run 2. Limit: refusal answers may use outside facts; the owner grades them with the registered checklist and notes in data/qa/run2_notes.txt each question where a web search indicator was visible.
+- Files: "Create and edit files" is off; its own settings text says Claude can still run code and create files in sessions including the cloud; the checks answered yes. No folder of the owner's computer is connected.
+- Plugins: only mongodb is on (Plaid, Claude in Chrome, PowerPoint off). A neo4j-shop server in the owner's config failed to start; unrelated; logs not opened.
+- Database user: aiwr_reader unchanged; it is read-only but can read the whole cluster, including the Atlas sample dataset sample_mflix. Restricting it was optional and was not done.
+- The setup checks and these corrections are not part of the 25 questions.

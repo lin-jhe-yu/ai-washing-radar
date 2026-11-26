@@ -88,6 +88,7 @@ Running now
 12. [done 2026-11-25, commit cbec3e7, decisions.md "Atlas free tier probe, 5,000 sentences"] Atlas free tier test (Search and Vector indexes, capacity). Atlas load done 2026-11-26 (commit 24d91fd). MCP connection done 2026-11-26 (decisions.md). Q&A evaluation set frozen and run 2026-11-26 (decisions.md). Next: Q&A run 2 (protocol fixed, see decisions), ask-it-twice, EDA figures with the summary tables saved, slides, dashboard.
 13. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
 14. Optional: run gemini-3.8-flash as an extra report if it becomes available.
+15. After run 2 and the demo recording, revert the temporary Claude Desktop settings (memory generation, search and reference chats, project account memory, Create and edit files, plugins, tool access, permission mode) and delete ~/.aiwr after submission; the Atlas read-only user and cluster are the owner's decision after submission.
 
 Earlier list (kept for reference; superseded 2026-11-16 by the list above where they overlap):
 1. Repo documentation: batches 1 and 2 are written (CLAUDE.md, STATUS, FACTS, PROJECT_BRIEF, RUNBOOK, LESSONS, ARCHITECTURE). Batch 3: RUBRIC_CHECKLIST, README, onboarding prompt.
