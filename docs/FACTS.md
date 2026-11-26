@@ -151,6 +151,12 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | DuckDB check, main-test counts | 2,700 10-Ks, 61 events, 54 companies with an event, 1,055 companies; by filing year (10-Ks/events) 590/14, 647/18, 713/17, 750/12; all equal to the registered counts | M | same |
 | DuckDB check, timing | 0.08 s for the score steps and 0.06 s for the event indicator (n = 1 each); the pandas build time is not measured (its run log is not in the repository), so no speed comparison is claimed | M (n = 1) | same |
 | DuckDB check, scope | checks the computation, not the inputs: R&D and revenue are read from company_year.parquet (not recomputed from companyfacts.zip); labels and the event definition are those of the pandas version | M | same |
+| Atlas probe, text collection (2026-11-25; src/serve/atlas_probe.py, commit cbec3e7; database aiwr_probe, 5,000 sentences, seed 20261125) | inserted 5,000 of 5,000 in 20.1 s, 0 errors; data size 1.90 MB, average document 397 bytes, storage 0.94 MB, regular index 0.16 MB | M (owner run, n = 1) | decisions.md "Atlas free tier probe, 5,000 sentences" |
+| Atlas probe, Search index text_idx | queryable after 31.4 s; 3 text queries returned 10 results in 80, 48 and 45 ms (n = 1 each, cold or warm not known); search index size unknown (the Atlas UI showed 0B, the server statistics do not report it) | M (n = 1), size unknown | same |
+| Atlas probe, vectors (5,000 x 768 float32) | binary float32 vector format accepted; inserted in 20.5 s, 0 errors; data size 14.96 MB, average document 3,138 bytes, storage 12.30 MB (about 2,580 bytes per vector) | M; per-vector figure E (division) | same |
+| Atlas probe, vector index vec_idx (768 dimensions, cosine) | queryable after 26.4 s; 3 nearest-neighbour queries returned 10 results in 176, 64 and 90 ms (n = 1 each); index size not reported | M (n = 1) | same |
+| Atlas extrapolation to 145,414 sentences (factor 29.08, indexes not included) | text data about 55 MB, text storage about 27 MB; vectors data about 435 MB, vector storage about 358 MB; text plus vectors data about 490 MB; optional vector subset (Business and MD&A, 64,451 sentences) about 159 MB storage | E (arithmetic from the 5,000-sentence probe) | same |
+| Atlas free-tier limit | 512 MB assumed; whether it counts data size or storage is not verified | A | same |
 
 ## Compute and GCP
 | Fact | Value | Status | Source |

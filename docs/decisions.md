@@ -643,3 +643,12 @@ Docs only. Commit 486153d, report docs/results/duckdb_check.md. M unless marked.
 - Timing, n = 1: DuckDB 0.08 s for the score steps and 0.06 s for the event indicator. The pandas build time is not measured (its run log is not in the repository), so no speed comparison is claimed.
 - Scope: it checks the computation, not the inputs. R&D and revenue come from company_year.parquet, not recomputed from companyfacts.zip; labels and the event definition are the same as in the pandas version.
 - Incident: DuckDB 2.0 rejects the old lambda syntax (x -> f(x)); only the new script was changed (lambda x: f(x)).
+
+## 2026-11-25 Atlas free tier probe, 5,000 sentences
+Docs only. Script src/serve/atlas_probe.py, commit cbec3e7, run by the owner. M unless marked E or A.
+- Connection tested from the owner's machine (ping ok). Database aiwr_probe. 5,000 sentences, seed 20261125.
+- Text: inserted 5,000 of 5,000 in 20.1 s, 0 errors; data size 1.90 MB, average document 397 bytes, storage 0.94 MB, regular index 0.16 MB. Atlas Search index text_idx on text: queryable after 31.4 s; 3 text queries returned 10 results in 80, 48 and 45 ms (n = 1 each, cold or warm not known). The Atlas UI showed the search index size as 0B; the server statistics do not report it: the search index size is unknown.
+- Vectors: 5,000 x 768 float32, the binary float32 vector format was accepted; inserted in 20.5 s, 0 errors; data size 14.96 MB, average document 3,138 bytes, storage 12.30 MB (about 2,580 bytes per vector, E, division). Vector index vec_idx (768 dimensions, cosine): queryable after 26.4 s; 3 nearest-neighbour queries returned 10 results in 176, 64 and 90 ms (n = 1 each). Vector index size not reported.
+- Extrapolation to 145,414 sentences (E, factor 29.08, indexes not included): text data about 55 MB, text storage about 27 MB; vectors data about 435 MB, vector storage about 358 MB; text plus vectors data about 490 MB, near the 512 MB free-tier limit (the limit and whether it counts data size or storage are not verified, A).
+- Decision (owner, pending confirmation): all sentences go to Atlas as text with a text search index; vectors are not loaded in full; an optional vector subset (Business and MD&A, 64,451 sentences, about 159 MB storage, E) only if time allows, loaded in batches while the usage is read in the Atlas UI. Atlas stays in the plan.
+- Open: whether the MongoDB MCP server can run an aggregation with a $search stage (not tested, A); the fallback is find and aggregation without a search stage.
