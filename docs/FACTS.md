@@ -157,6 +157,13 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Atlas probe, vector index vec_idx (768 dimensions, cosine) | queryable after 26.4 s; 3 nearest-neighbour queries returned 10 results in 176, 64 and 90 ms (n = 1 each); index size not reported | M (n = 1) | same |
 | Atlas extrapolation to 145,414 sentences (factor 29.08, indexes not included) | text data about 55 MB, text storage about 27 MB; vectors data about 435 MB, vector storage about 358 MB; text plus vectors data about 490 MB; optional vector subset (Business and MD&A, 64,451 sentences) about 159 MB storage | E (arithmetic from the 5,000-sentence probe) | same |
 | Atlas free-tier limit | 512 MB assumed; whether it counts data size or storage is not verified | A | same |
+| Atlas load (2026-11-26; src/serve/atlas_load.py, commit 24d91fd; database aiwr) | company_year 29,900 documents in 113.3 s; sentences 145,414 documents in 563.9 s (15 batches of 10,000); insert errors 0 | M (owner run, n = 1) | decisions.md "Atlas load of all sentences and the company-year table" |
+| Atlas size after the load | server data size 67.12 MB, storage 32.64 MB (34.66 MB on the resume runs); company_year 9.75 MB; sentences about 57.4 MB (the estimate was 55.1 MB at 397 bytes per document) | M; sentences figure E (data size minus company_year) | same |
+| Atlas verification by aggregation | counts equal the routed file; sentences by year 8,120 (2022), 9,945, 23,413, 39,818, 64,118 (2026); by section Business 52,213, MD&A 12,238, Risk Factors 80,963 | M | same |
+| Atlas Search index text_idx on sentences.text | two creation attempts failed with OperationFailure code 20 (IllegalOperation); the third succeeded (queryable, READY) after the probe collections were dropped and some time passed; cause: index limit plus delayed release (A) | M for the outcome, A for the cause | same |
+| Atlas index limit | M0 free clusters allow 3 search and vector indexes per cluster (Atlas UI, owner screenshot); now 2 of 3 used (the sample dataset index and text_idx), one slot left | M | same |
+| Atlas Search check ($searchMeta) | 145,414 documents indexed with text; 10,435 matches for "generative"; 20,164 for "machine learning" (probably either word, A) | M (counts), A (matching rule) | same |
+| Full vectors in Atlas | not loaded: about 490 MB with the text (E) and one index slot left | E | same |
 
 ## Compute and GCP
 | Fact | Value | Status | Source |

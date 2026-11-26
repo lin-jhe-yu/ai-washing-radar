@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-11-25 (Wednesday, CT date of the work). Update this file at the end of every session.
+Last updated: 2026-11-26 (Thursday, Thanksgiving, CT date of the work). Update this file at the end of every session.
 
 ## Key dates (US Central time)
 - Mon 2026-11-16 23:59: check-in slides due (10 pts). Present in class on Tue 2026-11-17.
@@ -66,6 +66,7 @@ Done
 - Face-validity check done 2026-11-25 (M; sample d8bd97d, summary 283b9ed; decisions.md "Face-validity check (item 8): owner read and blind second reader"): owner more 6, equal 14, less 7, unsure 3; blind second reader (Claude) 5, 10, 4, 11; exact agreement 11 of 30; descriptive, no effect on the main test.
 - DuckDB re-implementation check done 2026-11-25 (M; src/gap/gap_duckdb.py, 7 tests in tests/test_gap_duckdb.py, commit 486153d, docs/results/duckdb_check.md; decisions.md "DuckDB re-implementation of the claim-gap score"): c, n, specificity, ranks and gap equal the pandas table on 29,900 rows (maximum difference 0), and the main-test counts equal the registered ones (2,700 10-Ks, 61 events, 54 companies); computation only, XBRL values not re-read in SQL; no speed comparison claimed.
 - Atlas free tier probe done 2026-11-25 (M, owner run of src/serve/atlas_probe.py, commit cbec3e7; decisions.md "Atlas free tier probe, 5,000 sentences", docs/FACTS.md): 5,000 sentences and 5,000 x 768 float32 vectors inserted with 0 errors, Search index (31.4 s to queryable) and vector index (26.4 s) both work with 3 queries each; extrapolation (E) text plus vectors data about 490 MB against the assumed 512 MB limit (A); search index size unknown; owner decision pending confirmation: all sentences as text with a text index, vectors only as an optional Business and MD&A subset. Open: whether the MongoDB MCP server can run a $search aggregation (not tested, A).
+- Atlas load done 2026-11-26 (M, owner run of src/serve/atlas_load.py, commit 24d91fd; decisions.md "Atlas load of all sentences and the company-year table", docs/FACTS.md): database aiwr holds company_year (29,900 documents) and sentences (145,414 documents), 0 insert errors, server data size 67.12 MB and storage 32.64 MB; counts by year and section equal the routed file; regular indexes and the Atlas Search index text_idx exist (145,414 documents indexed; the first two creation attempts failed with code 20 because of the M0 limit of 3 search and vector indexes, A for the cause); 2 of 3 index slots used, so no vector index for the full corpus; probe collections dropped; the sample dataset (one index) is kept until the owner decides. Open: whether the MongoDB MCP server can run a $search aggregation (not tested, A).
 
 Running now
 - Nothing is running. VM aiwr-dl is stopped (see Done).
@@ -81,8 +82,8 @@ Running now
 8. [done 2026-11-25, commit b25c00c] Main-test script with tests on synthetic data first (it checks the sha256 of the table, reuses the window rules of event_counts.py, refuses a second run; see the pre-registration addendum in decisions.md), committed before any run.
 9. [done 2026-11-25, owner read and blind second reader, decisions.md] Face-validity check: the owner reads 30 10-Ks (15 from the highest and 15 from the lowest decile of the gap, seed 20261125); descriptive, no events involved.
 10. [done 2026-11-25, result committed in efa5086, decisions.md "Main test result"] The single main run of the registered test (decisions.md 2026-11-25, items 5 and 11 and the addendum); the output file must not exist; no change of formula, population or outcome afterwards. [counts-only done 2026-11-25: 2,700 10-Ks, 61 events, 54 companies with an event; single run pending; reading and incident rules in decisions.md "Main test: counts before the single run"]
-11. [next after the DuckDB check and the Atlas probe: EDA figures and findings, Atlas load, ask-it-twice, MCP Q&A] Secondary analyses script (the "reported but not main" list of the pre-registration: the two component ranks as separate regressors; NT 10-K and 10-K/A; the 24-month window; S2; m = 2, 3, 5; the within-company change design; the 2022-2023 and 2024-2025 split), tests on synthetic data first; none is promoted to a main result.
-12. [done 2026-11-25, commit cbec3e7, decisions.md "Atlas free tier probe, 5,000 sentences"] Atlas free tier test (Search and Vector indexes, capacity). Next: Atlas load of all sentences as text (owner decision pending confirmation), ask-it-twice, MCP Q&A.
+11. [next after the DuckDB check and the Atlas probe: EDA figures and findings, MCP connection test, ask-it-twice, MCP Q&A] Secondary analyses script (the "reported but not main" list of the pre-registration: the two component ranks as separate regressors; NT 10-K and 10-K/A; the 24-month window; S2; m = 2, 3, 5; the within-company change design; the 2022-2023 and 2024-2025 split), tests on synthetic data first; none is promoted to a main result.
+12. [done 2026-11-25, commit cbec3e7, decisions.md "Atlas free tier probe, 5,000 sentences"] Atlas free tier test (Search and Vector indexes, capacity). Atlas load done 2026-11-26 (commit 24d91fd). Next: MCP connection test, ask-it-twice, MCP Q&A.
 13. Consider Unicode NFKC normalization for ligatures (changes the baselines; needs re-baselining).
 14. Optional: run gemini-3.8-flash as an extra report if it becomes available.
 
