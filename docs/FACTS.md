@@ -164,6 +164,10 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Atlas index limit | M0 free clusters allow 3 search and vector indexes per cluster (Atlas UI, owner screenshot); now 2 of 3 used (the sample dataset index and text_idx), one slot left | M | same |
 | Atlas Search check ($searchMeta) | 145,414 documents indexed with text; 10,435 matches for "generative"; 20,164 for "machine learning" (probably either word, A) | M (counts), A (matching rule) | same |
 | Full vectors in Atlas | not loaded: about 490 MB with the text (E) and one index slot left | E | same |
+| MCP test, sentence count (2026-11-26; official mongodb-mcp-server, --readOnly, read-only database user, from the owner's Claude Desktop; owner pasted the answer) | sentences 145,414 | M (owner test, n = 1) | decisions.md "MongoDB MCP connected to Claude Desktop" |
+| MCP test, sentences by year | 8,120 (2022); 9,945; 23,413; 39,818; 64,118 (2026); equal to the loader verification | M | same |
+| MCP test, $search on text_idx for "generative" | 10,435 matches, equal to the $searchMeta check; so an aggregation with a $search stage works through the MCP server | M | same |
+| MCP, not verified | the first test question (list databases and collections) was not reported; whether the analyzer stems words (default settings, probably not); the content of the Config and Debug items of the plugin menu (not opened) | A | same |
 
 ## Compute and GCP
 | Fact | Value | Status | Source |

@@ -667,3 +667,10 @@ Docs only. M unless marked.
 - Repair: commit 06ea48e restored the file from b592106~1 and appended the 2026-11-26 entry. The history was not rewritten; both commits stay. Owner check with git diff --numstat: b592106~1 to 06ea48e is 8 added, 0 deleted; 3e0bb90 to HEAD is 82 added, 0 deleted.
 - The pre-registration commits (3e0bb90, 7642b4a) and the result commit (efa5086) are unaffected.
 - Whole-history scan of deletions over 50 lines in docs and CLAUDE.md found b592106 and three older, explained commits (110eea9 labels rewritten with provenance; b85580b guideline v0.3 to v0.4; f31967d candidates v1 replaced by v2).
+
+## 2026-11-26 MongoDB MCP connected to Claude Desktop
+Docs only. M unless marked.
+- Setup: the official mongodb-mcp-server, started with npx -y mongodb-mcp-server@latest --readOnly through a launcher script outside the repository (~/.aiwr, owner-only permissions) that reads the connection string of a read-only database user from an env file outside the repository; registered in the Claude Desktop config (mcpServers, one entry with the launcher path). No Atlas API client credentials were configured (the Atlas administration tools can create clusters). No connection string, password or user name is in the repository.
+- Test from the owner's Claude Desktop (owner pasted the answer): sentences 145,414; by year 8,120; 9,945; 23,413; 39,818; 64,118 (equal to the loader verification); $search on text_idx for "generative": 10,435 matches (equal to the $searchMeta check). So an aggregation with a $search stage works through the MCP server.
+- Not verified: the first test question (list databases and collections) was not reported; whether the analyzer stems words (default settings, probably not, A); the content of the Config and Debug items that the plugin menu shows (not opened).
+- Plan (owner agreed 2026-11-26): the visual part is slides with charts plus, after the MCP Q&A is done, a local Streamlit dashboard (stop point 2026-12-03); the Q&A uses a fixed set of about 25 questions with expected answers computed outside MongoDB before the questions are asked.
