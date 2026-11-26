@@ -660,3 +660,10 @@ Docs only. Loader src/serve/atlas_load.py, commit 24d91fd, run by the owner. M u
 - Search index text_idx on text: the first two creation attempts failed with OperationFailure code 20 (IllegalOperation). The Atlas UI states: M0 free clusters allow 3 search and vector indexes per cluster (M, owner screenshot). The probe indexes (2) plus the sample dataset index (1) used all 3; after the probe collections were dropped and some time passed, the third attempt succeeded (queryable, status READY). The cause is the index limit plus delayed release (A; the first retry came right after the drop).
 - Search index check ($searchMeta): 145,414 documents indexed with text; 10,435 matches for "generative"; 20,164 for "machine learning" (probably either word, A). Index count now 2 of 3, so one slot is left: no vector index in the full corpus (also about 490 MB with the text, E).
 - Probe collections aiwr_probe dropped 2026-11-26. No cost: free tier only. The sample dataset (sample_mflix) holds one search index; whether it is deleted is the owner's decision (free, irreversible).
+
+## 2026-11-26 Incident: decisions.md truncated and restored
+Docs only. M unless marked.
+- Commit b592106 reduced docs/decisions.md from about 660 lines to 8 (numstat: 652 lines deleted): the file was opened for writing in the same expression that read it, and the diff stat was not checked before the commit. It was noticed after the push.
+- Repair: commit 06ea48e restored the file from b592106~1 and appended the 2026-11-26 entry. The history was not rewritten; both commits stay. Owner check with git diff --numstat: b592106~1 to 06ea48e is 8 added, 0 deleted; 3e0bb90 to HEAD is 82 added, 0 deleted.
+- The pre-registration commits (3e0bb90, 7642b4a) and the result commit (efa5086) are unaffected.
+- Whole-history scan of deletions over 50 lines in docs and CLAUDE.md found b592106 and three older, explained commits (110eea9 labels rewritten with provenance; b85580b guideline v0.3 to v0.4; f31967d candidates v1 replaced by v2).
