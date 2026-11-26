@@ -1,0 +1,142 @@
+# Rubric checklist (200 points)
+
+Written 2026-11-25 from the repository as it is on that date. Every path below was checked to exist; every entry of docs/decisions.md is cited by its title. Where nothing was found the text says "not found". The levels in the summary table are the assistant's reading (A), not a grade. The top-band lines come from the owner's summary of the rubric, not from the official text (see "Not yet known").
+
+Key dates (docs/STATUS.md): feature freeze Fri 2026-12-04; GCP work finished by 2026-12-09; final submission Fri 2026-12-11 23:59 CT (GitHub link, README, zip, recording of about 10 minutes). If time is short, cut in this order: Neo4j, dashboard polish, diff sophistication; never cut the corpus below the floor and never skip classifier evaluation or gap validation (CLAUDE.md).
+
+## Summary
+
+| # | Criterion | Points | Evidence in the repo (A) | Biggest gap |
+|---|---|---|---|---|
+| 1 | Business problem | 20 | partial | README has one sentence and placeholders; "what a good answer changes" is not written |
+| 2 | Data sources and their challenges | 20 | strong in docs, thin in README | the big-data argument rests on volume, not on a measured speed-up; no streaming source |
+| 3 | EDA | 40 | partial | the 13 figures predate the full 145,414-sentence results; no figures for XBRL, the gap or events; PNG check open |
+| 4 | Queries and technical work | 40 | partial | SQL only in one DuckDB check on 57 filings; no Atlas query, no "ask it twice" yet |
+| 5 | Architecture and pipeline | 40 | partial | only Spark, GKE and a small DuckDB check are built; Atlas, MCP and Streamlit are not found; no diagram image |
+| 6 | Findings and presentation | 40 | weak | no conclusion visuals, no app or dashboard, no demo, no recording |
+
+## 1. Business problem (20)
+
+Top band: a specific sound problem with a named audience, why it matters, what a good answer changes.
+
+Evidence in the repo
+- docs/PROJECT_BRIEF.md, section "Problem and readers": names the readers (equity-research, credit and compliance analysts), says why it matters (disclosure text is "never analyzed systematically", and readers "cannot tell which AI statements are substantive"), and gives a pilot indication (AI language in 10-Ks from a few percent in 2019 to about half in 2025, a lower bound).
+- CLAUDE.md, "Framing rules": the project quantifies a gap between what companies say and what their financials show, never claims fraud, and the classifier measures specificity, not truth.
+- README.md: the first paragraph and a "Framing" list; "Status", "Architecture" and "Data sources and rights" are placeholders.
+- What a good answer changes: not found as an explicit statement.
+
+Gap
+- The README does not carry the problem statement beyond one sentence.
+- The statement of what a good answer changes for the named readers is missing. The main result is a null ("no association detected", decisions.md "Main test result"), so the text must say honestly what the deliverable gives readers (the specificity measure, the gap table, the validation and its limits).
+
+Action
+- Assistant: draft the README problem section and a short "what a good answer changes" paragraph from docs/PROJECT_BRIEF.md and decisions.md, without any claim beyond the results.
+- Owner: approve the wording.
+
+## 2. Data sources and their challenges (20)
+
+Top band: every source named with size or rate and how obtained, meets the big-data rule (bigger than one computer, or streaming), challenges named and handled.
+
+Evidence in the repo
+- Sources named: docs/PROJECT_BRIEF.md, section "Data and rights" (SEC full-index, bulk submissions file, 10-K and 8-K main documents, XBRL companyfacts, fair-access rules).
+- Sizes and rates: docs/FACTS.md, tables "Corpus (SEC EDGAR)" (518,505 filings in the manifest; the 2022 to 2026 floor is 361,691 filings and about 112 GB; bulk submissions file 1,573,588,144 bytes) and "Downloads" (4.97 requests per second; 329 8-K shards); the companyfacts file is 1,429,204,054 bytes (decisions.md "XBRL download, outcome event counts, coverage census and join check").
+- How obtained: src/ingest/ (manifest and downloader scripts), docs/RUNBOOK.md sections 2 to 5 and 10, scripts/pilot/run_light.py for the companyfacts URL.
+- Challenges named and handled: docs/LESSONS.md (42 numbered lessons), CLAUDE.md "Top gotchas", and decisions.md entries such as "Co-registrant duplicates in the SEC full-index (measured)", "Missing sections in the dev sample: asset-backed issuers are the main cause (measured)", "Cause of the 485-character difference" and "XBRL download, outcome event counts, coverage census and join check".
+- Big-data rule: docs/PROJECT_BRIEF.md "Scale argument (be honest)" (about 112 GB of main documents against a 16 GB laptop, E). Measured scale-out (docs/FACTS.md, decisions.md "Full Spark pass over the corpus floor" and "Correction: Spark time of 10-K 2023 and the ratio to the single machine"): one n2-standard-8 VM parsed all 33,895 10-Ks of the floor in about 26.7 minutes; the Spark pass took about 1.49 times as long as the single machine at equal slots (E).
+- Streaming: not found (no Pub/Sub or replay code in the repository).
+
+Gap
+- README "Data sources and rights" is a placeholder; the content exists only in docs/.
+- The big-data claim must be worded as measured: the data are larger than a laptop's memory and the 8-K files needed packing into shards, but a single VM did the 10-K parse and the cluster was not faster. There is no streaming source.
+
+Action
+- Assistant: write the README data-sources table from docs/FACTS.md (source, size or rate, how obtained, challenge, handling).
+- Owner: decide how to present the big-data argument (volume and the measured comparison) and whether to build the replay demo (lowest priority in docs/PROJECT_BRIEF.md); ask the teaching staff whether Airflow and Pub/Sub count (open question in docs/STATUS.md).
+
+## 3. EDA (40)
+
+Top band: shape, distributions, missing values and outliers profiled, findings that shaped the design, clear visuals.
+
+Evidence in the repo
+- Figures: docs/figures/ has 13 PNG files (01_filings_per_year.png to 13_extraction_before_after.png) and docs/figures/eda_numbers.txt; generated by src/analysis/eda_figures.py and src/analysis/eda_operating_companies.py.
+- Shape and distributions: figures 01 (filings per year), 02 (8-K items), 04 (filing year against fiscal year), 05 (inline XBRL share), 06 (package size), 07 (AI share by year), 10 (sentence length), 11 (labels by section), 12 (registrant types).
+- Missing values: figure 08 (section extraction), the FACTS section "Parsing and data quality", and docs/results/xbrl_coverage.md (share of 10-Ks with an R&D, capex, revenue or Assets value, by group and year).
+- Outliers: figure 09 (AI sentence outliers); the maximum of 537 AI sentences in one 10-K and the heavy tail of R&D over revenue in docs/results/gap_score.md.
+- Findings that shaped the design: decisions.md "Sentence splitting loses part of some sentences (measured on dev sample)", "Missing sections in the dev sample: asset-backed issuers are the main cause (measured)", "Co-registrant duplicates in the SEC full-index (measured)", the 2026-11-25 entries on the XBRL join and proxies, and docs/results/gap_score.md.
+- Outcome events profile: figure 03_outcome_events.png and the event tables in docs/results/xbrl_coverage.md.
+
+Gap
+- src/analysis/eda_figures.py reads the dev corpus (469 filings) and the filings tables; the figures do not show the full 145,414-sentence results.
+- No figure covers the student labels, the XBRL coverage, the gap score or the outcome counts of the company-year design; those exist only as tables.
+- The visual check of the PNG files for stray non-English glyphs is open (docs/STATUS.md, Submission checklist). I did not review the figures for clarity.
+
+Action
+- Owner: look at all 13 PNG files (clarity and the glyph check).
+- Assistant: propose an EDA figure script for the full results (label shares by year and section, XBRL coverage, n per 10-K, gap and rank distributions, event counts), with tests on synthetic data; descriptive only.
+
+## 4. Queries and technical work (40)
+
+Top band: complex correct queries (multi-source joins, windows, aggregations, search or pipeline stages), results checked against the source, performance considered.
+
+Evidence in the repo
+- SQL: src/analysis/gate2_query.py (DuckDB over the Parquet outputs of 57 filings, compared with reference values; decisions.md "Gate 2 re-judged: passed (slice test)").
+- Multi-source joins and windows (pandas, not SQL): src/analysis/event_counts.py (filings, entities and the routed labels; 12 and 24 month windows after the filing date, with co-registrant rules), src/analysis/xbrl_coverage.py (companyfacts members read from the zip and joined to filings, entities and the AI flag), src/analysis/xbrl_restatement.py, src/analysis/panel_check.py, src/analysis/subsample_counts.py, src/analysis/threshold_counts.py, src/gap/build_company_year.py.
+- Results checked against the source: src/analysis/compare_stats.py (per-file comparison of the single machine and Spark; every year identical, decisions.md "Full Spark pass over the corpus floor"); the regression test in tests/test_gap_main_test.py that reproduces the recorded event counts (8,342 complete windows; 174, 553 and 905 10-Ks with Item 4.02, NT 10-K and 10-K/A events); sentence samples checked by the owner (decisions.md "Sample check, fixed-company panel and trend check"); tests/ has 31 Python test files and a stub test for the run script (tests/test_fullpass_stubs.sh).
+- Performance considered: docs/FACTS.md timing rows (single machine, cluster half, full pass, student apply 3,203 s); 8-K files packed in shards of 1,000 filings (docs/ARCHITECTURE.md "Scale argument and what is measured").
+- Search or pipeline stages: the Spark jobs (spark/parse_job.py, spark/parse_shards_job.py, ops/fullpass.sh). Atlas Search or vector search: not found.
+
+Gap
+- Queries written in SQL exist only for the Gate 2 slice; the large joins are pandas.
+- "Ask it twice" (one key number computed two ways, planned as Spark SQL against a MongoDB aggregation, docs/PROJECT_BRIEF.md and docs/ARCHITECTURE.md) is not done; no MongoDB query exists.
+- There is no search stage.
+
+Action
+- Assistant: write DuckDB SQL over data/gap/company_year.parquet and the Parquet outputs for the company-year joins and the event windows (window functions), and check each result against the pandas scripts; this can serve as the "ask it twice" if Atlas is not built.
+- Owner: decide whether Atlas (Search and Vector) is still in scope (docs/STATUS.md Next: "Atlas free tier test").
+
+## 5. Architecture and pipeline (40)
+
+Top band: a working end-to-end pipeline with three or more class tools each with a clear job, an architecture diagram, choices justified, runs from the repo.
+
+Evidence in the repo
+- Architecture text: docs/ARCHITECTURE.md (an ASCII pipeline, a "Tools and their jobs" table with a "Why" column, the data model and the scale argument).
+- Pipeline code: src/ingest/ (manifest and downloaders), src/parse/ (parse_lib.py, local_parse.py, shard_parse.py), spark/ (Dockerfile, parse_job.py, parse_shards_job.py), ops/fullpass.sh, src/classify/, src/gap/, src/analysis/.
+- Class tools with evidence: Spark on GKE (decisions.md "Full Spark pass over the corpus floor", docs/FULL_PASS_RUN_PLAN.md, docs/CLUSTER_RUN_PLAN.md); Cloud Storage for raw files (docs/RUNBOOK.md); DuckDB only in the small check src/analysis/gate2_query.py. The brief counts MongoDB Atlas, Spark, Kubernetes on GKE, DuckDB and Claude with the MongoDB MCP server (docs/PROJECT_BRIEF.md, "Tools"; at least three must work end to end).
+- Runs from the repo: docs/RUNBOOK.md (commands for each stage), requirements.txt, spark/Dockerfile, the tests.
+- Not found: any MongoDB or Atlas code, any MCP code, any Streamlit app, any Airflow DAG, any Pub/Sub code, an architecture diagram as an image. The directories app/, dags/, infra/, notebooks/ and src/serve/ hold only a .gitkeep file.
+
+Gap
+- A third class tool with a clear job is not demonstrated: Spark and GKE are counted together as one batch stage, and DuckDB has no real job yet.
+- docs/ARCHITECTURE.md status tags are older than the repository (for example the classifier and the company-year table are still marked planned).
+- README "Architecture" is a placeholder, and no diagram image exists.
+
+Action
+- Owner: decide which three tools will be shown (for example Spark, GKE and DuckDB with a real job, or add Atlas and MCP) and the cut order if time is short.
+- Assistant: give DuckDB a real job (company-year features and checks as SQL), update the status tags of docs/ARCHITECTURE.md, draw the architecture diagram, and write the README run instructions.
+
+## 6. Findings and presentation (40)
+
+Top band: conclusions that answer the problem shown visually (charts, dashboard, app), a demo (MCP, app, live pipeline), a recording that covers the deck and the demos.
+
+Evidence in the repo
+- Conclusions as documents: docs/results/gap_main_test.md (the single registered run; decisions.md "Main test result": no association detected, with limits), docs/results/gap_score.md, docs/results/student_routing.md, docs/results/xbrl_coverage.md, docs/results/gold_compare.md, docs/results/llm_baseline.md, docs/results/student_calibration.md.
+- Charts: only the 13 EDA figures in docs/figures/ (item 3).
+- Deck: docs/CHECKIN_DECK.md is the plan of the check-in deck; the deck file is kept outside the repository (docs/STATUS.md), so it was not checked. A final deck: not found.
+- Demo (MCP, app, live pipeline): not found; app/ and src/serve/ are empty.
+- Recording: not found.
+
+Gap
+- No conclusion is shown visually: the results are tables in markdown.
+- There is no dashboard, app, MCP session or live-pipeline demo.
+- The final deck and the recording do not exist.
+
+Action
+- Assistant: figure script from the existing result files (for example the interval of the main test, the calibration curve, the label share by year, the panel check), with tests; a demo script outline once the owner picks the demo type.
+- Owner: choose the demo (MCP, app or live pipeline), build the final deck, and record the video (about 10 minutes).
+
+## Not yet known
+
+- The longer descriptions of the six criteria (the owner will paste them). The top-band lines above are from the owner's summary and may differ from the official wording.
+- The submission type options (the owner will paste them), including whether the type changes the weight of the demo, the recording or the deck.
+- Any extra credit rules for Airflow or Pub/Sub (open question in docs/STATUS.md).
+- Whether the submission must include the .git folder (docs/STATUS.md, Submission checklist).
