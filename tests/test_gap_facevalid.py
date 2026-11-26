@@ -146,8 +146,8 @@ def test_summary_counts_by_decile_and_unsure_without_text():
     tr.to_csv(p, index=False)
     t = FS.summary(FS.load(p, os.path.join(out, "key.csv"))).set_index("decile")
     h, l = t.loc["highest gap decile"], t.loc["lowest gap decile"]
-    assert (h["10-Ks"], h["more"], h["unsure"], h["equal"], h["not answered"]) == (15, 9, 2, 4, 0) and abs(h["share more % (of answered)"] - 60.0) < 1e-9
-    assert (l["10-Ks"], l["more"], l["less"], l["not answered"]) == (15, 3, 10, 2) and abs(l["share more % (of answered)"] - 100 * 3 / 13) < 1e-9
+    assert (h["10-Ks"], h["more"], h["unsure"], h["equal"], h["not answered"]) == (15, 9, 2, 4, 0) and abs(h["share more % (unsure excluded)"] - 100 * 9 / 13) < 1e-9   # 9 of 13 substantive answers
+    assert (l["10-Ks"], l["more"], l["less"], l["not answered"]) == (15, 3, 10, 2) and abs(l["share more % (unsure excluded)"] - 100 * 3 / 13) < 1e-9
     buf = io.StringIO()
     import contextlib
     with contextlib.redirect_stdout(buf):
@@ -161,6 +161,82 @@ def test_summary_counts_by_decile_and_unsure_without_text():
         assert "maybe" not in str(e) and "ids" in str(e)
     else:
         raise AssertionError("must stop")
+
+
+def second_reader_world():
+    """A key with extra columns and two answer files over the same 30 ids: the owner's (no extra columns) and a reader's (with a reason column)."""
+    d = tempfile.mkdtemp()
+    ids = [str(i) for i in range(1, 31)]
+    key = pd.DataFrame({"id": ids, "accession": [f"acc{i}" for i in ids], "cik": 1000, "decile": ["10" if i % 2 else "1" for i in range(1, 31)],
+                        "gap": [0.123456 + i / 1000 for i in range(30)], "rank_specificity": 0.777, "rank_rd_over_revenue": 0.333, "n": 4})
+    kp = os.path.join(d, "key.csv")
+    key.to_csv(kp, index=False)
+    ans = ["more"] * 6 + ["equal"] * 4 + ["less"] * 3 + ["unsure"] * 2 + ["more"] * 3 + ["equal"] * 2 + ["unsure"] * 3 + ["less"] * 4 + ["more"] * 3
+    own = pd.DataFrame({"id": ids, "claims_vs_rd": ans})
+    op = os.path.join(d, "owner.csv")
+    own.to_csv(op, index=False)
+    ai = pd.DataFrame({"id": ids, "claims_vs_rd": list(reversed(ans)), "reason": "SECRET REASON TEXT about the claims"})
+    ap = os.path.join(d, "ai_read.csv")
+    ai.to_csv(ap, index=False)
+    return {"d": d, "key": kp, "owner": op, "ai": ap, "key_df": key, "own": own, "ai_df": ai}
+
+
+def run_main(args):
+    import contextlib
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = FS.main(args)
+    return rc, buf.getvalue()
+
+
+def test_the_default_answer_file_is_unchanged_and_the_old_option_name_still_works():
+    assert FS.TO_READ == "data/facevalid/to_read.csv" and FS.make_parser().parse_args([]).answers == "data/facevalid/to_read.csv"
+    assert FS.make_parser().parse_args(["--to-read", "x.csv"]).answers == "x.csv" and FS.make_parser().parse_args(["--answers", "y.csv"]).answers == "y.csv"
+    w = second_reader_world()
+    rc_old, out_old = run_main(["--to-read", w["owner"], "--key", w["key"]])
+    rc_new, out_new = run_main(["--answers", w["owner"], "--key", w["key"]])
+    assert rc_old == rc_new == 0 and out_old == out_new
+
+
+def test_a_second_answer_file_with_a_reason_column_works_and_the_reason_never_appears():
+    w = second_reader_world()
+    rc, out = run_main(["--answers", w["ai"], "--key", w["key"]])
+    assert rc == 0 and "SECRET REASON" not in out and "reason" not in out.lower()
+    t = FS.summary(FS.load(w["ai"], w["key"])).set_index("decile")
+    ai = w["ai_df"].merge(w["key_df"][["id", "decile"]], on="id")
+    for dec, name in (("10", "highest gap decile"), ("1", "lowest gap decile")):
+        g = ai[ai["decile"] == dec]["claims_vs_rd"]
+        more, sub = int((g == "more").sum()), int(g.isin(["more", "equal", "less"]).sum())
+        assert t.loc[name, "more"] == more and t.loc[name, "10-Ks"] == 15 and t.loc[name, "unsure"] == int((g == "unsure").sum())
+        assert abs(t.loc[name, "share more % (unsure excluded)"] - 100 * more / sub) < 1e-9
+    assert f"unsure answers in total: {int((w['ai_df']['claims_vs_rd'] == 'unsure').sum())}" in out
+
+
+def test_unsure_is_excluded_from_the_denominator_and_no_score_or_gap_is_printed():
+    w = second_reader_world()
+    rc, out = run_main(["--answers", w["owner"], "--key", w["key"]])
+    own = w["own"].merge(w["key_df"][["id", "decile"]], on="id")
+    g = own[own["decile"] == "10"]["claims_vs_rd"]
+    more, unsure, sub = int((g == "more").sum()), int((g == "unsure").sum()), int(g.isin(["more", "equal", "less"]).sum())
+    assert unsure > 0 and sub == 15 - unsure
+    assert f"{100 * more / sub:.1f}" in out and "share more % (unsure excluded)" in out
+    for hidden in ("0.123", "0.777", "0.333", "acc1", "rank_", "SECRET"):
+        assert hidden not in out, hidden
+
+
+def test_a_bad_value_stops_the_run_and_lists_ids_only():
+    w = second_reader_world()
+    bad = w["ai_df"].copy()
+    bad.loc[bad["id"].isin(["7", "21"]), "claims_vs_rd"] = "kind of more"
+    bp = os.path.join(w["d"], "bad.csv")
+    bad.to_csv(bp, index=False)
+    rc, out = run_main(["--answers", bp, "--key", w["key"]])
+    assert rc == 1 and "ids 7, 21" in out and "kind of more" not in out and "SECRET" not in out
+    short = w["ai_df"].iloc[:-1]
+    sp = os.path.join(w["d"], "short.csv")
+    short.to_csv(sp, index=False)
+    rc, out = run_main(["--answers", sp, "--key", w["key"]])
+    assert rc == 1 and "differ" in out
 
 
 def test_no_outcome_is_read():
