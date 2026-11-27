@@ -241,11 +241,11 @@ Compares the count of AI sentences by filing year and section from Spark SQL (lo
        brew install openjdk@17
        python3 -m venv ~/.venvs/pyspark && source ~/.venvs/pyspark/bin/activate
        pip install pyspark pymongo pyarrow pandas
-   Versions of the run of 2026-11-26: pyspark 4.3.0, pymongo 4.20.2, Java openjdk 17.0.21.0.3 (pyarrow and pandas versions not recorded).
+   Tested versions (measured 2026-11-26): pyspark 4.3.0, py4j 0.10.9.9, pandas 3.1.1, pyarrow 26.0.1, numpy 2.5.5, pymongo 4.20.2; Java openjdk 17.0.21.0.3. PySpark 4.3.0 warns that pandas 3.x is not fully supported; the query uses no pandas feature, and the check passed with the warning.
 2. Environment (the read-only database user; the connection string stays in a file outside the repository and is never typed at the prompt, LESSONS 44):
        export JAVA_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null || brew --prefix openjdk@17)"
-       export MDB_MCP_CONNECTION_STRING="$(cat <path of the read-only string file outside the repository>)"
-   (If the file holds a line of the form NAME=value, load it with `set -a; source <file>; set +a` instead. Use MONGODB_URI and --writer only if the owner decides to.)
+       export MDB_MCP_CONNECTION_STRING="$(cat ~/.aiwr/mongodb-mcp.env)"
+   The read-only connection string file is ~/.aiwr/mongodb-mcp.env (outside the repository; names only here); the variable it defines is MDB_MCP_CONNECTION_STRING. If the file holds a line of the form NAME=value, load it with `set -a; source ~/.aiwr/mongodb-mcp.env; set +a` instead of the `cat` form (the exact file format is to verify). Use MONGODB_URI and --writer only if the owner decides to.
 3. Run from the repository root (the default runs both sides, compares and writes docs/results/ask_it_twice.md; it refuses to overwrite that file, so move or delete the old one on purpose first):
        python src/analysis/ask_twice.py
    Single side, nothing compared and nothing written: `--spark-only` or `--mongo-only`.
