@@ -1,4 +1,6 @@
 # Dashboard only (app/streamlit_app.py). No version pins: the versions that the dashboard was developed with are not verified
 # (the test run of 2026-11-26 used streamlit 1.58.0 and pandas 3.x installed in the author's environment; older versions are untested).
+# app/charts.py imports altair; altair is installed with streamlit (pip show altair in the author's dashboard environment: Required-by streamlit), so it is not listed here.
+# The browser checks of 2026-11-27 used streamlit 1.67.0 with altair 6.3.0 (author's environment); no version is pinned.
 streamlit
 pandas

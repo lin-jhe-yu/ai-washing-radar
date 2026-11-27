@@ -162,3 +162,78 @@ def qa22(df):
 def qa_totals(df):
     g = df.groupby("run")[["correct", "questions"]].sum()
     return {run: (int(r["correct"]), int(r["questions"])) for run, r in g.iterrows()}
+
+
+# ------------------------------------------------------------------------------------------------------------------- redesign: pages, long tables
+
+PAGES = ["Home", "Data", "Trends", "Gap and events", "The test", "Q&A"]
+# Page headline (numbers must appear in the finding text of the listed figures; tests check this) and the figures each page uses.
+HEADLINES = {
+    "Home": ("No association detected between the gap and a later Item 4.02 filing; the test has low power.", [21]),
+    "Data": ("AI sentences per 10-K with at least one: median 2 (2022) to 9 (2026); 10-Ks with AI text 1308 (2022) to 3840 (2026).", [14, 17, 18]),
+    "Trends": ("Concrete share in Business and MD&A after routing: all companies 57.0% (2022) to 48.4% (2026); the cause is not separated.", [15, 16]),
+    "Gap and events": ("The gap is centred on zero by construction; event rates are similar for Item 4.02 and lower for NT 10-K and 10-K/A.", [19, 20]),
+    "The test": ("Odds ratio per 0.1 of gap 1.0507 [0.9612, 1.1458]; the interval includes 1.", [21]),
+    "Q&A": ("Correct answers of 25: run 1 18, run 2 23.", [22]),
+}
+EVENT_NAMES = {"8-K Item 4.02": "8-K\nItem 4.02", "NT 10-K": "Late notice\n(NT 10-K)", "10-K/A": "Amended 10-K\n(10-K/A)"}
+GROUP_NAMES = {"AI sentences": "AI sentences", "no AI sentences": "No AI sentences"}
+
+
+def _long(t):
+    return t.reset_index(names="year").melt(id_vars="year", var_name="series", value_name="value")
+
+
+def long14(df):
+    return _long(trend14(df))
+
+
+def long15(df, section):
+    """Share of concrete, vague and risk sentences by year; the year label carries the number of sentences."""
+    g = df[df["section"] == section]
+    t = labels15(df, section)
+    t.index = [f"{year_label(y)}\nn={int(n):,}" for y, n in zip(g["filing_year"], g["sentences"])]
+    return _long(t)
+
+
+def long16(df):
+    names = {"all companies, after routing": "All companies", "fixed panel, after routing": "Fixed panel",
+             "teacher labels, batch 1": "Teacher batch 1"}
+    g = df[df["series"].isin(names)].copy()
+    g["series"] = g["series"].map(names)
+    g["year"] = g["filing_year"].map(year_label)
+    return g[["year", "series", "share_pct", "ci_low", "ci_high"]].rename(columns={"share_pct": "value"}).reset_index(drop=True)
+
+
+def long17(df, column="any_rd_pct"):
+    t = coverage17(df, column).rename(columns=GROUP_NAMES)
+    return _long(t)
+
+
+def long19(df):
+    t = gap19(df)
+    t.index = [f"{year_label(y)}\nn={int(n)}" for y, n in zip(df["filing_year"], df["ten_ks"])]
+    return _long(t)
+
+
+def long20(df, months=12):
+    t = events20(df, months).rename(columns=GROUP_NAMES)
+    t.index = [EVENT_NAMES.get(e, e) for e in t.index]
+    return t.reset_index(names="event").melt(id_vars="event", var_name="series", value_name="value")
+
+
+def long22(df):
+    g = df.copy()
+    g["type"] = [f"{t} (n={int(q)})" for t, q in zip(g["type"], g["questions"])]
+    g["series"] = g["run"].map({"run 1": "Run 1", "run 2": "Run 2"})
+    return g[["type", "series", "correct"]].rename(columns={"correct": "value"}).reset_index(drop=True)
+
+
+def forest21(df):
+    m = main21(df)
+    return pd.DataFrame({"label": ["Gap score"], "odds_ratio": [m["odds_ratio"]], "low": [m["ci_low"]], "high": [m["ci_high"]]})
+
+
+def headline_numbers(text):
+    """Numbers in a headline that must appear in the finding text (4.02 is an item number, not a result)."""
+    return re.findall(r"\d+(?:\.\d+)?%?", text.replace("4.02", ""))

@@ -132,7 +132,16 @@ On this workload the cluster was slower than one machine at equal task slots, an
 
 ## Dashboard
 
-A minimal Streamlit dashboard shows figures 14 to 22 as native charts in five tabs (Overview; Trends; Coverage and R&D; Gap, events and the main test; Q&A evaluation). Each tab shows the finding text of its figures from `docs/results/eda_findings.md` and the status tag. It reads only the CSV files in `docs/figures/data`, needs no credentials and makes no network or database call.
+A minimal Streamlit dashboard shows figures 14 to 22 as charts on six pages, one screen each, with a dark sidebar for navigation and a light page theme:
+
+- Home: five headline numbers and the framing (no accusation of fraud, not sentiment analysis, how specific a claim is, low power).
+- Data: AI sentences per 10-K, XBRL coverage and R&D over revenue (figures 14, 17, 18).
+- Trends: labels by section and year, concrete share by year (figures 15, 16).
+- Gap and events: the gap by year, events after the 10-K (figures 19, 20).
+- The test: the registered main test as a forest plot (figure 21).
+- Q&A: correct answers in two runs (figure 22).
+
+Each page shows a headline from `docs/results/eda_findings.md` and the status tag. The dashboard reads only the CSV files in `docs/figures/data`, needs no credentials and makes no network or database call. The charts are built in `app/charts.py`. Streamlit does not reload imported modules, so restart the server after a code change.
 
 ```bash
 pip install -r requirements-dashboard.txt

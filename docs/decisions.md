@@ -759,3 +759,11 @@ Docs only. M unless marked.
 - Course title: the owner confirmed "Scalable Data Systems and AI Pipelines" on 2026-11-27 (owner-reported, not verified here).
 - .claude/ is ignored in .gitignore because it holds the local preview launch file.
 - No company name, sentence text or connection string in this entry.
+
+## 2026-11-27 Dashboard redesign (six pages)
+- What: the dashboard (app/streamlit_app.py, app/data.py, new app/charts.py) now has six pages chosen in a sidebar: Home, Data, Trends, Gap and events, The test, Q&A. Each page fits one screen: no scrolling at 1280 x 720 (M, scrollHeight equal to clientHeight on every page). Light theme with a dark sidebar; fixed colour meanings (AI sentences, concrete and run 2 blue; no-AI sentences and run 1 grey; vague yellow; risk brown); no red or green. Charts are Altair, so no new package: altair comes with streamlit (see requirements-dashboard.txt).
+- Checks (M): the Streamlit AppTest loads all six pages with 0 exceptions and finds the two required sentences; the headline numbers are tested against the finding text of docs/results/eda_findings.md, and the sentence totals and the main-test numbers against docs/FACTS.md (the 3,622 on Home is typed from docs/FACTS.md and is not tested); a browser-pane check by the assistant at 1280 x 720 (all six pages) and at 1920 x 1080 (Home and The test) with 0 console messages. The preview screenshots are reduced images (800 x 450), not full resolution. The owner has seen the screenshots, not reviewed the page in a full browser.
+- Commits: 63c06b3 (five-tab baseline) is the first fallback; the commit of this entry is the second.
+- Next: a visual polish (style "B" with a pale blue active navigation pill) is planned, stop point 2026-11-30; if it does not work out, this version stays.
+- Operation: Streamlit does not reload imported modules (app/charts.py, app/data.py), so restart the server after a code change and before recording.
+- No company name, sentence text or connection string in this entry.

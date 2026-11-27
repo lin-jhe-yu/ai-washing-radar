@@ -89,7 +89,7 @@ def test_chart_tables_have_the_expected_shapes():
 
 
 def test_the_app_and_data_modules_have_no_network_or_database_code():
-    for p in ("app/data.py", "app/streamlit_app.py"):
+    for p in ("app/data.py", "app/streamlit_app.py", "app/charts.py"):
         src = open(p, encoding="utf-8").read().lower()
         for word in ("pymongo", "requests", "urllib", "socket", "mongodb+srv", "environ", "getenv"):
             assert word not in src, (p, word)
@@ -112,12 +112,54 @@ def test_streamlit_app_runs_without_an_exception():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file("app/streamlit_app.py", default_timeout=60).run()
     assert not at.exception, [e.value for e in at.exception]
-    assert len(at.tabs) == 5
-    assert [t.label for t in at.tabs] == ["Overview", "Trends", "Coverage and R&D", "Gap, events and the main test", "Q&A evaluation"]
-    text = " ".join(m.value for m in at.markdown) + " ".join(c.value for c in at.caption)
-    assert "No association detected" in " ".join(m.value for m in at.markdown)
-    assert "Different setups; 25 questions written by the assistant; not a controlled comparison." in " ".join(m.value for m in at.markdown)
-    assert "Status tag: M" in text
+    assert list(at.sidebar.radio[0].options) == D.PAGES == ["Home", "Data", "Trends", "Gap and events", "The test", "Q&A"]
+    seen = {}
+    for page in D.PAGES:
+        at.sidebar.radio[0].set_value(page).run()
+        assert not at.exception, (page, [e.value for e in at.exception])
+        seen[page] = " ".join(m.value for m in at.markdown)
+        if page != "Home":
+            assert 'class="headline"' in seen[page] and "badge-M" in seen[page], page
+    assert "No association detected; only large associations could have been detected." in seen["The test"]
+    assert "Different setups; 25 questions written by the assistant; not a controlled comparison." in seen["Q&A"]
+    for word in ("145,414", "12,342", "3,622", "61 events", "1.05", "does not accuse any company of fraud", "not sentiment analysis"):
+        assert word in seen["Home"], word
+
+
+def test_headline_numbers_appear_in_the_finding_text():
+    findings = D.load_findings()
+    for page, (text, figs) in D.HEADLINES.items():
+        assert text.isascii() and "washing" not in text.lower() and "fraud" not in text.lower(), page
+        joined = " ".join(findings[f][0] for f in figs)
+        for num in D.headline_numbers(text):
+            assert num in joined, (page, num)
+
+
+def test_long_tables_use_plain_names_and_fixed_series():
+    for df in (D.long14(D.load(14)), D.long19(D.load(19)), D.long17(D.load(17)), D.long20(D.load(20)), D.long22(D.load(22)), D.long16(D.load(16))):
+        assert "series" in df.columns and not df["series"].str.contains("_pct|_p25|_p75|gap_").any()
+    assert set(D.long15(D.load(15), "Business")["series"]) == {"concrete", "vague", "risk"}
+    assert set(D.long22(D.load(22))["series"]) == {"Run 1", "Run 2"}
+    assert any("(n=2)" in t for t in D.long22(D.load(22))["type"])
+    f = D.forest21(D.load(21))
+    assert f.shape == (1, 4) and f["low"][0] < 1.0 < f["high"][0]
+
+
+def test_colours_use_no_red_or_green():
+    import charts as C
+    for c in (C.BLUE, C.GREY, C.YELLOW, C.BROWN):
+        r, g, b = int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
+        assert not (r > g + 60 and r > b + 60 and b < 80 and g < 100), c   # pure red
+        assert not (g > r + 40 and g > b + 40), c                            # green
+    cfg = open(".streamlit/config.toml", encoding="utf-8").read()
+    assert 'base = "light"' in cfg and 'primaryColor = "#2B6F97"' in cfg
+
+
+def test_every_chart_builds_a_vega_spec():
+    import charts as C
+    for ch in (C.chart14(D.long14(D.load(14))), C.chart15(D.long15(D.load(15), "MD&A")), C.chart16(D.long16(D.load(16))), C.chart17(D.long17(D.load(17))),
+               C.chart19(D.long19(D.load(19))), C.chart20(D.long20(D.load(20), 24)), C.chart21(D.forest21(D.load(21))), C.chart22(D.long22(D.load(22)))):
+        assert ch.to_dict()["$schema"]
 
 
 if __name__ == "__main__":
