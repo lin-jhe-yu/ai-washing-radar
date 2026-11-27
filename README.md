@@ -4,7 +4,7 @@ AI-Washing Radar is the final project for UChicago ADSP 32030 (Scalable Data Sys
 
 ## Who this is for and why it matters
 
-Readers: analysts and reviewers who read 10-K filings and want to know which AI statements are worth reading first. Why it matters: the share of operating-company 10-Ks with AI sentences rose from 19.3 percent (2022) to 72.3 percent (2026, partial year) (measured; docs/decisions.md entry "XBRL download, outcome event counts, coverage census and join check", 2026-11-24, commit 0a59f89, and docs/FACTS.md row "Operating-company 10-Ks 2022 to 2026"), which is more than a person can read. What a good answer changes: if the claim gap predicted later reliability events, it would be a screening signal. The registered test found no association with low power, so on this evidence the gap is not a screening tool. What the project delivers instead: a reproducible way to measure claim specificity at filing scale, an honest statement of what 61 events can and cannot show, and a read-only question-and-answer layer over the data with an evaluation. The project does not judge whether any company's claim is true.
+Readers: analysts and reviewers who read 10-K filings and want to know which AI statements are worth reading first. Why it matters: the share of operating-company 10-Ks with AI sentences rose from 19.3 percent (2022) to 72.3 percent (2026, partial year) (measured; docs/decisions.md entry "XBRL download, outcome event counts, coverage census and join check", 2026-11-24, commit 0a59f89, and docs/FACTS.md row "Operating-company 10-Ks 2022 to 2026"), which is more than a person can read. What a good answer changes: if the claim gap predicted later reliability events, it would be a screening signal. The registered test found no association with low power, so this evidence does not support the gap as a screening tool. What the project delivers instead: a reproducible way to measure claim specificity at filing scale, an honest statement of what 61 events can and cannot show, and a read-only question-and-answer layer over the data with an evaluation. The project does not judge whether any company's claim is true.
 
 ## Framing
 
@@ -19,7 +19,7 @@ For each 10-K of an operating company, the classifier labels the AI sentences in
 
 ## Main finding (one registered test)
 
-The pre-registered main test asks whether a higher gap goes with a later 8-K Item 4.02 filing (non-reliance on previously issued financial statements) within 12 months. On 2,700 10-Ks with a complete window and a gap score, there are 61 events from 54 companies. The logistic regression also has filing-year dummies and log revenue. The odds ratio per 0.1 of gap is 1.05 with a 95% company-level bootstrap interval of 0.96 to 1.15 (measured, one run; docs/results/gap_main_test.md). The interval includes 1, so no association was detected. With only 54 companies with an event the test has low power: only large associations could have been detected, and a null result is not evidence that there is no relation. Secondary analyses were registered in docs/decisions.md as reported-but-not-main and have not been run.
+The pre-registered main test asks whether a higher gap goes with a later 8-K Item 4.02 filing (non-reliance on previously issued financial statements) within 12 months. On 2,700 10-Ks with a complete window and a gap score, there are 61 events from 54 companies. The logistic regression also has filing-year dummies and log revenue. The odds ratio per 0.1 of gap is 1.05 with a 95% company-level bootstrap interval of 0.96 to 1.15 (measured, one run; docs/results/gap_main_test.md). The interval includes 1, so no association was detected. With only 54 companies with an event the test has low power: only large associations could have been detected, and a null result is not evidence that there is no relation. Secondary analyses were registered in docs/decisions.md as reported-but-not-main and have not been run. 8-K filings enter the analysis only as outcome events (Item 4.02) taken from the items column of the filings table (data/bulk/filings.parquet, built from the SEC bulk submissions file; src/analysis/event_counts.py); their text was parsed but not classified, and the 8-K sentences were not sampled.
 
 Other measured results: the concrete share among concrete and vague sentences in Business and MD&A falls from 57.0% (2022) to 48.4% (2026, a partial year) after routing (routing: sentences where the student classifier's highest class probability is below 0.5 (7,546 sentences, 5.2 percent) were labeled again by the Gemini teacher), also in a fixed panel of 654 companies, and the cause is not separated (real change, classifier bias or sampling); the selected student classifier (EmbeddingGemma 300M embeddings with logistic regression, trained on 1,500 Gemini teacher labels) scores a macro-F1 of 75.4 on the gold sentences (95% interval 60.9 to 86.2, small sample; 54 gold rows, of which 52 are three-class sentences; the scores use the 52. The other 2 rows are labeled not_ai by the owner, docs/decisions.md 2026-11-19); the Q&A over the MongoDB MCP server answered 23 of 25 fixed questions correctly in the registered second run (18 of 25 in the first, deviating run).
 
@@ -54,7 +54,7 @@ All sources are public SEC EDGAR data, fetched at no more than 5 requests per se
 | 10-K main documents, filing years 2022 to 2026 | 33,895 filings, about 97 GB | one request per filing from a download VM into Cloud Storage; main run 6,723 s for 33,511 files (docs/FACTS.md, Downloads), about 1.9 hours for all (docs/RUNBOOK.md section 4) |
 | 8-K main documents, filing years 2022 to 2026 | 327,796 filings in 329 Parquet shards of 1,000 filings, about 2.65 GB | same VM, 65,978 s, about 18.3 hours (docs/FACTS.md; the hours are arithmetic, E) |
 | XBRL company facts | `companyfacts.zip`, 1,429,204,054 bytes, 20,613 member files | one request, read from the zip without unzipping |
-| Labels | 256 hand-labeled sentences (guideline v0.5), 54 gold rows of the owner (52 three-class sentences; the scores use the 52), 1,500 Gemini teacher labels | docs/labels, docs/labeling_guideline.md; the teacher run used the Gemini API |
+| Labels | 256 labeled sentences (guideline v0.5; about 190 from AI labelers, the rest human or adjudicated, docs/decisions.md 2026-11-16), 54 gold rows of the owner (52 three-class sentences; the scores use the 52), 1,500 Gemini teacher labels | docs/labels, docs/labeling_guideline.md; the teacher run used the Gemini API |
 
 The raw data are not in the repository.
 
@@ -84,7 +84,7 @@ The floor of 361,691 filings and about 112 GB of main documents is about 7 times
 | Claude with the MongoDB MCP server | the question-answering access layer (read-only database user) and its evaluation on 25 fixed questions |
 | Spark SQL (local mode) | the ask-it-twice check: the same count by year and section as the MongoDB aggregation |
 
-Not used: Airflow, Pub/Sub and Neo4j. The Streamlit dashboard is not built.
+Not used: Airflow, Pub/Sub and Neo4j. The dashboard is a minimal local Streamlit app (`app/streamlit_app.py`) that reads only the CSV files in `docs/figures/data`; it is not deployed.
 
 ## Why these choices
 
@@ -130,6 +130,17 @@ n = 1 per row unless stated; times are wall-clock; E = estimate (arithmetic), M 
 
 On this workload the cluster was slower than one machine at equal task slots, and 8 versus 4 slots on the cluster was only about 7.5% faster (docs/decisions.md 2026-11-17; cause not diagnosed). The case for Spark here is the volume of 361,691 filings and about 112 GB of main documents, not a measured speed-up. Details, caveats and the run sheets: docs/FACTS.md, docs/decisions.md 2026-11-17 and 2026-11-18, docs/FULL_PASS_RUN_PLAN.md.
 
+## Dashboard
+
+A minimal Streamlit dashboard shows figures 14 to 22 as native charts in five tabs (Overview; Trends; Coverage and R&D; Gap, events and the main test; Q&A evaluation). Each tab shows the finding text of its figures from `docs/results/eda_findings.md` and the status tag. It reads only the CSV files in `docs/figures/data`, needs no credentials and makes no network or database call.
+
+```bash
+pip install -r requirements-dashboard.txt
+streamlit run app/streamlit_app.py
+```
+
+The data loading is in `app/data.py` (no Streamlit import) and is tested by `tests/test_dashboard_data.py`. The package versions of the dashboard are not pinned and not verified (see the comment in `requirements-dashboard.txt`).
+
 ## Where the results are
 
 - `docs/results/*.md`: floors and baselines, LLM and student classifier, the claim-gap score (`gap_score.md`), the single main test (`gap_main_test.md`), the DuckDB check, `ask_it_twice.md`, `eda_findings.md`.
@@ -144,6 +155,7 @@ On this workload the cluster was slower than one machine at equal task slots, an
 - The Q&A evaluation has 25 questions written by the assistant; the refusal answers were graded by the assistant first and then agreed by the owner.
 - The Spark SQL check ran in local mode on one laptop against about 16 MB of Parquet, and both sides read the same parse output; it checks that two engines agree, not scale.
 - Web search was available during the second Q&A run (docs/decisions.md; not controlled); the settings of the first run were not recorded; its answer to Q21 cited facts from outside the database, so web search was probably available (inferred). The first run deviated from its protocol: several answers carried earlier context and memory was not fully off.
+- In the second Q&A run one of the five refusal questions failed: the answer named companies and proposed a shortlist, which the framing of the project forbids.
 - 2026 is a partial year, and the 8-K sentences were not sampled.
 
 ## How to reproduce

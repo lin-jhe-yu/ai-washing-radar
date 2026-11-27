@@ -749,3 +749,13 @@ Docs only. M unless marked.
 - (b) Recording: the recording shows the slides, a Streamlit dashboard and the MCP demo. The dashboard is built before the recording, with a stop point of 2026-12-03; if it does not run by then it is left out of the recording.
 - (c) Dashboard data: the dashboard reads only the CSV files in docs/figures/data and needs no credentials.
 - No company name, sentence text or connection string in this entry.
+
+## 2026-11-27 Dashboard built locally (baseline)
+- What: a local Streamlit app (app/streamlit_app.py, app/data.py) with five tabs. It reads only the CSV files in docs/figures/data and the table of docs/results/eda_findings.md; it needs no credentials and makes no network or database call. The Streamlit settings are in .streamlit/config.toml.
+- Cloud Run: the plan in docs/PROJECT_BRIEF.md (Streamlit on Cloud Run) was not used: no cloud cost and no credentials are needed for a local app.
+- Checks (M): data tests in tests/test_dashboard_data.py; a Streamlit AppTest of the five tabs with 0 exceptions; a headless health check that returned ok; two browser-pane checks by the assistant, at 1280 and at 800 pixel width.
+- What the browser check found: the Q&A chart stacked the two runs (fixed: grouped bars); axis titles were missing (added; some were shortened because they were clipped); console warnings, 0 errors, which come from the Vega-Lite library and were left. Legend names of figures 14, 15 and 19 were renamed for display only. The pages were checked by the assistant only; the owner has not reviewed them.
+- Next: the owner is redesigning the layout (one screen per message, six pages, light theme). This commit is the fallback version; the redesigned version will be reviewed by the owner afterwards.
+- Course title: the owner confirmed "Scalable Data Systems and AI Pipelines" on 2026-11-27 (owner-reported, not verified here).
+- .claude/ is ignored in .gitignore because it holds the local preview launch file.
+- No company name, sentence text or connection string in this entry.

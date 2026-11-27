@@ -16,7 +16,8 @@ Status as of 2026-11-26 (facts and dates: docs/FACTS.md, docs/decisions.md).
       -> MongoDB Atlas: 145,414 sentences with a text index, company-year table  [built; no vector index for the full corpus]
       -> Claude over the MongoDB MCP server: Q&A (read-only user)  [built and evaluated on 25 questions]
       -> validation: outcome events and the registered main test   [built, one run]
-      -> EDA figures, slides, Streamlit dashboard                  [figures built; slides and dashboard not built]
+      -> EDA figures, slides, Streamlit dashboard                  [figures built; dashboard built, slides not built]
+    A minimal Streamlit dashboard (app/streamlit_app.py) reads only the CSV files in docs/figures/data and needs no credentials.
     Airflow, Pub/Sub and Neo4j were not used.
 
 Diagram (the same as docs/figures/23_architecture.png, drawn by src/analysis/arch_diagram.py; README.md has the same block):
@@ -48,7 +49,7 @@ flowchart LR
 | MongoDB Atlas (free tier, 512 MB) | 145,414 sentences with text and a text Search index, company_year (29,900 documents), MCP queries | flexible documents, Atlas Search, access by Claude through MCP; the sentences fit as text (data size 67.12 MB), the full corpus does not fit with vectors | used |
 | Claude over MCP | cited question answering | the access layer; 25 fixed questions with expected answers computed in DuckDB: run 2 correct 23 of 25 | used |
 | Spark SQL (local mode) | the ask-it-twice check against a MongoDB aggregation | two class tools, one number | used once (docs/results/ask_it_twice.md) |
-| Streamlit on Cloud Run | dashboard | shows the findings | not built |
+| Streamlit, run locally (app/streamlit_app.py) | dashboard | shows the findings | not deployed to Cloud Run |
 | Airflow, Pub/Sub, Neo4j | minimal DAG, replay demo, graph | listed in the plan as lower priority | not used |
 
 ## Data model (grain and key)

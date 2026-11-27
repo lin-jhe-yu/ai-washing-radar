@@ -13,7 +13,7 @@ Key dates (docs/STATUS.md): feature freeze Fri 2026-12-04; GCP work finished by 
 | 3 | EDA | 40 | partial | the 13 figures predate the full 145,414-sentence results; no figures for XBRL, the gap or events; PNG check open |
 | 4 | Queries and technical work | 40 | partial | SQL only in one DuckDB check on 57 filings; no Atlas query, no "ask it twice" yet |
 | 5 | Architecture and pipeline | 40 | partial | only Spark, GKE and a small DuckDB check are built; Atlas, MCP and Streamlit are not found; no diagram image |
-| 6 | Findings and presentation | 40 | weak | no conclusion visuals, no app or dashboard, no demo, no recording |
+| 6 | Findings and presentation | 40 | weak | no conclusion visuals; A minimal Streamlit dashboard exists (local, reads only docs/figures/data); the slides and the recording are not done |
 
 ## 1. Business problem (20)
 
@@ -137,7 +137,7 @@ Evidence in the repo
 
 Gap
 - No conclusion is shown visually: the results are tables in markdown.
-- There is no dashboard, app, recorded MCP session or live-pipeline demo; the Q&A evaluation and the visual findings (charts) do not exist yet.
+- A minimal Streamlit dashboard exists (local, reads only docs/figures/data); the slides and the recording are not done. There is no recorded MCP session or live-pipeline demo; the Q&A evaluation and the visual findings (charts) do not exist yet.
 - The final deck and the recording do not exist.
 
 Action

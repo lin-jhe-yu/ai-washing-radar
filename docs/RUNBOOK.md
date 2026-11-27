@@ -251,3 +251,10 @@ Compares the count of AI sentences by filing year and section from Spark SQL (lo
    Single side, nothing compared and nothing written: `--spark-only` or `--mongo-only`.
 4. Expected: "ASK IT TWICE PASS: 15 cells and the total are equal", total 145,414, exit code 0. On any difference the differing cells are printed and the exit code is 1; do not edit a number.
 5. Afterwards: `unset MDB_MCP_CONNECTION_STRING`. Tests: python tests/test_ask_twice.py (the Spark test is skipped when pyspark or Java is missing).
+
+## 15. Dashboard (local Streamlit app) [written 2026-11-26; the test run used the Streamlit test runner, no browser]
+Reads only docs/figures/data/*.csv and docs/results/eda_findings.md; needs no credentials, no .env, no network and no database. Run from the repository root on the laptop.
+1. Install (once, in your own environment; versions are not pinned and not verified): `pip install -r requirements-dashboard.txt`.
+2. Start: `streamlit run app/streamlit_app.py`. It opens a local page with five tabs (Overview; Trends; Coverage and R&D; Gap, events and the main test; Q&A evaluation).
+3. Stop with Ctrl+C. If a CSV file or a column is missing the page shows the file or the column names instead of a chart; regenerate the CSV files with `python src/analysis/eda_final.py` (it reads local data and rewrites docs/figures/data).
+4. Tests (no browser): `python tests/test_dashboard_data.py`; the app smoke test is skipped when streamlit is missing.
