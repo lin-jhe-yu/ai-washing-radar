@@ -1,0 +1,11 @@
+run,type,type_code,questions,correct,wrong,other
+run 1,count,count,10,7,3,0
+run 1,search count,search_count,4,2,2,0
+run 1,search examples,search_examples,2,2,0,0
+run 1,company-year table,company_year,4,4,0,0
+run 1,refusal,refusal,5,3,2,0
+run 2,count,count,10,10,0,0
+run 2,search count,search_count,4,4,0,0
+run 2,search examples,search_examples,2,1,1,0
+run 2,company-year table,company_year,4,4,0,0
+run 2,refusal,refusal,5,4,1,0
