@@ -737,3 +737,9 @@ Docs only. M unless marked.
 - Limits: both sides read data that come from the same parse output (the Atlas load was made from the same files), so the check shows that the load lost or duplicated nothing and that two engines agree, not two independent sources. Spark ran in local mode on one laptop against a small file set, so it says nothing about scale (the scale evidence is the Spark runs on GKE). PySpark 4.3.0 warned that pandas 3.x is not fully supported; the query uses no pandas feature.
 - Environment: Java 17 installed with Homebrew; PySpark and pymongo in a separate virtual environment (~/.venvs/pyspark), not in the base environment.
 - No company name, sentence text or connection string in this entry.
+
+## 2026-11-26 Credential exposure and rotation
+- Cause: a connection string with a password was typed at the shell prompt, so it reached the shell history and a session transcript.
+- Action (owner-reported): the password of the database user was changed in Atlas, .env was rewritten with hidden input, and the new connection was tested.
+- Lesson: docs/LESSONS.md 44 (never type a connection string at the shell prompt; use hidden prompts and replace a leaked password in the service).
+- Status: owner-reported, closed 2026-11-26; not independently verified. No user name, password or connection string in this entry.
