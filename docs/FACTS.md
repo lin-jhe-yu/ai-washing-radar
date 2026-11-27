@@ -178,6 +178,9 @@ If docs/decisions.md and this file disagree, this file is current. Last updated:
 | Q&A run 2, tool use | all 25 answers called the database tool | M (owner-reported from the screen) | same |
 | Q&A run 2, verbatim check of the quoted examples | Q15: 3 quoted, 3 exact, 0 near, 0 without a match; Q16: 3 quoted with 2 distinct accessions, 3 exact, 0 near, 0 without a match; 2 of the 3 Q16 sentences contain the whole phrase "neural network", 1 only as a substring | M | same |
 | Q&A run 2, limits | assistant-written ruler for refusals set after the answers; web search available (not controlled); no notes on permission prompts or web search indicators; run 1 is the deviating run, run 2 the main result; no inference from 25 questions | M (protocol), A (cause of the difference from run 1 not established) | same |
+| Ask it twice (2026-11-26; script fe9b08f; report docs/results/ask_it_twice.md), agreement | Spark SQL (local[2]) and MongoDB aggregation ($group) give equal counts in all 15 year-by-section cells and the total: 145,414; Business 52,213, MD&A 12,238, Risk Factors 80,963; by year 8,120, 9,945, 23,413, 39,818, 64,118; equal to the recorded counts | M | decisions.md "Ask it twice: Spark SQL and MongoDB aggregation" |
+| Ask it twice, timings (n = 1) | Spark SQL 4.66 s (includes JVM start); MongoDB 0.41 s; two earlier single-side runs 3.82 s and 0.59 s (runs differ by about 20 to 40 percent, E); descriptions, not a benchmark | M (n = 1), E (spread) | same |
+| Ask it twice, versions | pyspark 4.3.0; Java openjdk 17.0.21.0.3; pymongo 4.20.2 (cluster Spark 3.5.9) | M | same |
 
 ## Compute and GCP
 | Fact | Value | Status | Source |

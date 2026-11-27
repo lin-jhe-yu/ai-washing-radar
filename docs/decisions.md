@@ -728,3 +728,12 @@ Docs only. M unless marked.
 - Comparison with run 1 (18 of 25, 17 answers with a tool call, several answers with earlier context): run 2 differs in project instructions, memory off, tools already loaded, Manual permission mode and a new conversation per question. The cause of the difference is not established; 25 questions written by the assistant, mostly simple counts; no inference.
 - Not recorded: refusals of permission prompts and web search indicators (no notes file was kept); web search was available (Manual mode did not block it). Setup checks and a deleted weather test are not part of the 25.
 - No company name or sentence text in this entry.
+
+## 2026-11-26 Ask it twice: Spark SQL and MongoDB aggregation
+- Script commit fe9b08f (src/analysis/ask_twice.py, tests/test_ask_twice.py); report docs/results/ask_it_twice.md. M unless marked.
+- The same quantity was computed by two class tools: the number of AI sentences by filing year and section. Spark SQL (local mode, master local[2], one machine) on data/parse10k/<year>/sentences.parquet (about 16 MB); MongoDB aggregation ($group on year and section) on aiwr.sentences in the Atlas free tier, read with the read-only database user.
+- Result: all 15 cells and the total agree. Total 145,414; Business 52,213, MD&A 12,238, Risk Factors 80,963; by year 8,120, 9,945, 23,413, 39,818 and 64,118. Each side also equals the recorded counts of this file and docs/FACTS.md. Exit code 0 ("ASK IT TWICE PASS").
+- Timings, n = 1, from the report of the passing run: Spark SQL 4.66 s (it includes starting the JVM), MongoDB 0.41 s. Two earlier single-side runs gave 3.82 s and 0.59 s; the runs differ by about 20 to 40 percent (E), so the timings are descriptions, not a benchmark. Versions: pyspark 4.3.0, Java openjdk 17.0.21.0.3, pymongo 4.20.2; the cluster used Spark 3.5.9 (docs/RUNBOOK.md).
+- Limits: both sides read data that come from the same parse output (the Atlas load was made from the same files), so the check shows that the load lost or duplicated nothing and that two engines agree, not two independent sources. Spark ran in local mode on one laptop against a small file set, so it says nothing about scale (the scale evidence is the Spark runs on GKE). PySpark 4.3.0 warned that pandas 3.x is not fully supported; the query uses no pandas feature.
+- Environment: Java 17 installed with Homebrew; PySpark and pymongo in a separate virtual environment (~/.venvs/pyspark), not in the base environment.
+- No company name, sentence text or connection string in this entry.

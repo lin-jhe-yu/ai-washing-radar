@@ -234,3 +234,20 @@ Rule (decisions.md 2026-11-22): maximum predicted probability strictly below 0.5
        python src/classify/student_route.py --run --max-usd 10.0
        unset GEMINI_API_KEY
    It refuses to start if the estimated cost is above the cap, and stops cleanly if the real cost reaches it (nothing partial is written; run the same command again to continue from the cache). Output: data/student/sentence_labels_routed.parquet (all columns plus final_label and label_source) and docs/results/student_routing.md (aggregates only).
+
+## 14. Ask it twice: Spark SQL and MongoDB [run by the owner on 2026-11-26, decisions.md "Ask it twice: Spark SQL and MongoDB aggregation"]
+Compares the count of AI sentences by filing year and section from Spark SQL (local mode, data/parse10k/<year>/sentences.parquet) and from a MongoDB aggregation on aiwr.sentences. Counts only; no sentence text and no connection string is printed or written.
+1. One-time install (Java 17 with Homebrew; PySpark and pymongo in a separate virtual environment, not in the base one):
+       brew install openjdk@17
+       python3 -m venv ~/.venvs/pyspark && source ~/.venvs/pyspark/bin/activate
+       pip install pyspark pymongo pyarrow pandas
+   Versions of the run of 2026-11-26: pyspark 4.3.0, pymongo 4.20.2, Java openjdk 17.0.21.0.3 (pyarrow and pandas versions not recorded).
+2. Environment (the read-only database user; the connection string stays in a file outside the repository and is never typed at the prompt, LESSONS 44):
+       export JAVA_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null || brew --prefix openjdk@17)"
+       export MDB_MCP_CONNECTION_STRING="$(cat <path of the read-only string file outside the repository>)"
+   (If the file holds a line of the form NAME=value, load it with `set -a; source <file>; set +a` instead. Use MONGODB_URI and --writer only if the owner decides to.)
+3. Run from the repository root (the default runs both sides, compares and writes docs/results/ask_it_twice.md; it refuses to overwrite that file, so move or delete the old one on purpose first):
+       python src/analysis/ask_twice.py
+   Single side, nothing compared and nothing written: `--spark-only` or `--mongo-only`.
+4. Expected: "ASK IT TWICE PASS: 15 cells and the total are equal", total 145,414, exit code 0. On any difference the differing cells are printed and the exit code is 1; do not edit a number.
+5. Afterwards: `unset MDB_MCP_CONNECTION_STRING`. Tests: python tests/test_ask_twice.py (the Spark test is skipped when pyspark or Java is missing).
