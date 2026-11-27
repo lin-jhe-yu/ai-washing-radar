@@ -743,3 +743,9 @@ Docs only. M unless marked.
 - Action (owner-reported): the password of the database user was changed in Atlas, .env was rewritten with hidden input, and the new connection was tested.
 - Lesson: docs/LESSONS.md 44 (never type a connection string at the shell prompt; use hidden prompts and replace a leaked password in the service).
 - Status: owner-reported, closed 2026-11-26; not independently verified. No user name, password or connection string in this entry.
+
+## 2026-11-26 Audience and recording plan
+- (a) Audience: the owner chose reader A for rubric criterion 1: analysts and reviewers who read 10-K filings and want to know which AI statements are worth reading first. The project does not judge whether any company's claim is true.
+- (b) Recording: the recording shows the slides, a Streamlit dashboard and the MCP demo. The dashboard is built before the recording, with a stop point of 2026-12-03; if it does not run by then it is left out of the recording.
+- (c) Dashboard data: the dashboard reads only the CSV files in docs/figures/data and needs no credentials.
+- No company name, sentence text or connection string in this entry.

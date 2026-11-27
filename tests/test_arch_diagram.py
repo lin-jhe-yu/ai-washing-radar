@@ -21,12 +21,34 @@ def test_writes_a_non_empty_png():
 def test_no_han_and_ascii_text():
     src = open("src/analysis/arch_diagram.py", encoding="utf-8").read()
     assert not HAN.search(src)
-    for title, sub in AD.MAIN:
-        assert title.isascii() and sub.isascii()
+    for v in AD.BOXES.values():
+        assert v[2].isascii() and v[3].isascii()
 
 
 def test_default_output_name_is_the_registered_one():
     assert AD.OUT == "docs/figures/23_architecture.png"
+
+
+def test_every_arrow_ends_at_the_middle_of_a_box_edge():
+    for a, sa, b, sb, dashed in AD.ARROWS:
+        for key, side in ((a, sa), (b, sb)):
+            x, y, w, h = AD.rect(key)
+            mid = {"left": (x, y + h / 2), "right": (x + w, y + h / 2), "top": (x + w / 2, y + h), "bottom": (x + w / 2, y)}[side]
+            assert AD.edge(key, side) == mid
+    pts, _ = AD.events_path()
+    assert pts[-1] == AD.edge("val", "bottom") and pts[0] == AD.edge("sec", "bottom")
+
+
+def test_font_sizes_and_the_two_new_boxes():
+    assert AD.TITLE_FS >= 12 and AD.SUB_FS >= 10
+    titles = " ".join(v[2] for v in AD.BOXES.values())
+    assert "DuckDB" in titles and "Spark SQL local" in titles
+    assert len(AD.BOXES) == 13
+    dashed = {k for k, v in AD.BOXES.items() if v[5]}
+    assert {"duck", "sparksql"} <= dashed
+    assert ("pq", "right", "duck", "left", True) in AD.ARROWS and ("sparksql", "top", "mdb", "bottom", True) in AD.ARROWS
+    assert any(a == "cy" and b == "duck" and d for a, _, b, _, d in AD.ARROWS)
+    assert AD.EVENTS_LABEL == "events from the bulk file"
 
 
 if __name__ == "__main__":

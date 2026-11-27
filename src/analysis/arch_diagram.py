@@ -1,10 +1,11 @@
 """Draw the architecture diagram docs/figures/23_architecture.png (matplotlib only; boxes and arrows; all text is ASCII).
 
 Run from the repository root:  python src/analysis/arch_diagram.py [output.png]
-Left to right: sources -> download -> Cloud Storage -> Spark on GKE parse -> Parquet -> labeling and student classifier ->
-company-year table with XBRL -> MongoDB Atlas -> Claude with MCP. Two branches: the validation branch (outcome events and the
-registered main test) and the EDA and slides branch (figures, the ask-it-twice check, the Q&A evaluation). No data is read.
-The same diagram is written as a Mermaid block in docs/ARCHITECTURE.md and README.md; change the three together.
+Layout: the pipeline runs left to right in the top row (SEC to Parquet), turns down under Parquet and runs right to left in the
+second row (labeling, company-year table, MongoDB Atlas, Claude with MCP). A third row holds the checks (Spark SQL local, validation,
+EDA and slides); DuckDB sits at the end of the top row. Dashed boxes and arrows are checks and reads, not pipeline stages.
+Every arrow ends at the middle of a box edge. No data is read.
+The same nodes are written as a Mermaid block in README.md and docs/ARCHITECTURE.md; change the three together.
 """
 import os
 import sys
@@ -16,55 +17,94 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
 OUT = "docs/figures/23_architecture.png"
-MAIN = [("SEC EDGAR", "index, bulk file,\ndocuments, XBRL"),
-        ("Download VM", "5 requests per s,\nmanifest"),
-        ("Cloud Storage", "raw 10-K files,\n8-K Parquet shards"),
-        ("Spark on GKE", "parse, sections,\nAI sentences"),
-        ("Parquet", "sentences and\nper-file stats"),
-        ("Labeling and\nstudent classifier", "teacher labels,\nembedding student"),
-        ("Company-year table", "XBRL R&D over revenue,\nclaim-gap score"),
-        ("MongoDB Atlas", "sentences, company-\nyear, Atlas Search"),
-        ("Claude with\nMongoDB MCP", "Q&A, read-only user")]
-COLORS = ["#e8e8e8", "#e8e8e8", "#d6e4f0", "#cfe8d5", "#d6e4f0", "#f6e3b4", "#f6e3b4", "#d6e4f0", "#f0d4d4"]
+TITLE_FS, SUB_FS, NOTE_FS = 12, 10, 10
+W, H, GAP = 2.55, 1.7, 0.3
+ROW_Y = {1: 6.9, 2: 4.2, 3: 1.5}
 
 
-def box(ax, x, y, w, h, title, sub, color, dashed=False):
-    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.08", facecolor=color, edgecolor="#333333",
-                                linewidth=1.2, linestyle="--" if dashed else "-"))
-    ax.text(x + w / 2, y + h * 0.68, title, ha="center", va="center", fontsize=9, fontweight="bold")
-    ax.text(x + w / 2, y + h * 0.30, sub, ha="center", va="center", fontsize=7)
+def col_x(c):
+    return 0.2 + c * (W + GAP)
 
 
-def arrow(ax, p, q, text=None, style="-|>", rad=0.0):
-    ax.annotate("", xy=q, xytext=p, arrowprops=dict(arrowstyle=style, color="#333333", lw=1.2, connectionstyle=f"arc3,rad={rad}",
-                                                     shrinkA=0, shrinkB=0))
-    if text:
-        ax.text((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 0.12, text, ha="center", va="bottom", fontsize=7, style="italic")
+# key: (column, row, title, subtitle, fill colour, dashed)
+BOXES = {
+    "sec": (0, 1, "SEC EDGAR", "index, bulk file,\ndocuments, XBRL", "#e8e8e8", False),
+    "dl": (1, 1, "Download VM", "5 requests per second", "#e8e8e8", False),
+    "gcs": (2, 1, "Cloud Storage", "raw 10-K files,\n8-K Parquet shards", "#d6e4f0", False),
+    "spark": (3, 1, "Spark on GKE", "parse, sections,\nAI sentences", "#cfe8d5", False),
+    "pq": (4, 1, "Parquet", "sentences and\nper-file stats", "#d6e4f0", False),
+    "duck": (5, 1, "DuckDB", "Gate 2 query, SQL\nre-implementation of\nthe gap score", "#ffffff", True),
+    "label": (4, 2, "Labeling and\nstudent classifier", "Gemini teacher labels,\nstudent, routing", "#f6e3b4", False),
+    "cy": (3, 2, "Company-year\ntable", "XBRL (companyfacts.zip)\nR&D over revenue,\nclaim-gap score", "#f6e3b4", False),
+    "mdb": (2, 2, "MongoDB Atlas", "sentences, company-\nyear, Atlas Search", "#d6e4f0", False),
+    "claude": (1, 2, "Claude with\nMongoDB MCP", "Q&A, read-only user", "#f0d4d4", False),
+    "sparksql": (2, 3, "Spark SQL local", "reads the Parquet; same\ncount as MongoDB", "#ffffff", True),
+    "val": (3, 3, "Validation", "outcome events,\nregistered main test", "#e3d4f0", False),
+    "eda": (4, 3, "EDA, slides,\nchecks", "figures 14 to 22,\nQ&A evaluation", "#ffffff", True),
+}
+
+
+def rect(key):
+    c, r, *_ = BOXES[key]
+    return col_x(c), ROW_Y[r], W, H
+
+
+def edge(key, side):
+    """Middle of one edge of a box: side is left, right, top or bottom."""
+    x, y, w, h = rect(key)
+    return {"left": (x, y + h / 2), "right": (x + w, y + h / 2), "top": (x + w / 2, y + h), "bottom": (x + w / 2, y)}[side]
+
+
+# (from box, side, to box, side, dashed)
+ARROWS = [("sec", "right", "dl", "left", False), ("dl", "right", "gcs", "left", False), ("gcs", "right", "spark", "left", False),
+          ("spark", "right", "pq", "left", False), ("pq", "bottom", "label", "top", False), ("label", "left", "cy", "right", False),
+          ("cy", "left", "mdb", "right", False), ("mdb", "left", "claude", "right", False), ("cy", "bottom", "val", "top", False),
+          ("val", "right", "eda", "left", False), ("pq", "right", "duck", "left", True), ("cy", "top", "duck", "bottom", True),
+          ("sparksql", "top", "mdb", "bottom", True)]
+EVENTS_LABEL = "events from the bulk file"
+
+
+def events_path():
+    """Polyline from the bottom of SEC down, right under the third row and up into the bottom of the validation box."""
+    sx, sy = edge("sec", "bottom")
+    vx, vy = edge("val", "bottom")
+    low = ROW_Y[3] - 0.55
+    return [(sx, sy), (sx, low), (vx, low), (vx, vy)], ((sx + vx) / 2, low)
+
+
+def box(ax, key):
+    c, r, title, sub, color, dashed = BOXES[key]
+    x, y, w, h = rect(key)
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.1", facecolor=color, edgecolor="#333333", linewidth=1.3,
+                                linestyle="--" if dashed else "-"))
+    ax.text(x + w / 2, y + h - 0.12, title, ha="center", va="top", fontsize=TITLE_FS, fontweight="bold")
+    ax.text(x + w / 2, y + 0.12, sub, ha="center", va="bottom", fontsize=SUB_FS)
+
+
+def arrow(ax, p, q, dashed=False):
+    ax.annotate("", xy=q, xytext=p, arrowprops=dict(arrowstyle="-|>", color="#333333", lw=1.4, linestyle="--" if dashed else "-",
+                                                     shrinkA=0, shrinkB=0, mutation_scale=16))
 
 
 def draw(out=OUT):
-    fig, ax = plt.subplots(figsize=(17.8, 6.2))
-    ax.set_xlim(0, 17.8)
-    ax.set_ylim(0, 6.2)
+    fig, ax = plt.subplots(figsize=(17.4, 9.4))
+    ax.set_xlim(0, 17.4)
+    ax.set_ylim(0, 9.6)
     ax.axis("off")
-    w, h, gap, y = 1.65, 1.25, 0.32, 3.6
-    xs = [0.2 + i * (w + gap) for i in range(len(MAIN))]
-    for (title, sub), x, c in zip(MAIN, xs, COLORS):
-        box(ax, x, y, w, h, title, sub, c)
-    for i in range(len(MAIN) - 1):
-        arrow(ax, (xs[i] + w + 0.02, y + h / 2), (xs[i + 1] - 0.02, y + h / 2))
-    # validation branch: events from the SEC bulk file and the company-year table feed the registered main test
-    vx, vy = xs[6] - 0.1, 1.45
-    box(ax, vx, vy, 2.1, 1.25, "Validation", "outcome events (Item 4.02,\nNT 10-K, 10-K/A), main test", "#e3d4f0")
-    arrow(ax, (xs[6] + w / 2, y - 0.02), (vx + 0.75, vy + 1.27))
-    arrow(ax, (xs[0] + w / 2, y - 0.02), (vx - 0.02, vy + 0.62), "events from the bulk file", rad=0.25)
-    # EDA and slides branch
-    ex = xs[8] - 0.85
-    box(ax, ex, vy, 2.4, 1.25, "EDA, slides, checks", "figures 14 to 22, Q&A evaluation,\nask it twice (Spark SQL local\nagainst MongoDB)", "#e8e8e8", dashed=True)
-    arrow(ax, (vx + 2.12, vy + 0.62), (ex - 0.02, vy + 0.62))
-    arrow(ax, (xs[7] + w / 2, y - 0.02), (xs[7] + w / 2 + 0.2, vy + 1.27), rad=0.0)
-    ax.text(0.2, 0.55, "Solid boxes: pipeline stages. Dashed box: analysis and reporting. Not used: Airflow, Pub/Sub, Neo4j.", fontsize=8, style="italic")
-    ax.set_title("AI-Washing Radar: pipeline from SEC filings to the Q&A access layer", fontsize=11, fontweight="bold")
+    for key in BOXES:
+        box(ax, key)
+    for a, sa, b, sb, dashed in ARROWS:
+        arrow(ax, edge(a, sa), edge(b, sb), dashed)
+    pts, mid = events_path()
+    for p, q in zip(pts[:-2], pts[1:-1]):
+        ax.plot([p[0], q[0]], [p[1], q[1]], color="#333333", lw=1.4)
+    arrow(ax, pts[-2], pts[-1])
+    ax.plot([pts[-3][0], pts[-2][0]], [pts[-3][1], pts[-2][1]], color="#333333", lw=1.4)
+    ax.text(mid[0], mid[1], EVENTS_LABEL, ha="center", va="center", fontsize=NOTE_FS, style="italic",
+            bbox=dict(facecolor="white", edgecolor="none", pad=2))
+    ax.text(0.2, 0.2, "Solid boxes: pipeline stages. Dashed boxes and arrows: checks and reads. Not used: Airflow, Pub/Sub, Neo4j.",
+            fontsize=NOTE_FS, style="italic")
+    ax.set_title("AI-Washing Radar: pipeline from SEC filings to the Q&A access layer", fontsize=14, fontweight="bold")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     fig.savefig(out, dpi=110, bbox_inches="tight")
     plt.close(fig)

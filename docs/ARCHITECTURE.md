@@ -28,14 +28,15 @@ flowchart LR
   GCS --> SP["Spark on GKE: parse, sections, AI sentences"]
   SP --> PQ["Parquet: sentences and per-file stats"]
   PQ --> CL["Labeling and student classifier"]
-  CL --> CY["Company-year table: XBRL R&D over revenue, claim-gap score"]
+  CL --> CY["Company-year table: XBRL (companyfacts.zip) R&D over revenue, claim-gap score"]
   CY --> MDB["MongoDB Atlas with Atlas Search"]
   MDB --> CLA["Claude with MongoDB MCP: Q&A"]
-  SEC -. "outcome events" .-> VAL["Validation: registered main test"]
+  SEC -. "events from the bulk file" .-> VAL["Validation: outcome events, registered main test"]
   CY --> VAL
   VAL --> EDA["EDA, slides, checks"]
-  MDB --> EDA
-  PQ -. "ask it twice: Spark SQL local" .-> EDA
+  PQ -.-> DUCK["DuckDB: Gate 2 query, SQL re-implementation of the gap score"]
+  CY -.-> DUCK
+  SSQL["Spark SQL local: reads the Parquet; same count as MongoDB"] -.-> MDB
 ```
 
 ## Tools and their jobs
