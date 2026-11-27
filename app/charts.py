@@ -40,17 +40,25 @@ def nudge(values, lo, hi, plot_px, min_gap=16):
     return [round(shift[i], 1) for i in range(len(values))]
 
 
-def lines(long, ytitle, domain, colors, dashes=None, height=380, xtitle="Filing year", ydomain=None, direct=None, orient="bottom", legend_columns=None):
-    """Line chart. direct: None for a legend, or a format string such as '{s} {v:.1f}%' for labels at the line ends (no legend)."""
+def lines(long, ytitle, domain, colors, dashes=None, height=380, xtitle="Filing year", ydomain=None, direct=None, orient="bottom", legend_columns=None,
+          widths=None, yticks=None, yformat=None, extras=(), labels=None, right_pad=12):
+    """Line chart. direct: None for a legend, or a format string such as '{s} {v:.1f}%' for labels at the line ends (no legend).
+    widths: stroke width per series; yticks: tick values; extras: more layers (for example error bars); labels: {series: format} that replaces
+    direct for one series (a newline in the format makes a second line)."""
     years = _order(long, "year")
     yscale = alt.Scale(domain=ydomain, clamp=True, nice=False) if ydomain else alt.Scale(zero=True)
     x = alt.X("year:N", sort=years, title=xtitle, axis=alt.Axis(labelAngle=0, labelLimit=200, labelExpr=SPLIT))
-    y = alt.Y("value:Q", title=ytitle, scale=yscale)
+    axis_kw = {k: v for k, v in (("values", yticks), ("format", yformat)) if v}
+    axis = alt.Axis(**axis_kw)
+    y = alt.Y("value:Q", title=ytitle, scale=yscale, axis=axis)
     color = alt.Color("series:N", scale=alt.Scale(domain=domain, range=colors), title=None, legend=None if direct else alt.Legend(title=None, orient=orient, columns=legend_columns or 0))
     enc = dict(x=x, y=y, color=color, tooltip=["year", "series", "value"])
     if dashes:
         enc["strokeDash"] = alt.StrokeDash("series:N", scale=alt.Scale(domain=domain, range=dashes), legend=None)
-    base = alt.Chart(long).mark_line(point=alt.OverlayMarkDef(filled=True, size=55), strokeWidth=LINE_W).encode(**enc)
+    if widths:
+        enc["strokeWidth"] = alt.StrokeWidth("series:N", scale=alt.Scale(domain=domain, range=widths), sort=domain, legend=None)
+    base = alt.Chart(long).mark_line(point=alt.OverlayMarkDef(filled=True, size=55)).encode(**enc)
+    base = base.mark_line(point=alt.OverlayMarkDef(filled=True, size=55), strokeWidth=LINE_W) if not widths else base
     props = dict(width="container", height=height)
     if not direct:
         return style(base.properties(**props), orient)
@@ -59,19 +67,23 @@ def lines(long, ytitle, domain, colors, dashes=None, height=380, xtitle="Filing 
     lo, hi = (ydomain if ydomain else (0.0, max(vals) * 1.08))
     plot_px = max(height - 70, 60)
     last["ypos"] = [v - dy / plot_px * (hi - lo) for v, dy in zip(vals, nudge(vals, lo, hi, plot_px))]   # moved down in data units
-    last["label"] = [direct.format(s=s, v=v) for s, v in zip(last["series"], last["value"])]
-    txt = alt.Chart(last).mark_text(align="left", dx=10, fontSize=FS, fontWeight="bold").encode(
-        x=alt.X("year:N", sort=years), y=alt.Y("ypos:Q", scale=yscale), text="label:N",
-        color=alt.Color("series:N", scale=alt.Scale(domain=domain, range=colors), legend=None))
-    return style(alt.layer(base, txt).properties(padding={"left": 8, "right": 170, "top": 12, "bottom": 8}, **props))
+    texts = [(labels or {}).get(s, direct).format(s=s, v=v).split("\n") for s, v in zip(last["series"], last["value"])]
+    last["label"] = [t[0] for t in texts]
+    last["label2"] = [t[1] if len(t) > 1 else "" for t in texts]
+    enc_t = dict(x=alt.X("year:N", sort=years), y=alt.Y("ypos:Q", scale=yscale), color=alt.Color("series:N", scale=alt.Scale(domain=domain, range=colors), legend=None))
+    txt = alt.Chart(last).mark_text(align="left", dx=10, fontSize=FS, fontWeight="bold").encode(text="label:N", **enc_t)
+    layers = [base, *extras, txt]
+    if (last["label2"] != "").any():
+        layers.append(alt.Chart(last[last["label2"] != ""]).mark_text(align="left", dx=10, dy=18, fontSize=FS, fontWeight="bold").encode(text="label2:N", **enc_t))
+    return style(alt.layer(*layers).properties(padding={"left": 8, "right": right_pad, "top": 12, "bottom": 8}, **props))
 
 
 def chart14(long, height=440):
     dom = ["25th percentile", "median", "75th percentile", "95th percentile"]
-    return lines(long, "AI sentences per 10-K (count)", dom, ["#6FA3C0", BLUE, "#1B4A66", "#8A8F98"], [[4, 3], [1, 0], [4, 3], [1, 0]], height)
+    return lines(long, "AI sentences per 10-K (count)", dom, ["#8DB8D3", BLUE, "#1B4A66", "#5B9BC0"], [[4, 3], [1, 0], [4, 3], [1, 0]], height, direct="{s}")
 
 
-def chart15(long, height=230):
+def chart15(long, height=215):
     dom = ["concrete", "vague", "risk"]
     ch = alt.Chart(long).mark_bar(cornerRadiusEnd=4).encode(
         x=alt.X("year:N", sort=_order(long, "year"), title="Filing year", axis=alt.Axis(labelAngle=0, labelLimit=200, labelExpr=SPLIT)),
@@ -82,19 +94,25 @@ def chart15(long, height=230):
 
 
 def chart16(long, height=440):
-    """Concrete share by year; the y axis runs from 40 to 65, not from zero (the page says so)."""
+    """Concrete share by year; the y axis runs from 30 to 65, not from zero (the page says so). Teacher batch 1 carries Wilson 95% bars."""
     dom = ["All companies", "Fixed panel", "Teacher batch 1"]
-    long = long[["year", "series", "value"]]
-    return lines(long, "Concrete share (percent)", dom, [BLUE, "#7FB0CE", "#52606D"], [[1, 0], [5, 4], [1, 0]], height, ydomain=(40, 65), direct="{s} {v:.1f}%")
+    yscale = alt.Scale(domain=(30, 65), clamp=True, nice=False)
+    ci = long.dropna(subset=["ci_low"])
+    bars = alt.Chart(ci).mark_errorbar(ticks=True, color="#4A5568", thickness=1.5, size=8).encode(
+        x=alt.X("year:N", sort=_order(long, "year")), y=alt.Y("ci_low:Q", scale=yscale, title="Concrete share (percent)"), y2="ci_high:Q")
+    return lines(long, "Concrete share (percent)", dom, [BLUE, "#7FB0CE", "#4A5568"], [[1, 0], [5, 4], [2, 4]], height, ydomain=(30, 65), direct="{s} {v:.1f}%",
+                 widths=[2.5, 2.5, 2], yticks=list(range(30, 70, 5)), extras=[bars], labels={"Teacher batch 1": "Teacher batch 1\n(about 200 sentences a year)"}, right_pad=12)
 
 
-def chart17(long, height=250):
+def chart17(long, height=200):
     return lines(long, "10-Ks (percent)", ["AI sentences", "No AI sentences"], [BLUE, GREY], None, height, orient="top", legend_columns=1)  # a legend: the card is too narrow for end labels
 
 
 def chart19(long, height=440):
     dom = ["25th percentile", "median", "75th percentile"]
-    return lines(long, "Gap score (rank difference)", dom, ["#6FA3C0", BLUE, "#1B4A66"], [[4, 3], [1, 0], [4, 3]], height, "Filing year (n = 10-Ks)", direct="{s}")
+    ticks = [round(-0.3 + 0.1 * i, 1) for i in range(7)]
+    return lines(long, "Gap score (rank difference)", dom, ["#8DB8D3", BLUE, "#1B4A66"], [[4, 3], [1, 0], [4, 3]], height, "Filing year (n = 10-Ks)", ydomain=(-0.3, 0.3),
+                 direct="{s}", yticks=ticks, yformat=".1f")
 
 
 def chart20(long, height=200):

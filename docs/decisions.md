@@ -778,3 +778,16 @@ Docs only. M unless marked.
 - Fallbacks: 63c06b3 (five tabs) and 16ec2ca (six pages, dark sidebar); the commit of this entry is the third. A polish round follows, stop point 2026-11-30.
 - The owner has seen the screenshots (reduced to 800 px wide), not reviewed the page in a full browser.
 - No company name, sentence text or connection string in this entry.
+
+## 2026-11-27 Dashboard polish
+- Layout: the content is limited to 1240 px and centred (216 px side margins at 1920 x 1080); the cards are as tall as their content, so there is no blank band inside a card (the page below the cards is empty at 1920 x 1080).
+- Figure 16: the Wilson 95 percent bars of the teacher-label line are back, and the concrete share axis runs from 30 to 65; the page says that the axis does not start at zero.
+- Colour: grey (#8A8F98) is used only for "no AI sentences" and "run 1"; a test walks every chart specification and enforces it. No red or green (tested).
+- Ticks: every 5 points on Trends and every 0.1 on Gap and events.
+- The test page: a table by filing year (590 10-Ks and 14 events, 647 and 18, 713 and 17, 750 and 12) read from docs/results/gap_main_test.md and tested against that file (counts only; the totals are 2,700 10-Ks and 61 events).
+- Checks (M): browser-pane check by the assistant at 1280 x 720 (six pages, no scrolling, equal card heights, 0 console messages) and at 1920 x 1080 for Home and The test only. The owner looked at the real page and agreed.
+- Not checked by the assistant: the Trends section options (MD&A and Risk Factors), and 1920 x 1080 for the other four pages. Screenshots from the preview pane are reduced images (800 px wide).
+- Versions (M): the tests ran with Streamlit 1.58.0 and Altair 6.0.0; the browser checks ran with Streamlit 1.67.0 and Altair 6.3.0.
+- Fallbacks: 63c06b3 (five tabs), 16ec2ca (six pages, dark sidebar), a3bafd1 (style B); the commit of this entry is the polished version.
+- Recording: use a browser window of about 1280 x 720 and restart the server first (Streamlit does not reload app/charts.py and app/data.py).
+- No company name, sentence text or connection string in this entry.

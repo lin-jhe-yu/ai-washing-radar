@@ -41,7 +41,7 @@ section[data-testid="stSidebar"] > div {width: 248px !important;}
 [data-testid="stSidebarNavLink"]:hover {background: rgba(31,41,51,0.04);}
 [data-testid="stSidebarNavLink"][aria-current="page"] {background: var(--pill); color: var(--blue); font-weight: 600;}
 [data-testid="stSidebarNavLink"][aria-current="page"] span {color: var(--blue); font-weight: 600;}
-[data-testid="stMainBlockContainer"] {padding: 40px 32px 24px 32px; max-width: 100%; min-height: 100vh; display: flex; flex-direction: column; box-sizing: border-box;}
+[data-testid="stMainBlockContainer"] {padding: 40px 32px 24px 32px; max-width: 1240px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; box-sizing: border-box;}
 [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0;}
 .pt {font-size: 28px; line-height: 40px; font-weight: 700; color: var(--text);}
 .ps {font-size: 15px; line-height: 24px; color: var(--sec); margin: 0 0 8px 0;}
@@ -51,7 +51,15 @@ section[data-testid="stSidebar"] > div {width: 248px !important;}
 .st-key-row [data-testid="stColumn"] {display: flex; flex-direction: column;}
 .st-key-row [data-testid="stColumn"] > [data-testid="stVerticalBlock"] {flex: 1 1 auto; display: flex; flex-direction: column;}
 .st-key-card_l, .st-key-card_r {flex: 1 1 auto; background: #FFFFFF; border-radius: 20px; box-shadow: var(--shadow); padding: 24px; box-sizing: border-box;}
+.st-key-card_l {justify-content: center;}
 .st-key-card_r > [data-testid="stLayoutWrapper"] {margin-top: auto;}
+[data-testid="stExpander"] {border: 1px solid #E3E7EB; border-radius: 12px; background: transparent; margin-top: 8px;}
+[data-testid="stExpander"] summary {font-size: 15px; padding: 4px 12px;}
+[data-testid="stExpander"] summary p {font-size: 15px;}
+.tbl {border-collapse: collapse; width: 100%; font-size: 14px; margin: 4px 0 8px 0;}
+.tbl th {text-align: right; font-weight: 600; color: var(--sec); padding: 2px 8px; border-bottom: 1px solid #E3E7EB;}
+.tbl td {text-align: right; padding: 2px 8px; color: var(--text);}
+.tbl th:first-child, .tbl td:first-child {text-align: left;}
 [data-testid="stLayoutWrapper"]:has(> .st-key-row), .st-key-row > [data-testid="stLayoutWrapper"], .st-key-row [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {flex: 1 1 auto; display: flex; flex-direction: column;}
 .kpi {background: #FFFFFF; border-radius: 20px; box-shadow: var(--shadow); padding: 24px; height: 136px; box-sizing: border-box; margin-bottom: 16px;}
 .kpi .v {font-size: 32px; line-height: 40px; font-weight: 700; color: var(--text);}
@@ -81,7 +89,9 @@ def esc(t):
 
 @st.cache_data
 def load_all():
-    return {fig: D.load(fig) for fig in D.CSV_FILES}, D.load_findings()
+    frames = {fig: D.load(fig) for fig in D.CSV_FILES}
+    frames["by_year"] = D.main_test_by_year()
+    return frames, D.load_findings()
 
 
 def md(h):
@@ -104,8 +114,9 @@ def badges(page, findings):
     figs = D.HEADLINES[page][1]
     tags = sorted({findings.get(f, ("", "?"))[1] for f in figs})
     parts = "".join(f'<span class="bd bd-{t}">{t}</span>{TAGS.get(t, "")}' for t in tags if t in TAGS)
+    label = f"Figure {figs[0]}" if len(figs) == 1 else f"Figures {', '.join(str(f) for f in figs)}"
     with st.container(key="badges"):
-        md(f'<div class="badges">Figures {", ".join(str(f) for f in figs)}{parts}</div>')
+        md(f'<div class="badges">{label}{parts}</div>')
 
 
 def chart(ch):
@@ -164,10 +175,12 @@ def page_data():
         chart(C.chart14(D.long14(fr[14])))
 
     def right():
-        bullets(["Any R&D value, AI against no-AI 10-Ks: 52.8% against 31.2% (2022), 42.1% against 25.9% (2026).",
-                 f"R&D over revenue: median {s['median']:.3f}; {s['share_above_1_pct']:.1f}% above 1."])
+        bullets(["Any R&D value: AI 10-Ks 52.8%, no-AI 10-Ks 31.2% (2022); 42.1% and 25.9% (2026).",
+                 "10-Ks with AI text: 1,308 (2022), 3,840 (2026)."])
         md('<div class="stitle">10-Ks with any R&amp;D value (figure 17)</div>')
         chart(C.chart17(D.long17(fr[17])))
+        with st.expander("R&D over revenue (figure 18)"):
+            st.write(f"Median {s['median']:.3f}; {s['share_above_1_pct']:.1f}% of the 10-Ks with a ratio have R&D above revenue; {int(s['ten_ks_with_ratio']):,} 10-Ks with a ratio.")
         banner("2026 is a partial year.", "caution")
         badges("Data", findings)
     row(left, right)
@@ -179,7 +192,7 @@ def page_trends():
 
     def left():
         chart(C.chart16(D.long16(fr[16])))
-        md('<div class="note">The y axis does not start at zero (it runs from 40 to 65 percent). Business and MD&amp;A, after routing; teacher batch 1 is a labeled sample.</div>')
+        md('<div class="note">The y axis does not start at zero (it runs from 30 to 65 percent). Business and MD&amp;A, after routing; teacher batch 1 is a labeled sample.</div>')
 
     def right():
         bullets(["2022: all companies 57.0%, fixed panel 59.1%, teacher batch 1 53.1%.",
@@ -214,12 +227,16 @@ def page_test():
     page_header("The test")
 
     def left():
-        chart(C.chart21(D.forest21(fr[21]), height=440))
+        chart(C.chart21(D.forest21(fr[21]), height=340))
+        md('<div class="k">How to read</div>')
+        bullets(["The dot is the estimate; the line is the 95 percent interval.", "The dashed line at 1 means no association.",
+                 "The interval includes 1, so no association was detected."])
 
     def right():
         bullets([f"Odds ratio per 0.1 of gap {m['odds_ratio']:.4f}, 95% company-level bootstrap interval [{m['ci_low']:.4f}, {m['ci_high']:.4f}].",
-                 f"{m['ten_ks']:,} 10-Ks and {m['events']} events from 54 companies; the interval includes 1.",
-                 "A null result is reported as it is: only large associations could have been detected."])
+                 f"{m['ten_ks']:,} 10-Ks and {m['events']} events from 54 companies."])
+        rows = "".join(f"<tr><td>{int(r.filing_year)}</td><td>{int(r.ten_ks):,}</td><td>{int(r.events)}</td></tr>" for r in fr["by_year"].itertuples())
+        md(f'<div class="stitle">10-Ks and events by filing year (docs/results/gap_main_test.md)</div><table class="tbl"><tr><th>Filing year</th><th>10-Ks</th><th>Events</th></tr>{rows}</table>')
         banner("No association detected; only large associations could have been detected.", "result")
         badges("The test", findings)
     row(left, right)

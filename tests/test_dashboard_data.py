@@ -131,7 +131,12 @@ def test_streamlit_app_runs_without_an_exception():
                  "Sources: docs/figures/data"):
         assert word in seen["Home"], word
     assert "source: docs/FACTS.md" not in seen["Home"]
-    assert "does not start at zero" in seen["Trends"]
+    assert "does not start at zero" in seen["Trends"] and "from 30 to 65 percent" in seen["Trends"]
+    assert ">Figure 21<" in seen["The test"].replace("</span>", "<") or "Figure 21<span" in seen["The test"]
+    assert "Figures 14, 17, 18<span" in seen["Data"] and "Figures 15, 16<span" in seen["Trends"]
+    for word in ("The dot is the estimate; the line is the 95 percent interval.", "The dashed line at 1 means no association.",
+                 "The interval includes 1, so no association was detected.", "<td>2025</td><td>750</td><td>12</td>"):
+        assert word in seen["The test"], word
 
 
 def test_headline_numbers_appear_in_the_finding_text():
@@ -187,6 +192,61 @@ def test_no_colour_in_the_css_or_in_the_chart_specs_is_red_or_green():
     assert len(colours) > 15
     bad = sorted(c for c in colours if is_red_or_green(c))
     assert bad == [], bad
+
+
+def all_chart_specs():
+    import charts as C
+    return [C.chart14(D.long14(D.load(14))), C.chart15(D.long15(D.load(15), "Business")), C.chart16(D.long16(D.load(16))), C.chart17(D.long17(D.load(17))),
+            C.chart19(D.long19(D.load(19))), C.chart20(D.long20(D.load(20), 12)), C.chart21(D.forest21(D.load(21))), C.chart22(D.long22(D.load(22)))]
+
+
+def test_grey_is_only_used_for_no_ai_sentences_and_run_1():
+    """#8A8F98 may colour only the series 'No AI sentences' and 'Run 1': checked in every scale of every chart and in marks and the CSS."""
+    import charts as C
+    allowed = {"No AI sentences", "Run 1"}
+    grey = C.GREY.upper()
+    found = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            dom, rng = node.get("domain"), node.get("range")
+            if isinstance(dom, list) and isinstance(rng, list) and len(dom) == len(rng):
+                for d, r in zip(dom, rng):
+                    if isinstance(r, str) and r.upper() == grey:
+                        found.append(d)
+            for k, v in node.items():
+                if isinstance(v, str) and v.upper() == grey and k in ("color", "fill", "stroke"):
+                    found.append(f"mark {k}")
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    for ch in all_chart_specs():
+        walk(ch.to_dict())
+    assert found, "the grey series must exist (no-AI and run 1)"
+    assert set(found) <= allowed, sorted(set(found) - allowed)
+    assert {"No AI sentences", "Run 1"} <= set(found)
+    assert grey not in open("app/streamlit_app.py", encoding="utf-8").read().upper()
+
+
+def test_main_test_table_by_filing_year_equals_the_results_file():
+    t = D.main_test_by_year()
+    assert t.to_dict("records") == [{"filing_year": 2022, "ten_ks": 590, "events": 14}, {"filing_year": 2023, "ten_ks": 647, "events": 18},
+                                    {"filing_year": 2024, "ten_ks": 713, "events": 17}, {"filing_year": 2025, "ten_ks": 750, "events": 12}]
+    text = open("docs/results/gap_main_test.md", encoding="utf-8").read()
+    for r in t.itertuples():
+        assert f"| {r.filing_year} | {r.ten_ks} | {r.events} |" in text
+    m = D.main21(D.load(21))
+    assert int(t["ten_ks"].sum()) == m["ten_ks"] == 2700 and int(t["events"].sum()) == m["events"] == 61
+    import tempfile
+    d = tempfile.mkdtemp()
+    open(os.path.join(d, "x.md"), "w").write("no table here\n")
+    try:
+        D.main_test_by_year(os.path.join(d, "x.md"))
+    except D.DashboardDataError:
+        pass
+    else:
+        raise AssertionError("must stop")
 
 
 def test_every_chart_builds_a_vega_spec():

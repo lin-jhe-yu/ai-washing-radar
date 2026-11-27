@@ -11,6 +11,7 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "docs", "figures", "data")
 FINDINGS = os.path.join(ROOT, "docs", "results", "eda_findings.md")
+GAP_MAIN_TEST = os.path.join(ROOT, "docs", "results", "gap_main_test.md")
 PARTIAL_YEAR = 2026
 
 CSV_FILES = {14: "14_ai_sentences_per_10k.csv", 15: "15_labels_by_section_year.csv", 16: "16_concrete_share_by_year.csv",
@@ -233,6 +234,20 @@ def long22(df):
 def forest21(df):
     m = main21(df)
     return pd.DataFrame({"label": ["Gap score"], "odds_ratio": [m["odds_ratio"]], "low": [m["ci_low"]], "high": [m["ci_high"]]})
+
+
+def main_test_by_year(path=GAP_MAIN_TEST):
+    """10-Ks and events by filing year: the table '| filing year | 10-Ks | events |' of docs/results/gap_main_test.md (counts only)."""
+    if not os.path.exists(path):
+        raise DashboardDataError(f"missing {path}")
+    rows = []
+    for ln in open(path, encoding="utf-8").read().splitlines():
+        m = re.match(r"\|\s*(\d{4})\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*$", ln)
+        if m:
+            rows.append((int(m.group(1)), int(m.group(2)), int(m.group(3))))
+    if not rows:
+        raise DashboardDataError(f"no table of 10-Ks and events by filing year in {path}")
+    return pd.DataFrame(rows, columns=["filing_year", "ten_ks", "events"])
 
 
 def headline_numbers(text):
