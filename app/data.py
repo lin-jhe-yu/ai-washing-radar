@@ -188,11 +188,12 @@ def long14(df):
     return _long(trend14(df))
 
 
-def long15(df, section):
-    """Share of concrete, vague and risk sentences by year; the year label carries the number of sentences."""
+def long15(df, section, with_n=False):
+    """Share of concrete, vague and risk sentences by year; with_n adds the number of sentences to the year label (second line)."""
     g = df[df["section"] == section]
     t = labels15(df, section)
-    t.index = [f"{year_label(y)}\nn={int(n):,}" for y, n in zip(g["filing_year"], g["sentences"])]
+    if with_n:
+        t.index = [f"{year_label(y)}\nn={int(n):,}" for y, n in zip(g["filing_year"], g["sentences"])]
     return _long(t)
 
 

@@ -110,20 +110,28 @@ def test_streamlit_app_runs_without_an_exception():
         print("SKIP test_streamlit_app_runs_without_an_exception: streamlit is not installed")
         return
     from streamlit.testing.v1 import AppTest
+    from streamlit.util import calc_hash
     at = AppTest.from_file("app/streamlit_app.py", default_timeout=60).run()
     assert not at.exception, [e.value for e in at.exception]
-    assert list(at.sidebar.radio[0].options) == D.PAGES == ["Home", "Data", "Trends", "Gap and events", "The test", "Q&A"]
+    # st.navigation pages: AppTest has no public call for them; the page hash is the hash of the url path (streamlit.navigation.page).
+    paths = {"Home": "", "Data": "data", "Trends": "trends", "Gap and events": "gap-and-events", "The test": "the-test", "Q&A": "qa"}
+    assert list(paths) == D.PAGES == ["Home", "Data", "Trends", "Gap and events", "The test", "Q&A"]
     seen = {}
-    for page in D.PAGES:
-        at.sidebar.radio[0].set_value(page).run()
+    for page, path in paths.items():
+        at._page_hash = calc_hash(path)
+        at.run()
         assert not at.exception, (page, [e.value for e in at.exception])
         seen[page] = " ".join(m.value for m in at.markdown)
-        if page != "Home":
-            assert 'class="headline"' in seen[page] and "badge-M" in seen[page], page
+        assert 'class="pt"' in seen[page] and 'class="bd bd-M"' in seen[page], page
+    assert 'class="pt">Overview<' in seen["Home"] and 'class="pt">The test<' in seen["The test"]
     assert "No association detected; only large associations could have been detected." in seen["The test"]
+    assert "No association detected; only large associations could have been detected." in seen["Home"]
     assert "Different setups; 25 questions written by the assistant; not a controlled comparison." in seen["Q&A"]
-    for word in ("145,414", "12,342", "3,622", "61 events", "1.05", "does not accuse any company of fraud", "not sentiment analysis"):
+    for word in ("145,414", "12,342", "3,622", "from 54 companies", "1.05", "[0.96, 1.15]", "A fraud detector", "A sentiment analysis", "A check of whether a claim is true",
+                 "Sources: docs/figures/data"):
         assert word in seen["Home"], word
+    assert "source: docs/FACTS.md" not in seen["Home"]
+    assert "does not start at zero" in seen["Trends"]
 
 
 def test_headline_numbers_appear_in_the_finding_text():
@@ -153,6 +161,32 @@ def test_colours_use_no_red_or_green():
         assert not (g > r + 40 and g > b + 40), c                            # green
     cfg = open(".streamlit/config.toml", encoding="utf-8").read()
     assert 'base = "light"' in cfg and 'primaryColor = "#2B6F97"' in cfg
+
+
+def is_red_or_green(hexcolor):
+    import colorsys
+    r, g, b = (int(hexcolor[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    deg = h * 360
+    if s < 0.25 or v < 0.2:
+        return False
+    return deg <= 20 or deg >= 340 or 75 <= deg <= 165
+
+
+def test_no_colour_in_the_css_or_in_the_chart_specs_is_red_or_green():
+    import json
+    import re
+    import charts as C
+    assert is_red_or_green("#FF0000") and is_red_or_green("#00AA00") and not is_red_or_green("#2B6F97") and not is_red_or_green("#B5651D")
+    src = open("app/streamlit_app.py", encoding="utf-8").read()
+    colours = set(re.findall(r"#[0-9A-Fa-f]{6}\b", src))
+    specs = [C.chart14(D.long14(D.load(14))), C.chart15(D.long15(D.load(15), "Business")), C.chart16(D.long16(D.load(16))), C.chart17(D.long17(D.load(17))),
+             C.chart19(D.long19(D.load(19))), C.chart20(D.long20(D.load(20), 12)), C.chart21(D.forest21(D.load(21))), C.chart22(D.long22(D.load(22)))]
+    for ch in specs:
+        colours |= set(re.findall(r"#[0-9A-Fa-f]{6}\b", json.dumps(ch.to_dict())))
+    assert len(colours) > 15
+    bad = sorted(c for c in colours if is_red_or_green(c))
+    assert bad == [], bad
 
 
 def test_every_chart_builds_a_vega_spec():

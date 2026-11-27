@@ -767,3 +767,14 @@ Docs only. M unless marked.
 - Next: a visual polish (style "B" with a pale blue active navigation pill) is planned, stop point 2026-11-30; if it does not work out, this version stays.
 - Operation: Streamlit does not reload imported modules (app/charts.py, app/data.py), so restart the server after a code change and before recording.
 - No company name, sentence text or connection string in this entry.
+
+## 2026-11-27 Dashboard visual style B
+- Style: page #F5F5F7, white cards with 20 px radius and soft shadows, a 248 px light grey sidebar, the active navigation item as a pale blue pill with blue text; navigation with st.navigation and Material icons; one title and one subtitle per page; 32 px KPI numbers on Home; M, E, A badges at the bottom of the right card. No red or green (tested).
+- Charts: direct labels at the line ends for charts with two or three series (figures 16 and 19), a plain legend where the card is too narrow (figure 17) or the chart is a bar chart; the concrete share line chart (figure 16) has a y axis from 40 to 65 and the page says that it does not start at zero.
+- Fit (M, browser pane): every page fits 1280 x 720 without scrolling (scrollHeight equal to clientHeight) and the two cards of a row have equal height. At 1920 x 1080 the cards fill the window (right margin 32 px, the page padding), but the charts keep a fixed height, so the cards show blank space below the chart. An attempt to let the charts fill the card (height "container") collapsed them and was reverted.
+- Left out of the dashboard pages, still present elsewhere: the Wilson bars of the teacher-label line (figure 16: in the PNG figure and its CSV), the sentence counts under the bars (figure 15: in the PNG figure; the function D.long15 can still produce them), and the median bullet of figure 14 (the numbers are in the finding text of docs/results/eda_findings.md and in the Data page subtitle).
+- Tests: the AppTest loads all six pages and finds the two required sentences; Streamlit has no public AppTest call for st.navigation pages, so the test sets the private attribute _page_hash to the hash of the page's url path (this may break with another Streamlit version).
+- Versions (M): the tests ran with streamlit 1.58.0 and altair 6.0.0 (system environment); the browser checks ran with streamlit 1.67.0 and altair 6.3.0 (author's dashboard environment). No pin.
+- Fallbacks: 63c06b3 (five tabs) and 16ec2ca (six pages, dark sidebar); the commit of this entry is the third. A polish round follows, stop point 2026-11-30.
+- The owner has seen the screenshots (reduced to 800 px wide), not reviewed the page in a full browser.
+- No company name, sentence text or connection string in this entry.

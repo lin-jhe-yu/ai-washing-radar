@@ -132,9 +132,9 @@ On this workload the cluster was slower than one machine at equal task slots, an
 
 ## Dashboard
 
-A minimal Streamlit dashboard shows figures 14 to 22 as charts on six pages, one screen each, with a dark sidebar for navigation and a light page theme:
+A minimal Streamlit dashboard shows figures 14 to 22 as charts on six pages, one screen each, with a light grey sidebar for navigation (st.navigation; the active page is a pale blue pill) and soft white cards on a light page:
 
-- Home: five headline numbers and the framing (no accusation of fraud, not sentiment analysis, how specific a claim is, low power).
+- Home (Overview): five headline numbers, the key finding (forest plot) and what the project is and is not (not a fraud detector, not sentiment analysis, not a check of whether a claim is true).
 - Data: AI sentences per 10-K, XBRL coverage and R&D over revenue (figures 14, 17, 18).
 - Trends: labels by section and year, concrete share by year (figures 15, 16).
 - Gap and events: the gap by year, events after the 10-K (figures 19, 20).

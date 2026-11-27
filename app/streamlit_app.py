@@ -1,10 +1,10 @@
-"""Dashboard: six pages, one screen each, light theme. Reads only the CSV files in docs/figures/data and docs/results/eda_findings.md;
-needs no credentials and no network.
+"""Dashboard, visual style "B": six pages, one screen each, page #F5F5F7, soft white cards, a pale blue pill for the active navigation item.
+Reads only the CSV files in docs/figures/data and docs/results/eda_findings.md; needs no credentials and no network.
 
 Run from the repository root:  streamlit run app/streamlit_app.py
-Pages (sidebar): Home, Data (figures 14, 17, 18), Trends (15, 16), Gap and events (19, 20), The test (21), Q&A (22).
-Each page has a headline that states the finding (numbers checked against docs/results/eda_findings.md by the tests), a large chart on the left,
-a card with takeaways on the right, an optional caution banner, and a status badge (M measured, E estimate, A assumed).
+Pages (st.navigation, sidebar): Home (Overview), Data (figures 14, 17, 18), Trends (15, 16), Gap and events (19, 20), The test (21), Q&A (22).
+Each page: a title, a subtitle that states the finding (numbers checked against docs/results/eda_findings.md by the tests), a large chart in the left
+card, a takeaway card on the right (2:1 row, equal heights), an optional caution banner, and status badges at the bottom of the right card.
 The dashboard describes how specific AI claims are; it never says that a company is washing or committing fraud.
 """
 import html
@@ -17,187 +17,246 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import charts as C
 import data as D
 
-st.set_page_config(page_title="AI-Washing Radar", layout="wide")
+st.set_page_config(page_title="AI-Washing Radar", layout="wide", initial_sidebar_state="expanded")
 
-CSS = """<style>
-.stApp {background: #F7F8FA; color: #1F2933;}
-.block-container {padding-top: 2.2rem; padding-bottom: 0.3rem; max-width: 100%;}
-header[data-testid="stHeader"] {background: transparent;}
-section[data-testid="stSidebar"] {background: #1F2D3D; min-width: 200px !important; width: 200px !important;}
-section[data-testid="stSidebar"] * {color: #FFFFFF !important;}
-div[data-testid="stVerticalBlockBorderWrapper"] {background: #FFFFFF; border-color: #E3E7EB; border-radius: 10px;}
-.headline {font-size: 22px; font-weight: 700; line-height: 1.3; margin-bottom: 0.7rem; color: #1F2933;}
-.badge {display: inline-block; font-size: 14px; font-weight: 600; border-radius: 6px; padding: 1px 8px; margin-left: 6px; vertical-align: middle;}
-.badge-M {background: #1F2933; color: #FFFFFF; border: 1px solid #1F2933;}
-.badge-E {background: #E9C46A; color: #7A5200; border: 1px solid #E9C46A;}
-.badge-A {background: transparent; color: #52606D; border: 1px solid #8A8F98;}
-.take {margin: 0 0 0.5rem 0; padding-left: 1.2rem;}
-.take li {font-size: 15px; line-height: 1.4; margin-bottom: 6px; color: #1F2933;}
-.banner {font-size: 15px; line-height: 1.4; border-radius: 8px; padding: 8px 12px; margin: 6px 0;}
+FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+TAGS = {"M": "measured", "E": "estimated", "A": "assumed"}
+
+
+def css():
+    return """<style>
+:root {--page: #F5F5F7; --side: #EDEEF1; --text: #1F2933; --sec: #52606D; --blue: #2B6F97; --pill: #E8F1F8;
+       --shadow: 0 2px 12px rgba(31,41,51,0.06);}
+html, body, .stApp, [data-testid="stApp"], [data-testid="stAppViewContainer"], [data-testid="stMain"] {font-family: FONTSTACK; font-size: 15px; color: var(--text); background: var(--page);}
+header[data-testid="stHeader"], footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"] {display: none !important;}
+section[data-testid="stSidebar"] {background: var(--side); border-right: none; width: 248px !important; min-width: 248px !important;}
+section[data-testid="stSidebar"] > div {width: 248px !important;}
+[data-testid="stSidebarHeader"], [data-testid="stSidebarCollapseButton"], [data-testid="stSidebarCollapsedControl"] {display: none !important;}
+[data-testid="stSidebarContent"] {padding: 24px 16px;}
+[data-testid="stSidebarNav"] {padding: 0; max-height: none;}
+[data-testid="stSidebarNav"]::before {content: "AI-Washing Radar"; display: block; height: 40px; line-height: 40px; padding: 0 12px; margin-bottom: 24px; font-weight: 700; font-size: 16px; color: var(--text);}
+[data-testid="stSidebarNav"] ul {padding: 0; margin: 0; gap: 4px;}
+[data-testid="stSidebarNavLink"] {height: 40px; min-height: 40px; border-radius: 10px; margin: 0 0 4px 0; padding: 0 12px; color: var(--sec); font-size: 15px; background: transparent;}
+[data-testid="stSidebarNavLink"] span {color: inherit; font-size: 15px;}
+[data-testid="stSidebarNavLink"]:hover {background: rgba(31,41,51,0.04);}
+[data-testid="stSidebarNavLink"][aria-current="page"] {background: var(--pill); color: var(--blue); font-weight: 600;}
+[data-testid="stSidebarNavLink"][aria-current="page"] span {color: var(--blue); font-weight: 600;}
+[data-testid="stMainBlockContainer"] {padding: 40px 32px 24px 32px; max-width: 100%; min-height: 100vh; display: flex; flex-direction: column; box-sizing: border-box;}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0;}
+.pt {font-size: 28px; line-height: 40px; font-weight: 700; color: var(--text);}
+.ps {font-size: 15px; line-height: 24px; color: var(--sec); margin: 0 0 8px 0;}
+.st-key-row {flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;}
+.st-key-row > [data-testid="stVerticalBlock"] {flex: 1 1 auto; display: flex; flex-direction: column;}
+.st-key-row [data-testid="stHorizontalBlock"] {flex: 1 1 auto; align-items: stretch;}
+.st-key-row [data-testid="stColumn"] {display: flex; flex-direction: column;}
+.st-key-row [data-testid="stColumn"] > [data-testid="stVerticalBlock"] {flex: 1 1 auto; display: flex; flex-direction: column;}
+.st-key-card_l, .st-key-card_r {flex: 1 1 auto; background: #FFFFFF; border-radius: 20px; box-shadow: var(--shadow); padding: 24px; box-sizing: border-box;}
+.st-key-card_r > [data-testid="stLayoutWrapper"] {margin-top: auto;}
+[data-testid="stLayoutWrapper"]:has(> .st-key-row), .st-key-row > [data-testid="stLayoutWrapper"], .st-key-row [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {flex: 1 1 auto; display: flex; flex-direction: column;}
+.kpi {background: #FFFFFF; border-radius: 20px; box-shadow: var(--shadow); padding: 24px; height: 136px; box-sizing: border-box; margin-bottom: 16px;}
+.kpi .v {font-size: 32px; line-height: 40px; font-weight: 700; color: var(--text);}
+.kpi .l {font-size: 15px; line-height: 20px; color: var(--text);}
+.kpi .s {font-size: 13px; line-height: 20px; color: var(--sec);}
+.ct {font-size: 16px; line-height: 24px; font-weight: 700; color: var(--text); margin-bottom: 8px;}
+.take {margin: 0 0 8px 0; padding-left: 24px;}
+.take li {font-size: 15px; line-height: 24px; color: var(--text); margin-bottom: 8px;}
+.k {font-size: 15px; line-height: 24px; font-weight: 700; color: var(--text);}
+.banner {font-size: 15px; line-height: 24px; border-radius: 12px; padding: 8px 16px; margin: 8px 0;}
 .caution {background: #FFF4D6; color: #7A5200;}
-.result {background: #E8EEF3; color: #1F2933;}
-.small-title {font-size: 14px; font-weight: 600; color: #52606D; margin: 4px 0 0 0;}
-.mc {background: #FFFFFF; border: 1px solid #E3E7EB; border-radius: 10px; padding: 12px 14px;}
-.mc .v {font-size: 28px; font-weight: 700; color: #1F2933; line-height: 1.2;}
-.mc .l {font-size: 14px; color: #1F2933;}
-.mc .s {font-size: 14px; color: #52606D;}
-</style>"""
+.result {background: #E8EEF3; color: var(--text);}
+.note {font-size: 13px; line-height: 20px; color: var(--sec); margin-top: 8px;}
+.stitle {font-size: 13px; line-height: 20px; font-weight: 600; color: var(--sec); margin: 8px 0 0 0;}
+.foot {font-size: 13px; line-height: 20px; color: var(--sec); margin-top: 8px;}
+.badges {font-size: 13px; line-height: 24px; color: var(--sec);}
+.bd {display: inline-block; min-width: 20px; height: 20px; line-height: 18px; text-align: center; border-radius: 6px; font-size: 12px; font-weight: 700; margin: 0 4px 0 8px;}
+.bd-M {background: transparent; color: #1F2933; border: 1px solid #C5CCD3;}
+.bd-E {background: #FFF4D6; color: #7A5200; border: 1px solid #F1DFA6;}
+.bd-A {background: transparent; color: #52606D; border: 1px solid #C5CCD3;}
+</style>""".replace("FONTSTACK", FONT)
 
 
 def esc(t):
     return html.escape(t, quote=False)
 
 
-def badge(fig, tag):
-    return f'<span class="badge badge-{tag}">Figure {fig}: {tag}</span>'
+@st.cache_data
+def load_all():
+    return {fig: D.load(fig) for fig in D.CSV_FILES}, D.load_findings()
+
+
+def md(h):
+    st.markdown(h, unsafe_allow_html=True)
+
+
+def header(title, sub):
+    md(f'<div class="pt">{esc(title)}</div><div class="ps">{esc(sub)}</div>')
 
 
 def banner(text, kind):
-    st.markdown(f'<div class="banner {kind}">{esc(text)}</div>', unsafe_allow_html=True)
+    md(f'<div class="banner {kind}">{esc(text)}</div>')
 
 
 def bullets(items):
-    st.markdown('<ul class="take">' + "".join(f"<li>{esc(t)}</li>" for t in items) + "</ul>", unsafe_allow_html=True)
+    md('<ul class="take">' + "".join(f"<li>{esc(t)}</li>" for t in items) + "</ul>")
+
+
+def badges(page, findings):
+    figs = D.HEADLINES[page][1]
+    tags = sorted({findings.get(f, ("", "?"))[1] for f in figs})
+    parts = "".join(f'<span class="bd bd-{t}">{t}</span>{TAGS.get(t, "")}' for t in tags if t in TAGS)
+    with st.container(key="badges"):
+        md(f'<div class="badges">Figures {", ".join(str(f) for f in figs)}{parts}</div>')
 
 
 def chart(ch):
     st.altair_chart(ch, theme=None)
 
 
-def layout(name, findings, hero, items, caution=None, result=None, small=None, small_title=None):
-    text, figs = D.HEADLINES[name]
-    badges = "".join(badge(f, findings.get(f, ("", "?"))[1]) for f in figs)
-    st.markdown(f'<div class="headline">{esc(text)}{badges}</div>', unsafe_allow_html=True)
-    left, right = st.columns([5, 4], gap="medium")
-    with left:
-        with st.container(border=True):
-            hero()
-    with right:
-        with st.container(border=True):
-            bullets(items)
-            if small is not None:
-                if small_title:
-                    st.markdown(f'<div class="small-title">{esc(small_title)}</div>', unsafe_allow_html=True)
-                small()
-            if caution:
-                banner(caution, "caution")
-            if result:
-                banner(result, "result")
-            with st.expander("Finding text (docs/results/eda_findings.md)"):
-                for f in figs:
-                    st.write(f"Figure {f}: {findings.get(f, ('(no finding text found)', '?'))[0]}")
+def row(left, right):
+    with st.container(key="row"):
+        a, b = st.columns([2, 1], gap="medium")
+        with a:
+            with st.container(key="card_l"):
+                left()
+        with b:
+            with st.container(key="card_r"):
+                right()
 
 
-def home(f14, f21):
-    m = D.main21(f21)
-    st.markdown('<div class="headline">AI-Washing Radar: how specific are the AI claims in SEC filings, and does a gap to the financials relate to later outcomes?</div>', unsafe_allow_html=True)
-    cards = [(f"{int(f14['total_sentences'].sum()):,}", "AI sentences", "source: docs/figures/data"),
-             (f"{int(f14['ten_ks_with_ai'].sum()):,}", "10-Ks with AI sentences", "source: docs/figures/data"),
-             ("3,622", "Main population (10-Ks)", "source: docs/FACTS.md"),
-             (f"{m['events']}", "events from 54 companies", "source: docs/FACTS.md"),
-             (f"{m['odds_ratio']:.2f}", f"Odds ratio per 0.1 of gap [{m['ci_low']:.2f}, {m['ci_high']:.2f}]", "source: docs/figures/data")]
-    for col, (v, label, src) in zip(st.columns(5), cards):
-        col.markdown(f'<div class="mc"><div class="v">{esc(v)}</div><div class="l">{esc(label)}</div><div class="s">{esc(src)}</div></div>', unsafe_allow_html=True)
-    st.markdown("&nbsp;", unsafe_allow_html=True)
-    with st.container(border=True):
-        bullets(["The project does not accuse any company of fraud or of washing; it quantifies a gap between how specific a company's AI claims are and what its financials show.",
-                 "It is not sentiment analysis.",
-                 "The classifier measures how specific a claim is, not whether it is true.",
-                 "The registered main test found no association between the gap and a later Item 4.02 filing, and it has low power."])
-        banner("Low power: 61 events from 54 companies; a small effect could not have been detected.", "caution")
-        st.markdown('<div class="small-title">Pages: Data (figures 14, 17, 18), Trends (15, 16), Gap and events (19, 20), The test (21), Q&A (22).</div>', unsafe_allow_html=True)
+def page_header(page):
+    header(page, D.HEADLINES[page][0])
 
 
-def page_data(fr, findings):
+def home():
+    fr, findings = load_all()
+    m = D.main21(fr[21])
+    header("Overview", "How specific are the AI claims in SEC filings, and does a gap to the financials relate to later outcomes?")
+    cards = [(f"{int(fr[14]['total_sentences'].sum()):,}", "AI sentences", ""),
+             (f"{int(fr[14]['ten_ks_with_ai'].sum()):,}", "10-Ks with AI sentences", ""),
+             ("3,622", "Main population", "10-Ks"),
+             (f"{m['events']}", "events", "from 54 companies"),
+             (f"{m['odds_ratio']:.2f}", "Odds ratio per 0.1 of gap", f"[{m['ci_low']:.2f}, {m['ci_high']:.2f}]")]
+    for col, (v, label, sub) in zip(st.columns(5, gap="small"), cards):
+        col.markdown(f'<div class="kpi"><div class="v">{esc(v)}</div><div class="l">{esc(label)}</div><div class="s">{esc(sub)}</div></div>', unsafe_allow_html=True)
+
+    def left():
+        md('<div class="ct">Key finding</div>')
+        chart(C.chart21(D.forest21(fr[21]), height=250))
+        banner("No association detected; only large associations could have been detected.", "result")
+
+    def right():
+        md('<div class="ct">What this is / what it is not</div>')
+        md('<div class="k">What this is</div>')
+        bullets(["Measures how specific AI claims in 10-K filings are."])
+        md('<div class="k">What it is not</div>')
+        bullets(["A fraud detector.", "A sentiment analysis.", "A check of whether a claim is true."])
+        badges("Home", findings)
+    row(left, right)
+    md('<div class="foot">Sources: docs/figures/data (sentence totals, odds ratio), docs/FACTS.md (main population 3,622; 54 companies).</div>')
+
+
+def page_data():
+    fr, findings = load_all()
     s = D.stats18(fr[18])
+    page_header("Data")
 
-    def hero():
+    def left():
         chart(C.chart14(D.long14(fr[14])))
 
-    def small():
+    def right():
+        bullets(["Any R&D value, AI against no-AI 10-Ks: 52.8% against 31.2% (2022), 42.1% against 25.9% (2026).",
+                 f"R&D over revenue: median {s['median']:.3f}; {s['share_above_1_pct']:.1f}% above 1."])
+        md('<div class="stitle">10-Ks with any R&amp;D value (figure 17)</div>')
         chart(C.chart17(D.long17(fr[17])))
-    layout("Data", findings, hero, [
-        "AI sentences per 10-K with at least one: median 2 (2022) to 9 (2026).",
-        "Any R&D value, AI against no-AI 10-Ks: 52.8% against 31.2% (2022), 42.1% against 25.9% (2026).",
-        f"R&D over revenue: median {s['median']:.3f}; {s['share_above_1_pct']:.1f}% of 10-Ks with positive revenue have R&D above revenue."],
-        caution="2026 is a partial year.", small=small, small_title="10-Ks with any R&D value, by filing year (figure 17)")
+        banner("2026 is a partial year.", "caution")
+        badges("Data", findings)
+    row(left, right)
 
 
-def page_trends(fr, findings):
-    def hero():
-        section = st.radio("Section", ["Business", "MD&A", "Risk Factors"], horizontal=True)
-        chart(C.chart15(D.long15(fr[15], section), height=320))
+def page_trends():
+    fr, findings = load_all()
+    page_header("Trends")
 
-    def small():
+    def left():
         chart(C.chart16(D.long16(fr[16])))
-    layout("Trends", findings, hero, [
-        "Concrete share (concrete among concrete plus vague, Business and MD&A, after routing): all companies 57.0% (2022) to 48.4% (2026); fixed panel 59.1% to 52.5%.",
-        "Teacher batch 1: 53.1% to 40.1% (n = 196 and 177 sentences, bars are Wilson 95% intervals).",
-        "2026 in Business: 43.3% concrete and 44.6% vague; Risk Factors: 84.9% risk."],
-        caution="The cause of the decline is not separated: real change, student bias or sampling.", small=small, small_title="Concrete share, Business and MD&A, after routing (figure 16)")
+        md('<div class="note">The y axis does not start at zero (it runs from 40 to 65 percent). Business and MD&amp;A, after routing; teacher batch 1 is a labeled sample.</div>')
+
+    def right():
+        bullets(["2022: all companies 57.0%, fixed panel 59.1%, teacher batch 1 53.1%.",
+                 "2026 in Business: 43.3% concrete, 44.6% vague."])
+        section = st.radio("Section", ["Business", "MD&A", "Risk Factors"], horizontal=True, label_visibility="collapsed")
+        chart(C.chart15(D.long15(fr[15], section)))
+        banner("The cause is not separated: real change, student bias or sampling.", "caution")
+        badges("Trends", findings)
+    row(left, right)
 
 
-def page_gap(fr, findings):
-    def hero():
+def page_gap():
+    fr, findings = load_all()
+    page_header("Gap and events")
+
+    def left():
         chart(C.chart19(D.long19(fr[19])))
 
-    def small():
+    def right():
+        bullets(["Median gap 0.00 to 0.01; the two ranks are barely correlated (Spearman rho 0.049 to 0.143).",
+                 "Item 4.02 within 12 months: 2.1% after AI 10-Ks, 2.3% after no-AI 10-Ks."])
+        md('<div class="stitle">Share of 10-Ks with the event within 12 months (figure 20)</div>')
         chart(C.chart20(D.long20(fr[20], 12)))
-    layout("Gap and events", findings, hero, [
-        "The gap is centred on zero by construction (ranks within the year): median 0.00 to 0.01.",
-        "The two ranks are barely correlated: Spearman rho 0.049 to 0.143.",
-        "Item 4.02 within 12 months: 2.1% after AI 10-Ks against 2.3% after no-AI 10-Ks (174 of 8342 against 372 of 15979)."],
-        caution="Groups are not adjusted for year or company type.", small=small, small_title="Share of 10-Ks with the event within 12 months (figure 20)")
+        banner("Groups are not adjusted for year or company type.", "caution")
+        badges("Gap and events", findings)
+    row(left, right)
 
 
-def page_test(fr, findings):
+def page_test():
+    fr, findings = load_all()
     m = D.main21(fr[21])
+    page_header("The test")
 
-    def hero():
-        chart(C.chart21(D.forest21(fr[21]), height=300))
-    layout("The test", findings, hero, [
-        f"Odds ratio per 0.1 of gap {m['odds_ratio']:.4f}, 95% company-level bootstrap interval [{m['ci_low']:.4f}, {m['ci_high']:.4f}].",
-        f"{m['ten_ks']:,} 10-Ks and {m['events']} events from 54 companies; the interval includes 1.",
-        "A null result is reported as it is: the test could only have detected large associations."],
-        result="No association detected; only large associations could have been detected.")
+    def left():
+        chart(C.chart21(D.forest21(fr[21]), height=440))
+
+    def right():
+        bullets([f"Odds ratio per 0.1 of gap {m['odds_ratio']:.4f}, 95% company-level bootstrap interval [{m['ci_low']:.4f}, {m['ci_high']:.4f}].",
+                 f"{m['ten_ks']:,} 10-Ks and {m['events']} events from 54 companies; the interval includes 1.",
+                 "A null result is reported as it is: only large associations could have been detected."])
+        banner("No association detected; only large associations could have been detected.", "result")
+        badges("The test", findings)
+    row(left, right)
 
 
-def page_qa(fr, findings):
+def page_qa():
+    fr, findings = load_all()
     tot = D.qa_totals(fr[22])
+    page_header("Q&A")
 
-    def hero():
-        chart(C.chart22(D.long22(fr[22])))
-    layout("Q&A", findings, hero, [
-        f"Correct answers of {tot['run 1'][1]}: run 1 {tot['run 1'][0]}, run 2 {tot['run 2'][0]}.",
-        "Run 2 by type: count 10/10, search count 4/4, company-year table 4/4, search examples 1/2, refusal 4/5.",
-        "Refusal answers were graded by the assistant first, then agreed by the owner."],
-        caution="Different setups; 25 questions written by the assistant; not a controlled comparison.")
+    def left():
+        chart(C.chart22(D.long22(fr[22]), height=440))
+
+    def right():
+        bullets([f"Correct answers of {tot['run 1'][1]}: run 1 {tot['run 1'][0]}, run 2 {tot['run 2'][0]}.",
+                 "Run 2 by type: count 10/10, search count 4/4, company-year table 4/4, search examples 1/2, refusal 4/5.",
+                 "Refusal answers were graded by the assistant first, then agreed by the owner."])
+        banner("Different setups; 25 questions written by the assistant; not a controlled comparison.", "caution")
+        badges("Q&A", findings)
+    row(left, right)
+
+
+# (title, function, material icon, url path); Home is the default page and has an empty url path.
+PAGE_DEFS = [("Home", home, ":material/home:", ""), ("Data", page_data, ":material/database:", "data"), ("Trends", page_trends, ":material/trending_up:", "trends"),
+             ("Gap and events", page_gap, ":material/compare_arrows:", "gap-and-events"), ("The test", page_test, ":material/science:", "the-test"),
+             ("Q&A", page_qa, ":material/forum:", "qa")]
 
 
 def main():
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(css(), unsafe_allow_html=True)
     try:
-        fr = {fig: D.load(fig) for fig in D.CSV_FILES}
-        findings = D.load_findings()
+        load_all()
     except D.DashboardDataError as e:
         st.error(f"Dashboard data problem: {e}")
         st.stop()
-    with st.sidebar:
-        st.markdown("**AI-Washing Radar**")
-        name = st.radio("Page", D.PAGES, label_visibility="collapsed")
-        st.caption("Measures how specific AI claims are; it does not judge whether a claim is true.")
-    if name == "Home":
-        home(fr[14], fr[21])
-    elif name == "Data":
-        page_data(fr, findings)
-    elif name == "Trends":
-        page_trends(fr, findings)
-    elif name == "Gap and events":
-        page_gap(fr, findings)
-    elif name == "The test":
-        page_test(fr, findings)
-    else:
-        page_qa(fr, findings)
+    pages = [st.Page(fn, title=t, icon=icon, default=True) if path == "" else st.Page(fn, title=t, icon=icon, url_path=path) for t, fn, icon, path in PAGE_DEFS]
+    st.navigation(pages, position="sidebar").run()
 
 
 main()
