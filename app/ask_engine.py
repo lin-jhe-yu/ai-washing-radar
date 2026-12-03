@@ -73,6 +73,7 @@ Rules for this chat:
 - Quote numbers exactly as returned.
 - Answer in the language of the question.
 - You never see sentence text. If asked for example sentences or quotes, give the references returned and say that the Sentences page shows the text for an accession.
+- State the population and the filters that a number covers (for example the main population or all 10-Ks). Quote numbers as returned in the result, which are already rounded.
 - Keep answers short.
 """
 SYSTEM_PROMPT = PROJECT_INSTRUCTIONS + RULES
@@ -171,8 +172,26 @@ def _sent_filters(c):
     return {k: c[k] for k in ("year", "section", "final_label", "label_source") if k in c}
 
 
-def _cy_filters(c):
-    return {k: c[k] for k in ("filing_year", "main_population") if k in c}
+POP_MAIN = "main population"
+POP_ALL = "all company-year documents"
+
+
+def _main_population(name, c):
+    """True when the main population (the registered definition) is used. p0 and the share default to it; a count without the argument covers all documents."""
+    if name == "company_year_stats":
+        return c.get("main_population", True) is True
+    return c.get("main_population") is True
+
+
+def population_label(name, c):
+    return POP_MAIN if _main_population(name, c) else POP_ALL
+
+
+def _cy_filters(name, c):
+    f = {k: c[k] for k in ("filing_year",) if k in c}
+    if _main_population(name, c):
+        f["main_population"] = True      # False or omitted for a count means no filter on this field: all documents
+    return f
 
 
 def build_call(name, c):
@@ -191,9 +210,9 @@ def build_call(name, c):
     if name == "example_sentences":
         return "aggregate", {**sent, "pipeline": [_search(c["word"])] + _match(_sent_filters(c)) + [{"$limit": c.get("limit", MAX_EXAMPLES)}, {"$project": dict(EXAMPLE_PROJECTION)}]}
     if name == "count_company_years":
-        return "count", {**cy, "query": _cy_filters(c)}
+        return "count", {**cy, "query": _cy_filters(name, c)}
     if name == "company_year_stats":
-        f = _match(_cy_filters(c))
+        f = _match(_cy_filters(name, c))
         if c["stat"] == "p0":
             tail = [{"$group": {"_id": None, "c": {"$sum": "$c"}, "n": {"$sum": "$n"}}},
                     {"$project": {"_id": 0, "p0": {"$cond": [{"$eq": ["$n", 0]}, None, {"$divide": ["$c", "$n"]}]}}}]
@@ -214,7 +233,7 @@ def declarations():
     source = p("string", "Who labeled the sentence", enum=list(SOURCES))
     word = p("string", "Search word (at most 60 characters)")
     filt = {"year": year, "section": section, "final_label": label, "label_source": source}
-    cy = {"filing_year": year, "main_population": p("boolean", "Only the main population of 10-Ks used for the gap score")}
+    cy = {"filing_year": year, "main_population": p("boolean", "true: only the main population of 10-Ks used for the gap score; false: all company-year documents")}
 
     def decl(name, desc, props, required=()):
         d = {"name": name, "description": desc, "parameters": {"type": "object", "properties": props}}
@@ -229,8 +248,8 @@ def declarations():
              {"field": p("string", "accession or cik", enum=list(DISTINCT_FIELDS)), **filt}, ("field",)),
         decl("example_sentences", "At most 3 example references (accession, year, section, final_label) of sentences that contain a word. Example sentences are not shown here; the Sentences page shows the text for an accession.",
              {"word": word, "year": year, "section": section, "final_label": label, "limit": p("integer", "At most 3")}, ("word",)),
-        decl("count_company_years", "Number of company-year documents (10-Ks), optionally filtered.", cy),
-        decl("company_year_stats", "p0 (sum of c divided by sum of n) or share_n_equals_1 (percent of 10-Ks with n equal to 1); returns only the number.",
+        decl("count_company_years", "Number of company-year documents (10-Ks), optionally filtered. Without main_population the count covers all company-year documents; the result states the population.", cy),
+        decl("company_year_stats", "p0 (sum of c divided by sum of n) or share_n_equals_1 (percent of 10-Ks with n equal to 1); returns only the number. p0 and the share use the main population unless main_population is false; always state the population.",
              {"stat": p("string", "Statistic", enum=list(STATS)), **cy}, ("stat",)),
     ]
 
@@ -238,6 +257,7 @@ def declarations():
 # ------------------------------------------------------------------------------------------------------------------ result shaping
 
 NUMBER_KEYS = ("n", "count", "p0", "share")
+ROUNDING = {"p0": 4, "share": 1}      # decimals of the shaped p0 and of the share (percent)
 ENUM_VALUES = SECTIONS + LABELS + SOURCES
 
 
@@ -266,7 +286,11 @@ def _shape_doc(d):
     for k in NUMBER_KEYS:
         v = _unwrap(d.get(k))
         if _is_number(v):
+            if k in ROUNDING and isinstance(v, float):
+                v = round(v, ROUNDING[k])
             out[k] = v
+    if d.get("population") in (POP_MAIN, POP_ALL):
+        out["population"] = d["population"]
     for k, allowed in (("section", SECTIONS), ("final_label", LABELS)):
         if d.get(k) in allowed:
             out[k] = d[k]
@@ -281,7 +305,7 @@ def _shape_doc(d):
     return out
 
 
-def shape_result(tool, res):
+def shape_result(tool, res, population=None):
     """The result text for the model: only the allowed keys of at most 20 rows and at most 4,000 characters, or 'result not shown'."""
     rows = []
     if tool == "count":
@@ -294,6 +318,8 @@ def shape_result(tool, res):
                 docs = obj if isinstance(obj, list) else [obj]
                 rows += [x for x in (_shape_doc(d) for d in docs if isinstance(d, dict)) if x]
     rows = rows[:MAX_ROWS]
+    if population:
+        rows = [{**r, "population": population} for r in rows]
     while rows:
         text = json.dumps({"rows": rows}, separators=(",", ":"))
         if len(text) <= MAX_RESULT_CHARS:
@@ -323,7 +349,8 @@ def execute(name, args, mcp_call, steps, clock=time.monotonic):
     if MP.pick(res, "is_error", "isError", default=False):
         step["error"] = "tool error"
         return "error: the database call failed"
-    return shape_result(tool, res)
+    pop = population_label(name, clean) if name in ("count_company_years", "company_year_stats") else None
+    return shape_result(tool, res, pop)
 
 
 # ------------------------------------------------------------------------------------------------------------------ spending

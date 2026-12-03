@@ -17,7 +17,7 @@ import ask_engine as E
 SECRET = "".join(["mongodb", "+srv", "://", "probeuser", ":", "Sup3rSecretPw", chr(64), "cluster-zz9.abcd123.mongo", "db.net", "/?retryWrites=true"])
 KEY = "".join(["AIza", "SyFAKE", "-KEY-", "0123456789", "abcdefghij"])
 CID = "".join(["conn", "-", "7f3a", "9c21", "-", "b4e5", "-", "d00d"])
-PROMPT_SHA256 = "53d47b96780d4390ca9d703e9457431ce0abb0abf01fdf7273193b64b111ed6e"
+PROMPT_SHA256 = "97d75a1398de8d0b3ca840d1cafd833f17d555f7a1e24bf4fc32574349ab4281"
 ACC = "0000320193-26-000001"
 
 
@@ -97,7 +97,10 @@ def test_the_pipelines_for_each_function():
     p0 = E.build_call("company_year_stats", {"stat": "p0", "main_population": True})[1]["pipeline"]
     assert p0[0] == {"$match": {"main_population": True}} and p0[1]["$group"] == {"_id": None, "c": {"$sum": "$c"}, "n": {"$sum": "$n"}} and "p0" in p0[2]["$project"]
     share = E.build_call("company_year_stats", {"stat": "share_n_equals_1"})[1]["pipeline"]
-    assert "$match" not in share[0] and "share" in share[1]["$project"]
+    assert share[0] == {"$match": {"main_population": True}} and "share" in share[2]["$project"]      # the default is the main population
+    allp = E.build_call("company_year_stats", {"stat": "p0", "main_population": False})[1]["pipeline"]
+    assert "$match" not in allp[0] and "$group" in allp[0]      # false means no filter: all company-year documents
+    assert E.build_call("count_company_years", {"main_population": False}) == ("count", {**cy, "query": {}})
     for name, args in (("count_sentences", {"word": "x"}), ("group_sentences", {"by": "year"}), ("example_sentences", {"word": "x"}), ("company_year_stats", {"stat": "p0"})):
         text = json.dumps(E.build_call(name, args))
         assert "cik" not in text and "company" not in text.replace("company_year", "") and "connectionId" not in text
@@ -445,6 +448,7 @@ def test_the_system_prompt_has_the_rules_the_project_text_and_a_stable_hash():
     proj = open("docs/qa/project_instructions.txt", encoding="utf-8").read()
     assert p.startswith(proj) and p.isascii()
     for rule in ("Answer only from the function results", "no 8-K data, no Item 4.02 data and no company names", "Never name, rank or list companies", "You never see sentence text.",
+                 "State the population and the filters that a number covers (for example the main population or all 10-Ks). Quote numbers as returned in the result, which are already rounded.",
                  "never say that any company misleads, lies or washes", "not whether it is true", "Quote numbers exactly as returned",
                  "Answer in the language of the question", "Keep answers short", "You cannot write database queries"):
         assert rule in p, rule
@@ -490,6 +494,47 @@ def test_the_model_never_receives_sentence_text_or_a_snippet():
     assert pipe[-1] == {"$project": {"_id": 0, "accession": 1, "year": 1, "section": 1, "final_label": 1}} and "$text" not in json.dumps(pipe)
     assert "snippet" not in json.dumps(E.declarations()) and "Example sentences are not shown here; the Sentences page shows the text for an accession." in json.dumps(E.declarations())
     assert "snippet" not in E.SYSTEM_PROMPT.lower()
+
+
+def run_stat(name, args, payload, count_text=None):
+    """Run one company-year function through answer_question with a fake MCP call; returns (mcp calls, the result text the model received)."""
+    calls = []
+
+    def mcp(tool, arguments):
+        calls.append((tool, arguments))
+        return result(count_text if tool == "count" else json.dumps(payload))
+    t = Transport([fc_resp((name, args)), text_resp("ok")])
+    r = E.answer_question("q", KEY, mcp, fresh_budget(), transport=t, sleep=lambda s: None)
+    assert r["state"] == "ok"
+    return calls, t.bodies[1]["contents"][2]["parts"][0]["functionResponse"]["response"]["result"]
+
+
+def test_p0_defaults_to_the_main_population_and_the_result_states_the_population():
+    full = 4094 / 7214                                     # the fake database returns the unrounded value from the sums 4094 and 7214
+    calls, text = run_stat("company_year_stats", {"stat": "p0", "filing_year": 2024}, [{"p0": full}])
+    assert calls[0][1]["pipeline"][0] == {"$match": {"filing_year": 2024, "main_population": True}}
+    assert json.loads(text) == {"rows": [{"p0": 0.5675, "population": "main population"}]}
+    calls, text = run_stat("company_year_stats", {"stat": "p0", "filing_year": 2024, "main_population": False}, [{"p0": 0.5396201074443592}])
+    assert calls[0][1]["pipeline"][0] == {"$match": {"filing_year": 2024}}
+    assert json.loads(text) == {"rows": [{"p0": 0.5396, "population": "all company-year documents"}]}
+    calls, text = run_stat("company_year_stats", {"stat": "share_n_equals_1"}, [{"share": 41.6666666666}])
+    assert calls[0][1]["pipeline"][0] == {"$match": {"main_population": True}}
+    assert json.loads(text) == {"rows": [{"share": 41.7, "population": "main population"}]}
+    calls, text = run_stat("count_company_years", {"filing_year": 2024}, [], count_text="Found 7214 documents")
+    assert calls[0][1]["query"] == {"filing_year": 2024} and json.loads(text) == {"rows": [{"count": 7214, "population": "all company-year documents"}]}
+    calls, text = run_stat("count_company_years", {"main_population": True}, [], count_text="Found 3622 documents")
+    assert calls[0][1]["query"] == {"main_population": True} and json.loads(text) == {"rows": [{"count": 3622, "population": "main population"}]}
+
+
+def test_rounding_keeps_integers_and_the_sentence_functions_carry_no_population():
+    shaped = json.loads(E.shape_result("aggregate", result('[{"p0": 0.56749999, "n": 12, "share": 7.0, "count": 5}]')))
+    assert shaped["rows"] == [{"n": 12, "count": 5, "p0": 0.5675, "share": 7.0}] and "16" not in json.dumps(shaped)
+    assert json.loads(E.shape_result("aggregate", result('[{"p0": {"$numberDouble": "0.5396201074443592"}}]'), "main population"))["rows"] == [
+        {"p0": 0.5396, "population": "main population"}]
+    calls, text = run_stat("count_sentences", {"year": 2026}, [], count_text="Found 18470 documents")
+    assert json.loads(text) == {"rows": [{"count": 18470}]}
+    assert "main_population is false" in json.dumps(E.declarations()) and "state the population" in json.dumps(E.declarations()).lower()
+    assert E.shape_result("aggregate", result('[{"population": "invented"}]')) == "result not shown"
 
 
 if __name__ == "__main__":
