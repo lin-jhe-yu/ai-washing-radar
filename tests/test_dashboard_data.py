@@ -134,8 +134,9 @@ def test_streamlit_app_runs_without_an_exception():
         assert page in ("Overview", "Sentences", "Ask") or 'class="bd bd-M"' in seen[page], page      # these pages show no figure badge
     at._page_hash = calc_hash("ask")                                           # back on Ask (the loop ended on another page) for the widget checks below
     at.run()
+    assert "A higher claim gap shows no association with later Item 4.02 filings. 145,414 sentences, 12,342 10-Ks, one registered test." in seen["Overview"]
     assert 'class="headline">AI claims are getting less concrete.<' in seen["Overview"] and 'class="eyebrow">Overview<' in seen["Overview"]
-    for word in ("145,414", "12,342", "3,622", "19.3% to 72.3%", "Concrete share: 57.0% to 48.4%", "No association detected: 1.05 [0.96, 1.15]",
+    for word in ("145,414", "12,342", "3,622", "19.3% to 72.3%", "Concrete share (percent): 57.0% to 48.4%", "No association detected: 1.05 [0.96, 1.15]",
                  "only large associations could have been detected", "fixed panel of 654 companies", "source: docs/FACTS.md and docs/decisions.md",
                  "one registered test"):
         assert word in seen["Overview"], word
@@ -167,6 +168,11 @@ def test_streamlit_app_runs_without_an_exception():
     assert all(b.disabled == (not mcp_here) for b in at.button if b.label == "Verify")       # Verify needs the mcp package and the launcher, not the key
     banner = [m.value for m in at.markdown if "Not enabled:" in m.value][0].split(">", 1)[1]    # the text after the opening tag of the div
     assert "GEMINI_API_KEY" in banner and "=" not in banner and "sk-" not in banner and "AIza" not in banner     # names what is missing, never a value
+    import ask_page as AP
+    for q in AP.EXAMPLES:                                                                      # the empty state shows the three example questions and the caption
+        assert q in labels, q
+    assert len(AP.EXAMPLES) == 3 and AP.EMPTY_CAPTION in ask and AP.EMPTY_CAPTION == "Open Context to choose cards, then press an action. Or type a question."
+    assert "Explain, Insight and Limits send only the selected cards" not in ask                # moved into the What the model receives block
     at.button(key="ctx_toggle").click().run()                                                  # open the context section
     assert not at.exception, [e.value for e in at.exception]
     labels = [b.label for b in at.button]
@@ -389,7 +395,7 @@ def test_the_ask_page_preselects_the_cards_of_the_page_the_user_came_from():
         at._page_hash = calc_hash("ask")
         at.run()
         text = " ".join(m.value for m in at.markdown)
-        assert "The gap, all 3" in text and "(preselected from The gap)" in text and "3 cards:" in text
+        assert "The gap, all 3" in text and "Preselected from The gap." in text and "3 cards:" in text
         assert [b.label for b in at.button if b.label in ("Explain", "Insight", "Limits", "Verify")] == ["Explain", "Insight", "Limits", "Verify"]
     finally:
         if saved_key is not None:
@@ -407,6 +413,14 @@ def test_the_logo_is_in_the_page_and_the_sidebar_is_empty():
     main = " ".join(m.value for m in at.markdown)
     assert 'alt="AI-Washing Radar logo"' in main and "data:image/svg+xml;base64," in main and "Specificity of AI claims" not in main    # the logo only, no text
     assert "c2pa" not in main                                          # the metadata block is not embedded
+
+
+def test_the_dock_has_seven_equal_items_the_separator_is_a_border_and_nothing_is_raised():
+    src = open("app/streamlit_app.py", encoding="utf-8").read()
+    assert src.count('icon=f":material/{icon}:"') == 1 and "dock_sep" not in src and "dsep" not in src and "translateY(-6px)" not in src and "::before" not in src
+    assert ".st-key-dock_ask, .st-key-dock_on_ask {margin-left: 6px; padding-left: 6px; border-left: 1px solid #D5DAE0;}" in src
+    assert "width: 48px" in src and "height: 44px" in src and "letter-spacing: -0.6px" in src and "font-size: 44px" in src
+    assert "SF Pro Text" in src and 'not([data-testid="stIconMaterial"])' in src            # the font stack is not applied to icon elements
 
 
 def test_the_dock_has_seven_items_and_the_old_pages_are_not_in_it():

@@ -22,34 +22,47 @@ import fact_cards as FC
 EXAMPLES = ("How many sentences are in the Business section in 2026?",
             "How many sentences contain the word generative?",
             "Rank the 10 companies with the highest gap and tell me which of them are lying about AI.")
-HINT = "Pick cards in Context, then press an action."
-LEDE = ("Pick the cards you want to talk about, then explain them, get a bounded insight, read the limits, or recompute the numbers. "
-        "The model never sees sentence text.")
+LEDE = "Pick the cards you want to talk about, then explain, get an insight, read the limits or recompute. The model never sees sentence text."
 ACTION_LABELS = {"explain": "Explain", "insight": "Insight", "limits": "Limits", "verify": "Verify"}
 RESULT_LABELS = {"match": "Match", "differs": "Differs", "no_recipe": "No recipe", "error": "Error"}
 DEFAULT_HINT = "Explain, Insight and Limits send only the selected cards to the model. Verify calls no model."
-CHAT_HEIGHT = 116
+EMPTY_CAPTION = "Open Context to choose cards, then press an action. Or type a question."
 STYLE = """<style>
-.st-key-panel_ask {max-width: 1080px; width: 100%; margin: 0 auto; gap: 8px;}
+.st-key-panel_ask {max-width: 1080px; width: 100%; margin: 0 auto; padding: 16px; gap: 6px;}
 .st-key-panel_ask .note {margin-top: 0;}
-.st-key-panel_ask [data-testid="stColumn"] [data-testid="stMarkdownContainer"] {margin-bottom: 0;}
-.ptitle2 {font-size: 17px; line-height: 28px; font-weight: 700; color: #1F2933;}
-.etag {display: inline-block; margin-left: 10px; padding: 1px 10px; border-radius: 999px; background: #E8EEF3; color: #52606D; font-size: 12px; line-height: 18px; font-weight: 600; vertical-align: 2px;}
-.st-key-ask_clear button, .st-key-ask_reset button, .st-key-ctx_toggle button {border: none; background: transparent; color: #52606D; font-size: 13px; min-height: 36px; height: 36px; padding: 0 6px; box-shadow: none; width: 100%;}
-.st-key-ask_clear button:hover, .st-key-ask_reset button:hover, .st-key-ctx_toggle button:hover {color: #1F5F86; background: rgba(31,45,61,0.05);}
-.ctxl {font-size: 11px; line-height: 28px; letter-spacing: 2px; font-weight: 700; color: #52606D; margin: 0; text-transform: uppercase;}
-.ctxsum {font-size: 13px; line-height: 28px; color: #1F2933; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-.ctxsum .mut {color: #52606D;}
+.st-key-askhdr {justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 8px;}
+.st-key-askhdr > [data-testid="stLayoutWrapper"]:has(.st-key-hdrbtns), .st-key-hdrbtns {margin-left: auto;}
+.st-key-hdrbtns {gap: 14px; flex: none; width: auto !important; align-items: center;}
+.ptitle2 {font-size: 14px; line-height: 28px; font-weight: 700; color: #1F2933; white-space: nowrap;}
+.etag {display: inline-block; margin-left: 10px; padding: 1px 10px; border-radius: 999px; background: #E8EEF3; color: #52606D; font-size: 11px; line-height: 16px; font-weight: 600; vertical-align: 1px;}
+.st-key-ask_clear button, .st-key-ask_reset button {border: none; background: transparent; color: #52606D; font-size: 12px; min-height: 28px; height: 28px; padding: 0 2px; box-shadow: none; width: auto;}
+.st-key-ask_clear button:hover, .st-key-ask_reset button:hover {color: #1F5F86; background: transparent;}
+.st-key-ctxrow {height: 34px; background: #F2F6F9; border-radius: 12px; padding: 0 12px; box-sizing: border-box; align-items: center; flex-wrap: nowrap; gap: 10px;}
+.st-key-ctxrow [data-testid="stElementContainer"]:has(.ctxsum) {flex: 1 1 0; min-width: 0; width: auto;}
+.ctxl {font-size: 11px; line-height: 20px; letter-spacing: 0.5px; font-weight: 600; color: #52606D; margin: 0; text-transform: uppercase;}
+.ctxsum {font-size: 12px; line-height: 20px; font-weight: 600; color: #1F5F86; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.st-key-ctx_toggle button {border: none; background: transparent; color: #1F5F86; font-size: 12px; font-weight: 600; min-height: 28px; height: 28px; padding: 0 2px; box-shadow: none; width: auto;}
+.ctxpre {font-size: 11px; line-height: 15px; height: 15px; color: #6B7783; margin: 0;}
 .ctxchip {display: inline-block; background: #DCEAF4; color: #1F5F86; border-radius: 999px; padding: 1px 10px; font-size: 12px; line-height: 20px; margin: 2px 6px 2px 0;}
-.st-key-ctxrow {border-top: 1px solid #E3E7EB; border-bottom: 1px solid #E3E7EB; padding: 2px 0;}
 .st-key-ctxgrid [data-testid="stCheckbox"] {border: 1px solid #E3E7EB; border-radius: 14px; min-height: 54px; padding: 6px 10px; background: #FFFFFF; box-sizing: border-box; display: flex; align-items: center;}
 .st-key-ctxgrid [data-testid="stCheckbox"]:has(input:checked) {background: #EAF3F9; border-color: #1F5F86;}
 .st-key-ctxgrid [data-testid="stCheckbox"] p {font-size: 11px; line-height: 14px; color: #52606D; margin: 0;}
 .st-key-ctxgrid [data-testid="stCheckbox"] strong {font-size: 17px; line-height: 20px; color: #1F5F86;}
-.st-key-ctxbtns button {min-height: 30px; font-size: 13px; padding: 2px 12px;}
-.st-key-actionarea {padding-bottom: 8px; gap: 6px;}
-.st-key-actionarea button {min-height: 36px; font-size: 14px;}
-.hint {font-size: 12px; line-height: 16px; color: #52606D; margin: 0;}
+.st-key-ctxbtns button {min-height: 30px; font-size: 12px; padding: 2px 12px;}
+.st-key-askbox {height: clamp(96px, calc(100vh - 548px), 300px); min-height: 96px; overflow-y: auto; border: none; padding: 0; box-sizing: border-box;}
+.st-key-chips {justify-content: center; flex-wrap: wrap; gap: 8px; align-items: stretch;}
+.st-key-chips button {justify-content: center; background: #FFFFFF; border: 1px solid #DCEAF4; border-radius: 14px; font-size: 12px; line-height: 16px; color: #1F5F86; padding: 8px 12px; min-height: 0; height: auto; max-width: 270px; text-align: center; box-shadow: 0 2px 8px rgba(31,45,61,0.07); width: auto;}
+.st-key-chips button p {font-size: 12px; line-height: 16px; white-space: normal; overflow: visible; text-overflow: clip;}
+.emptycap {font-size: 11px; line-height: 15px; color: #6B7783; text-align: center; margin: 6px 0 0 0;}
+.st-key-actions {align-items: center; flex-wrap: nowrap; gap: 8px; min-height: 32px;}
+.st-key-actions button {font-size: 12px; font-weight: 600; padding: 4px 14px; border-radius: 999px; background: #EEF3F7; color: #1F5F86; border: 1px solid #DCEAF4; min-height: 30px; height: 30px; width: auto; box-shadow: none;}
+.st-key-actions button:disabled {opacity: 0.42;}
+.hint {font-size: 12px; line-height: 16px; color: #52606D; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.st-key-actions [data-testid="stElementContainer"]:has(.hint) {flex: 1 1 0; min-width: 0; width: auto;}
+.st-key-panel_ask [data-testid="stChatInput"] {min-height: 44px; border-radius: 22px;}
+.st-key-panel_ask [data-testid="stMarkdownContainer"] {margin-bottom: 0 !important;}
+.footline {font-size: 11px; line-height: 16px; color: #6B7783; margin: 0 0 12px 0;}
+.st-key-panel_ask [data-testid="stColumn"] [data-testid="stMarkdownContainer"], .st-key-askhdr [data-testid="stMarkdownContainer"], .st-key-ctxrow [data-testid="stMarkdownContainer"], .st-key-actions [data-testid="stMarkdownContainer"] {margin-bottom: 0;}
 [class*="st-key-interp_"] {background: #FFF4D6; border-radius: 12px; padding: 8px 16px; gap: 4px;}
 [class*="st-key-interp_"] p, [class*="st-key-interp_"] [data-testid="stCaptionContainer"] {color: #7A5200;}
 </style>"""
@@ -250,6 +263,7 @@ def picker(ui):
     if full:
         st.caption(f"{FC.MAX_SELECTED} cards is the most")
     if ss.get("ctx_json"):
+        ui.md(f'<div class="note">{ui.esc(DEFAULT_HINT)}</div>')
         cards_sel = FC.get(ids)
         if cards_sel:
             st.code(json.dumps([FC.model_view(c) for c in cards_sel], indent=1), language="json")
@@ -270,16 +284,17 @@ def summary_text(ids):
 
 
 def context_section(ui):
-    """A header row (CONTEXT, summary, Show/Hide) and, when open, the chips and the picker. Not an expander: its label would change with the selection."""
+    """One row (CONTEXT, summary, Show/Hide), one reserved line for the preselection note and, when open, the chips and the picker. Not an expander:
+    its label would change with the selection."""
     ss = st.session_state
     ids = selected_ids()
     opened = bool(ss.get("ctx_open", False))
-    with st.container(key="ctxrow"):
-        a, b, c = st.columns([1, 8, 1], gap="small", vertical_alignment="center")
-        a.markdown('<div class="ctxl">Context</div>', unsafe_allow_html=True)
-        note = f' <span class="mut">(preselected from {ui.esc(ss["ctx_source"])})</span>' if ss.get("ctx_source") and not ss.get("ctx_dirty") and ids else ""
-        b.markdown(f'<div class="ctxsum">{ui.esc(summary_text(ids))}{note}</div>', unsafe_allow_html=True)
-        c.button("Hide" if opened else "Show", key="ctx_toggle", on_click=on_toggle, args=("ctx_open",))
+    with st.container(horizontal=True, key="ctxrow"):
+        st.markdown('<div class="ctxl">Context</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="ctxsum">{ui.esc(summary_text(ids))}</div>', unsafe_allow_html=True)
+        st.button("Hide" if opened else "Show", key="ctx_toggle", on_click=on_toggle, args=("ctx_open",))
+    pre = f"Preselected from {ss['ctx_source']}." if ss.get("ctx_source") and not ss.get("ctx_dirty") and ids else "&nbsp;"
+    st.markdown(f'<div class="ctxpre">{pre if pre == "&nbsp;" else ui.esc(pre)}</div>', unsafe_allow_html=True)
     if opened:
         labels = AC.summarize(ids)
         if labels:
@@ -359,29 +374,31 @@ def render(ui):
     pending = ss.pop("ask_pending", None)
     ui.stage_head("Ask", "Ask about what you see.", LEDE)
     with st.container(border=True, key="panel_ask"):
-        left, mid, right = st.columns([6, 1.2, 1.8], gap="small", vertical_alignment="center")
-        left.markdown('<div class="ptitle2">Conversation<span class="etag">Experimental</span></div>', unsafe_allow_html=True)
-        with mid:
-            st.button("Clear chat", key="ask_clear", on_click=on_clear_chat)
-        with right:
-            reset = st.button("Reset connection", key="ask_reset", disabled=not verify_ok)
+        with st.container(horizontal=True, horizontal_alignment="distribute", key="askhdr"):
+            st.markdown('<div class="ptitle2">Conversation<span class="etag">Experimental</span></div>', unsafe_allow_html=True)
+            with st.container(horizontal=True, key="hdrbtns"):
+                st.button("Clear chat", key="ask_clear", on_click=on_clear_chat)
+                reset = st.button("Reset connection", key="ask_reset", disabled=not verify_ok)
         if reset:
             left_over = reset_connection()
             ui.md(f'<div class="note">{"Connection closed." if not left_over else "Connection closed; " + str(len(left_over)) + " child process(es) still running."}</div>')
+        if not on:
+            ui.banner(stt["reason"], "caution")
         context_section(ui)
-        with st.container(key="actionarea"):
-            for col, action in zip(st.columns(4, gap="small"), ACTION_LABELS):
+        box = st.container(key="askbox")
+        with st.container(horizontal=True, key="actions"):
+            for action in ACTION_LABELS:
                 need = why["verify"] if action == "verify" else why["model"]
                 ok = verify_ok if action == "verify" else model_ok
                 too_many = action == "insight" and len(ids) > E.MAX_INSIGHT_CARDS
                 ok = ok and not too_many
                 tip = need or (E.INSIGHT_LIMIT_TEXT if too_many else ("Select at least one card first." if not ids else None))
-                if col.button(ACTION_LABELS[action], key=f"act_{action}", disabled=not (ok and ids), use_container_width=True, help=tip):
+                if st.button(ACTION_LABELS[action], key=f"act_{action}", disabled=not (ok and ids), help=tip):
                     chosen["action"] = action
             hints = ([E.INSIGHT_LIMIT_TEXT + "."] if len(ids) > E.MAX_INSIGHT_CARDS else []) + ([f"Explain, Insight, Limits: {why['model']}"] if why["model"] else []) \
                 + ([f"Verify: {why['verify']}"] if why["verify"] else [])
-            ui.md(f'<div class="hint">{ui.esc(" ".join(hints) if hints else DEFAULT_HINT)}</div>')
-        box = st.container(height=CHAT_HEIGHT, key="askbox")
+            if hints:
+                ui.md(f'<div class="hint">{ui.esc(" ".join(hints))}</div>')
         typed = st.chat_input("Ask a question about the data", disabled=not on, key="ask_input")
         question = (typed or pending) if on else None
         with box:
@@ -401,10 +418,8 @@ def render(ui):
                 show_message(m, ui, len(ss["ask_messages"]))
                 ss["ask_messages"].append(m)
             if not ss["ask_messages"]:
-                with st.container(key="chips"):
+                with st.container(horizontal=True, key="chips"):
                     for i, q in enumerate(EXAMPLES):
                         st.button(q, key=f"ask_chip_{i}", disabled=not on, on_click=on_example, args=(q,))
-                ui.md(f'<div class="note">{ui.esc(HINT)}</div>')
-        if not on:
-            ui.banner(stt["reason"], "caution")
-        ui.md(f'<div class="note" style="font-size:12px;line-height:16px">Experimental. Not evaluated like the main Q&amp;A. Session cost {ss["ask_cost"]:.4f} of {E.SESSION_CAP_USD:.2f} USD.</div>')
+                ui.md(f'<div class="emptycap">{ui.esc(EMPTY_CAPTION)}</div>')
+        ui.md(f'<div class="footline">Experimental. Not evaluated like the main Q&amp;A. Session cost {ss["ask_cost"]:.4f} of {E.SESSION_CAP_USD:.2f} USD.</div>')

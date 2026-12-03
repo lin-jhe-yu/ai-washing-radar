@@ -31,7 +31,7 @@ TAB_ICON = os.path.join(ASSETS, "logo_small_64.png")   # 64 x 64 PNG made from l
 
 st.set_page_config(page_title="AI-Washing Radar", page_icon=TAB_ICON if os.path.isfile(TAB_ICON) else None, layout="wide", initial_sidebar_state="collapsed")
 
-FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif'
 TAGS = {"M": "measured", "E": "estimated", "A": "assumed"}
 
 
@@ -116,13 +116,14 @@ section[data-testid="stSidebar"] > div {width: 248px !important;}
 /* Stage look: gradient page, no sidebar, glass panels, floating dock */
 html, body {background: #FAFAFB;}
 .stApp, [data-testid="stApp"] {background: radial-gradient(900px 520px at 85% -10%, #D8EAF6 0%, rgba(216,234,246,0) 70%), radial-gradient(700px 420px at 0% 110%, #E6EEF4 0%, rgba(230,238,244,0) 70%), #FAFAFB !important; background-attachment: fixed;}
+.stApp :is(p, div, span, button, label, input, textarea, a, li, td, th, h1, h2, h3):not([data-testid="stIconMaterial"]):not([class*="material" i]):not([class*="Material"]) {font-family: FONTSTACK;}
 [data-testid="stAppViewContainer"], [data-testid="stMain"] {background: transparent !important;}
 section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stSidebarCollapseButton"] {display: none !important;}
-[data-testid="stMainBlockContainer"] {padding: 20px 50px 90px 50px; max-width: 1280px;}
-.st-key-logo {position: fixed; top: 16px; left: 22px; z-index: 50; width: auto !important; height: 28px;}
-.st-key-logo img {display: block;}
+[data-testid="stMainBlockContainer"] {padding: 14px 50px 90px 50px; max-width: 1280px;}
+.st-key-logo {position: fixed; top: 20px; left: 24px; z-index: 50; width: auto !important; height: 32px;}
+.st-key-logo img {display: block; width: 32px; height: 32px;}
 .eyebrow {font-size: 12px; line-height: 16px; letter-spacing: 3px; text-transform: uppercase; color: #52606D; font-weight: 600; text-align: center; margin-top: 4px;}
-.headline {font-size: 46px; line-height: 54px; font-weight: 700; letter-spacing: -1.4px; color: #1F2933; text-align: center;}
+.headline {font-size: 44px; line-height: 52px; font-weight: 700; letter-spacing: -0.6px; color: #1F2933; text-align: center;}
 .lede {font-size: 16px; line-height: 23px; color: #3E4C59; text-align: center; max-width: 980px; margin: 4px auto 6px auto;}
 [class*="st-key-panel_"] {background: rgba(255,255,255,0.84); border: 1px solid rgba(255,255,255,0.95); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.11); padding: 14px 20px; box-sizing: border-box;}
 .ptitle {font-size: 17px; line-height: 24px; font-weight: 700; color: #1F2933; margin-bottom: 4px;}
@@ -133,22 +134,22 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [da
 .numbers .c {font-size: 12px; line-height: 16px; color: #52606D;}
 .src {font-size: 11px; line-height: 14px; color: #52606D; text-align: center; margin-top: 2px;}
 .banner {font-size: 13px; line-height: 19px; border-radius: 16px; padding: 9px 20px; margin: 6px 0;}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-ovrow), [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-panel_ask) {gap: 6px;}
 .st-key-ovrow {flex: 0 0 auto;}
 .st-key-ovrow [data-testid="stHorizontalBlock"] {align-items: stretch;}
 .st-key-ovrow [data-testid="stColumn"] > [data-testid="stVerticalBlock"], .st-key-ovrow [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {flex: 1 1 auto; display: flex; flex-direction: column; height: 100%;}
-.st-key-ovrow [class*="st-key-panel_"] {flex: 1 1 auto;}
-.st-key-dock {position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); width: auto !important; height: 58px; padding: 0 12px; gap: 6px; align-items: center; flex-wrap: nowrap; flex-direction: row; box-sizing: border-box; z-index: 100;
+.st-key-ovrow [class*="st-key-panel_"] {flex: 1 1 auto; height: clamp(300px, calc(100vh - 380px), 360px); justify-content: space-between;}
+.st-key-dock {position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); width: auto !important; height: 60px; padding: 0 10px; gap: 6px; align-items: center; justify-content: center; flex-wrap: nowrap; flex-direction: row; box-sizing: border-box; z-index: 100;
               background: rgba(255,255,255,0.74); border: 1px solid rgba(255,255,255,0.9); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.16), 0 1px 3px rgba(0,0,0,0.08); backdrop-filter: blur(14px);}
-[class*="st-key-dock_"] {position: relative; width: 46px !important; flex: none;}
-.st-key-dock_sep {width: 1px !important; height: 28px; margin: 0 4px;}
-.dsep {width: 1px; height: 28px; background: #D5DAE0;}
-.st-key-dock a[data-testid="stPageLink-NavLink"] {width: 46px; height: 40px; padding: 0; justify-content: center; border-radius: 12px; background: rgba(255,255,255,0.7); color: #3E4C59; text-decoration: none; transition: transform 0.15s;}
-.st-key-dock a p {display: none;}
-.st-key-dock a [data-testid="stIconMaterial"] {font-size: 20px; color: inherit;}
-.st-key-dock [class*="st-key-dock_on_"] a[data-testid="stPageLink-NavLink"] {background: #1F5F86 !important; color: #FFFFFF !important; transform: translateY(-6px); box-shadow: 0 6px 14px rgba(31,95,134,0.35);}
-[class*="st-key-dock_on_"]::before {position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #1F2933; color: #FFFFFF; font-size: 12px; line-height: 16px; padding: 2px 10px; border-radius: 8px; white-space: nowrap; z-index: 101;}
-DOCKLABELS
-</style>""".replace("FONTSTACK", FONT).replace("DOCKLABELS", "\n".join(f'.st-key-dock_on_{slug(n)}::before {{content: "{n}";}}' for n, _ in DOCK_ITEMS))
+.st-key-dock > [data-testid="stLayoutWrapper"], .st-key-dock [data-testid="stElementContainer"], .st-key-dock [data-testid="stPageLink"] {margin: 0; padding: 0; width: 48px; flex: none;}
+.st-key-dock > [data-testid="stLayoutWrapper"]:has(.st-key-dock_ask, .st-key-dock_on_ask) {width: 61px;}
+[class*="st-key-dock_"] {box-sizing: content-box; width: 48px !important; min-width: 48px; height: 44px; flex: none; padding: 0; margin: 0; gap: 0;}
+.st-key-dock_ask, .st-key-dock_on_ask {margin-left: 6px; padding-left: 6px; border-left: 1px solid #D5DAE0;}
+.st-key-dock a[data-testid="stPageLink-NavLink"] {display: flex; width: 48px; height: 44px; padding: 0; margin: 0; gap: 0; justify-content: center; align-items: center; border-radius: 12px; box-sizing: border-box; background: rgba(255,255,255,0.7); color: #3E4C59; text-decoration: none;}
+.st-key-dock a [data-testid="stMarkdownContainer"], .st-key-dock a p {display: none;}
+.st-key-dock a [data-testid="stIconMaterial"] {font-size: 22px; margin: 0; color: inherit;}
+.st-key-dock [class*="st-key-dock_on_"] a[data-testid="stPageLink-NavLink"] {background: #1F5F86 !important; color: #FFFFFF !important;}
+</style>""".replace("FONTSTACK", FONT)
 
 
 def logo_uri(variant=None):
@@ -160,9 +161,9 @@ def logo_uri(variant=None):
 
 
 def logo():
-    uri, px = logo_uri()
+    uri, _ = logo_uri()
     with st.container(key="logo"):
-        st.markdown(f'<img src="{uri}" height="{px}" width="{px}" alt="AI-Washing Radar logo">', unsafe_allow_html=True)
+        st.markdown(f'<img src="{uri}" height="32" width="32" alt="AI-Washing Radar logo">', unsafe_allow_html=True)
 
 
 def esc(t):
@@ -239,12 +240,9 @@ def numbers(items):
 
 
 def dock(current):
-    """The floating dock: one page link per item (icon only, the name is the tooltip), a thin separator before Ask; the current page is drawn raised."""
+    """The floating dock: one page link per item (icon only, the name is the tooltip). The separator before Ask is the left border of the Ask item in CSS."""
     with st.container(horizontal=True, key="dock"):
         for name, icon in DOCK_ITEMS:
-            if name == "Ask":
-                with st.container(key="dock_sep"):
-                    md('<div class="dsep"></div>')
             with st.container(key=f"dock_on_{slug(name)}" if name == current else f"dock_{slug(name)}"):
                 if name in PAGE_OBJS:
                     st.page_link(PAGE_OBJS[name], label=name, icon=f":material/{icon}:", help=name)
@@ -263,19 +261,19 @@ def overview():
     two = long16[long16["series"].isin(["All companies", "Fixed panel"])].reset_index(drop=True)
     allc = two[two["series"] == "All companies"]["value"].tolist()
     stage_head("Overview", "AI claims are getting less concrete.",
-               f"And a higher claim gap shows no association with later Item 4.02 filings. {sentences:,} sentences from {tenks:,} 10-Ks, one registered test.")
+               f"A higher claim gap shows no association with later Item 4.02 filings. {sentences:,} sentences, {tenks:,} 10-Ks, one registered test.")
     with st.container(key="ovrow"):
         left, right = st.columns(2, gap="medium")
         with left:
             with st.container(border=True, key="panel_trend"):
-                md(f'<div class="ptitle">Concrete share: {allc[0]:.1f}% to {allc[-1]:.1f}%</div>')
-                chart(C.lines(two, "Concrete share (percent)", ["All companies", "Fixed panel"], [C.BLUE, "#7FB0CE"], [[1, 0], [5, 4]], 215, ydomain=(30, 65), direct="{s} {v:.1f}%",
-                              yticks=list(range(30, 70, 10)), right_pad=135))
+                md(f'<div class="ptitle">Concrete share (percent): {allc[0]:.1f}% to {allc[-1]:.1f}%</div>')
+                chart(C.lines(two, None, ["All companies", "Fixed panel"], [C.BLUE, "#7FB0CE"], [[1, 0], [5, 4]], 190, xtitle=None, ydomain=(30, 65), direct="{s} {v:.1f}%",
+                              yticks=list(range(30, 70, 10)), right_pad=112, fs=12))
                 md('<div class="note">Business and MD&amp;A after routing; fixed panel of 654 companies. Real change, classifier bias or sampling: not separated.</div>')
         with right:
             with st.container(border=True, key="panel_test"):
                 md(f'<div class="ptitle">No association detected: {m["odds_ratio"]:.2f} [{m["ci_low"]:.2f}, {m["ci_high"]:.2f}]</div>')
-                chart(C.chart21(D.forest21(fr[21]), height=215))
+                chart(C.chart21(D.forest21(fr[21]), height=190, compact=True, fs=12))
                 md(f'<div class="note">Odds ratio per 0.1 of gap, Item 4.02 within 12 months. {m["events"]} events from 54 companies: only large associations could have been detected.</div>')
     numbers([(f"{sentences:,}", "AI sentences"), (f"{tenks:,}", "10-Ks with AI sentences"), ("3,622", "10-Ks, main population"), ("19.3% to 72.3%", "10-Ks with AI sentences, 2022 to 2026")])
     md('<div class="src">source: docs/FACTS.md and docs/decisions.md</div>')

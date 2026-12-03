@@ -12,12 +12,12 @@ LINE_W = 2.5
 SPLIT = "split(replace(datum.label, ' (', '\\n('), '\\n')"   # "2026 (partial)" and "2022\nn=5,589" become several lines
 
 
-def style(ch, orient="bottom"):
+def style(ch, orient="bottom", fs=FS):
     return (ch.configure(background="#FFFFFF").configure_view(stroke=None)
-            .configure_axis(labelColor=SECOND, titleColor=TEXT, labelFontSize=FS, titleFontSize=FS, gridColor=GRID, domain=False, ticks=False,
+            .configure_axis(labelColor=SECOND, titleColor=TEXT, labelFontSize=fs, titleFontSize=fs, gridColor=GRID, domain=False, ticks=False,
                             labelPadding=6, titlePadding=10)
             .configure_axisX(grid=False)
-            .configure_legend(labelColor=TEXT, titleColor=TEXT, labelFontSize=FS, titleFontSize=FS, orient=orient, symbolStrokeWidth=3, padding=2))
+            .configure_legend(labelColor=TEXT, titleColor=TEXT, labelFontSize=fs, titleFontSize=fs, orient=orient, symbolStrokeWidth=3, padding=2))
 
 
 def _order(df, col):
@@ -41,7 +41,7 @@ def nudge(values, lo, hi, plot_px, min_gap=16):
 
 
 def lines(long, ytitle, domain, colors, dashes=None, height=380, xtitle="Filing year", ydomain=None, direct=None, orient="bottom", legend_columns=None,
-          widths=None, yticks=None, yformat=None, extras=(), labels=None, right_pad=12):
+          widths=None, yticks=None, yformat=None, extras=(), labels=None, right_pad=12, fs=FS):
     """Line chart. direct: None for a legend, or a format string such as '{s} {v:.1f}%' for labels at the line ends (no legend).
     widths: stroke width per series; yticks: tick values; extras: more layers (for example error bars); labels: {series: format} that replaces
     direct for one series (a newline in the format makes a second line)."""
@@ -61,7 +61,7 @@ def lines(long, ytitle, domain, colors, dashes=None, height=380, xtitle="Filing 
     base = base.mark_line(point=alt.OverlayMarkDef(filled=True, size=55), strokeWidth=LINE_W) if not widths else base
     props = dict(width="container", height=height)
     if not direct:
-        return style(base.properties(**props), orient)
+        return style(base.properties(**props), orient, fs)
     last = long[long["year"] == years[-1]].reset_index(drop=True)
     vals = last["value"].tolist()
     lo, hi = (ydomain if ydomain else (0.0, max(vals) * 1.08))
@@ -71,11 +71,11 @@ def lines(long, ytitle, domain, colors, dashes=None, height=380, xtitle="Filing 
     last["label"] = [t[0] for t in texts]
     last["label2"] = [t[1] if len(t) > 1 else "" for t in texts]
     enc_t = dict(x=alt.X("year:N", sort=years), y=alt.Y("ypos:Q", scale=yscale), color=alt.Color("series:N", scale=alt.Scale(domain=domain, range=colors), legend=None))
-    txt = alt.Chart(last).mark_text(align="left", dx=10, fontSize=FS, fontWeight="bold").encode(text="label:N", **enc_t)
+    txt = alt.Chart(last).mark_text(align="left", dx=10, fontSize=fs, fontWeight="bold").encode(text="label:N", **enc_t)
     layers = [base, *extras, txt]
     if (last["label2"] != "").any():
-        layers.append(alt.Chart(last[last["label2"] != ""]).mark_text(align="left", dx=10, dy=18, fontSize=FS, fontWeight="bold").encode(text="label2:N", **enc_t))
-    return style(alt.layer(*layers).properties(padding={"left": 8, "right": right_pad, "top": 12, "bottom": 8}, **props))
+        layers.append(alt.Chart(last[last["label2"] != ""]).mark_text(align="left", dx=10, dy=18, fontSize=fs, fontWeight="bold").encode(text="label2:N", **enc_t))
+    return style(alt.layer(*layers).properties(padding={"left": 8, "right": right_pad, "top": 12, "bottom": 8}, **props), "bottom", fs)
 
 
 def chart14(long, height=440):
@@ -128,14 +128,20 @@ def chart20(long, height=200):
 XS = alt.Scale(domain=[0.8, 1.3], zero=False)
 
 
-def chart21(f, height=300):
-    x = alt.X("low:Q", title="Odds ratio per 0.1 of gap (line: 95% interval)", scale=XS, axis=alt.Axis(tickCount=6, format=".2f", grid=True))
-    rule = alt.Chart(f).mark_rule(strokeWidth=4, color=BLUE, strokeCap="round").encode(x=x, x2="high:Q", y=alt.Y("label:N", title=None))
-    point = alt.Chart(f).mark_point(size=260, filled=True, color=BLUE, opacity=1).encode(x=alt.X("odds_ratio:Q", scale=XS), y="label:N")
+def chart21(f, height=300, compact=False, fs=FS):
+    """Forest plot of the main test. compact: no y label, no axis titles, ticks 0.90 to 1.20 (the Overview page)."""
+    if compact:
+        x = alt.X("low:Q", title=None, scale=XS, axis=alt.Axis(values=[0.9, 1.0, 1.1, 1.2], format=".2f", grid=True))
+        yenc = alt.Y("label:N", title=None, axis=None)
+    else:
+        x = alt.X("low:Q", title="Odds ratio per 0.1 of gap (line: 95% interval)", scale=XS, axis=alt.Axis(tickCount=6, format=".2f", grid=True))
+        yenc = alt.Y("label:N", title=None)
+    rule = alt.Chart(f).mark_rule(strokeWidth=4, color=BLUE, strokeCap="round").encode(x=x, x2="high:Q", y=yenc)
+    point = alt.Chart(f).mark_point(size=260, filled=True, color=BLUE, opacity=1).encode(x=alt.X("odds_ratio:Q", scale=XS), y=yenc)
     ref = pd.DataFrame({"x": [1.0], "t": ["1 = no association"]})
     line = alt.Chart(ref).mark_rule(strokeDash=[6, 4], color=SECOND, strokeWidth=2).encode(x=alt.X("x:Q", scale=XS))
-    txt = alt.Chart(ref).mark_text(align="right", baseline="top", dx=-6, color=SECOND, fontSize=FS).encode(x=alt.X("x:Q", scale=XS), y=alt.value(2), text="t:N")
-    return style(alt.layer(line, txt, rule, point).properties(width="container", height=height))
+    txt = alt.Chart(ref).mark_text(align="right", baseline="top", dx=-6, color=SECOND, fontSize=fs).encode(x=alt.X("x:Q", scale=XS), y=alt.value(2), text="t:N")
+    return style(alt.layer(line, txt, rule, point).properties(width="container", height=height), "bottom", fs)
 
 
 def chart22(long, height=440):
