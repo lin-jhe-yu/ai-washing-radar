@@ -2,10 +2,12 @@
 no network, no database. Run from the repo root: python tests/test_dashboard_data.py (or pytest)."""
 import os
 import sys
+from pathlib import Path
 
 sys.path.insert(0, "app")
 import data as D
 
+APP_PATH = str(Path(__file__).resolve().parent.parent / "app" / "streamlit_app.py")
 FACTS_TEXT = open("docs/FACTS.md", encoding="utf-8").read()
 
 
@@ -111,7 +113,7 @@ def test_streamlit_app_runs_without_an_exception():
         return
     from streamlit.testing.v1 import AppTest
     from streamlit.util import calc_hash
-    at = AppTest.from_file("app/streamlit_app.py", default_timeout=60).run()
+    at = AppTest.from_file(APP_PATH, default_timeout=60).run()
     assert not at.exception, [e.value for e in at.exception]
     # st.navigation pages: AppTest has no public call for them; the page hash is the hash of the url path (streamlit.navigation.page).
     paths = {"Home": "", "Data": "data", "Trends": "trends", "Gap and events": "gap-and-events", "The test": "the-test", "Q&A": "qa"}
@@ -280,7 +282,7 @@ def test_the_sidebar_brand_block_shows_the_name_and_the_tag_line():
         print("SKIP test_the_sidebar_brand_block_shows_the_name_and_the_tag_line: streamlit is not installed")
         return
     from streamlit.testing.v1 import AppTest
-    at = AppTest.from_file("app/streamlit_app.py", default_timeout=60).run()
+    at = AppTest.from_file(APP_PATH, default_timeout=60).run()
     assert not at.exception, [e.value for e in at.exception]
     side = " ".join(m.value for m in at.sidebar.markdown)
     assert "AI-Washing Radar" in side and "Specificity of AI claims" in side and "data:image/svg+xml;base64," in side

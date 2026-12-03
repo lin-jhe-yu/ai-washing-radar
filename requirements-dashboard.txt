@@ -4,3 +4,7 @@
 # The browser checks of 2026-11-27 used streamlit 1.67.0 with altair 6.3.0 (author's environment); no version is pinned.
 streamlit
 pandas
+# mcp and pymongo are needed only by the optional pages Sentences and Ask.
+# Versions installed on 2026-12-02 in ~/.venvs/dash: mcp 2.3.0, pymongo 4.20.2 (not pinned).
+mcp
+pymongo

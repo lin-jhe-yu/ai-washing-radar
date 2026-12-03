@@ -800,3 +800,12 @@ Docs only. M unless marked.
 - Test: tests/test_dashboard_data.py checks that both SVG files exist, are valid XML, and have no link, external reference, event handler or script element.
 - Provenance: the two SVG files carry a c2pa content-credentials metadata block added by the tool that exported them; it is kept as provenance, and the dashboard embeds the SVG without that block.
 - No company name, sentence text or connection string in this entry.
+
+## 2026-12-02: Branch, tag and packages for the optional pages
+
+- The tag dashboard-before-ask marks commit 270f9ec (the dashboard with the logo, before the new pages and Ask).
+- The work branch is feature/more-pages; main stays at 270f9ec until the owner accepts the work. The new pages (The gap, Sentences, Ask) are added on the branch.
+- mcp 2.3.0 and pymongo 4.20.2 are installed only in ~/.venvs/dash (not in the base environment and not in ~/.venvs/pyspark). Only the Sentences and Ask pages need them. Installing them did not change streamlit 1.67.0, pandas 3.1.1 or altair 6.3.0 (M).
+- The dashboard stays usable without credentials: the pages that need keys show "Not enabled" when the keys are missing.
+- Stop point for Ask: 2026-12-06 evening; after that the branch is dropped and main is used.
+- Streamlit 1.67.0 resolves a relative AppTest path against the test file, Streamlit 1.58.0 against the working directory, so the dashboard tests now build the path from __file__ and pass in both environments (anaconda 1.58.0 and ~/.venvs/dash 1.67.0); the dashboard itself runs with ~/.venvs/dash.
