@@ -26,6 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src", "serve"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import atlas_search as AS
+import fact_cards as FC
 import gemini_probe as GP
 import mcp_probe as MP
 
@@ -74,6 +75,8 @@ Rules for this chat:
 - Answer in the language of the question.
 - You never see sentence text. If asked for example sentences or quotes, give the references returned and say that the Sentences page shows the text for an accession.
 - State the population and the filters that a number covers (for example the main population or all 10-Ks). Quote numbers as returned in the result, which are already rounded.
+- Context cards: when cards are given, use only the cards and the function results; name the status and the limits of a card when you explain it; never combine cards into a new conclusion; never add a cause that a card does not state; never name, rank or list companies.
+- Insight answers have four labeled sections; the interpretation is one hedged sentence marked as not measured and never states a cause.
 - Keep answers short.
 """
 SYSTEM_PROMPT = PROJECT_INSTRUCTIONS + RULES
@@ -408,9 +411,11 @@ def generation_config():
     return gen
 
 
-def request_body(contents):
-    return {"systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]}, "contents": contents,
-            "tools": [{"functionDeclarations": declarations()}], "generationConfig": generation_config()}
+def request_body(contents, with_functions=True):
+    body = {"systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]}, "contents": contents, "generationConfig": generation_config()}
+    if with_functions:
+        body["tools"] = [{"functionDeclarations": declarations()}]
+    return body
 
 
 def function_calls(resp):
@@ -422,7 +427,7 @@ def _result(text, steps, cost, rounds, state, detail=""):
     return {"text": text, "steps": steps, "cost": cost, "rounds": rounds, "state": state, "detail": detail, "saved": False}
 
 
-def answer_question(question, key, mcp_call, budget, transport=GP.default_transport, sleep=time.sleep, clock=time.monotonic, today=None):
+def answer_question(question, key, mcp_call, budget, transport=GP.default_transport, sleep=time.sleep, clock=time.monotonic, today=None, with_functions=True):
     """One question, answered on its own. Returns a dict: text, steps (function names, arguments, MCP tool and seconds; never results), cost in USD,
     rounds, state (ok, cap, timeout, round_cap, api_error) and detail (a status word only)."""
     on_date = today or datetime.date.today().isoformat()
@@ -438,7 +443,7 @@ def answer_question(question, key, mcp_call, budget, transport=GP.default_transp
             if clock() - start > QUESTION_TIMEOUT_S:
                 return _result("The question took longer than the time limit.", steps, cost, rounds, "timeout")
             try:
-                _, resp = transport(url, request_body(contents), key)
+                _, resp = transport(url, request_body(contents, with_functions), key)
                 break
             except GP.ProbeApiError as e:
                 if e.status == 503 and attempt < len(RETRY_PAUSES_S):
@@ -449,7 +454,7 @@ def answer_question(question, key, mcp_call, budget, transport=GP.default_transp
         c = GP.cost_usd(MODEL, usage, on_date) or 0.0
         cost += c
         budget.add(c)
-        calls = function_calls(resp)
+        calls = function_calls(resp) if with_functions else []
         if not calls:
             return _result(GP.final_text(resp).strip() or "(no answer text)", steps, cost, rounds, "ok")
         if rounds >= MAX_ROUNDS:
@@ -463,6 +468,117 @@ def answer_question(question, key, mcp_call, budget, transport=GP.default_transp
             replies.append({"functionResponse": {"name": str(fc.get("name")), "response": {"result": text}}})
         contents.append(GP.first_content(resp))        # the model turn goes back unchanged
         contents.append({"role": "user", "parts": replies})
+
+
+def make_runner(mcp_call, steps=None):
+    """run_function(name, args) for ask_verify: the same dispatch as a model function call (validation, pipeline, shaping), returning the shaped text."""
+    steps = [] if steps is None else steps
+    return lambda name, args: execute(name, args, mcp_call, steps)
+
+
+# ------------------------------------------------------------------------------------------------------------------ context cards
+
+PAGE_NAME_SET = tuple(FC.PAGE_NAMES)
+INSTRUCTIONS = {
+    "explain": "Explain what each card means in one or two sentences, using only its fields.",
+    "limits": "List the limits recorded on each card and add no others.",
+    "insight": ("Write exactly four labeled sections. Observation: what the selected cards show, one to three sentences, with every number copied from the cards. "
+                "Interpretation (not measured): at most one hedged sentence about what a reader could take from the observation; it must not state a cause, a prediction, "
+                "advice about any company or any investment decision, or an accusation, and it may relate cards to each other only in words that restate what the cards say. "
+                "What it does not show: restate the limits recorded on the cards. "
+                "Next look: name one dashboard page where the reader can look further (Home, Data, Trends, The gap, The test, Sentences or Q&A)."),
+}
+
+
+def context_message(cards, action, question=None):
+    """The user message: the model view of the selected cards as JSON, then the instruction of the action or the free question."""
+    views = json.dumps([FC.model_view(c) for c in cards], indent=1, ensure_ascii=True)
+    head = "Selected cards (JSON):\n" + views + "\n\n"
+    if action is None:
+        return head + "Question: " + str(question or "")
+    if action not in INSTRUCTIONS:
+        raise ValueError("unknown action")
+    return head + "Instruction: " + INSTRUCTIONS[action]
+
+
+LABELS_INSIGHT = (("observation", "Observation"), ("interpretation", "Interpretation"), ("limits", "What it does not show"), ("next_look", "Next look"))
+_LABEL_RE = re.compile(r"^[ \t*#>\-]*(Observation|Interpretation|What it does not show|Next look)[ \t]*(?:\([^)\n]*\))?[ \t]*\**[ \t]*:?[ \t]*\**[ \t]*:?[ \t]*(.*)$", re.I)
+NUMBER_RE = re.compile(r"(?<![\d.,])\d[\d,]*(?:\.\d+)?(?!\d)(?!-K)")
+FORBIDDEN_WORDS = ("because", "caused", "causes", "due to", "led to", "leads to", "will", "predict", "forecast", "should", "recommend", "buy", "sell", "invest",
+                   "fraud", "fraudulent", "lying", "lies", "mislead", "misleading", "hide", "hidden", "wash", "washing", "deceive")
+_FORBIDDEN_RE = re.compile(r"(?<![A-Za-z])(" + "|".join(re.escape(w) for w in FORBIDDEN_WORDS) + r")(?![A-Za-z])", re.I)
+WITHHELD_OBSERVATION = "Observation withheld: it contained a number that is not on the cards."
+WITHHELD_INTERPRETATION = "Interpretation withheld: it contained a claim that the cards do not support."
+
+
+def numbers_in(text):
+    out = set()
+    for m in NUMBER_RE.findall(text or ""):
+        try:
+            out.add(float(m.replace(",", "")))
+        except ValueError:
+            pass
+    return out
+
+
+def parse_insight(text):
+    """{key: text} for the four labels found at the start of a line, or None when a label is missing."""
+    found, current = {}, None
+    for line in str(text).splitlines():
+        m = _LABEL_RE.match(line)
+        if m:
+            current = {"observation": "observation", "interpretation": "interpretation", "what it does not show": "limits", "next look": "next_look"}[m.group(1).lower()]
+            found.setdefault(current, [])
+            found[current].append(m.group(2))
+        elif current is not None:
+            found[current].append(line)
+    if len(found) < 4:
+        return None
+    return {k: "\n".join(v).strip() for k, v in found.items()}
+
+
+def guard_insight(text, cards):
+    """Checks an Insight answer. The model's text is changed only by the two withheld replacements and the 'none' replacement of a wrong page name."""
+    sections = parse_insight(text)
+    if sections is None:
+        return {"status": "invalid", "observation": "", "interpretation": "", "limits": "", "next_look": "", "warnings": ["a labeled section is missing"], "raw": str(text)}
+    warnings = []
+    allowed = set()
+    for c in cards:
+        allowed |= numbers_in(" ".join([c["title"], c["value"], c["explain"]] + list(c["caveats"])))
+    observation, interpretation, next_look = sections["observation"], sections["interpretation"], sections["next_look"]
+    if not numbers_in(observation) <= allowed:
+        observation = WITHHELD_OBSERVATION
+        warnings.append("the observation contained a number that is not on the cards")
+    if _FORBIDDEN_RE.search(interpretation):
+        interpretation = WITHHELD_INTERPRETATION
+        warnings.append("the interpretation contained a word that states a cause, a prediction, advice or an accusation")
+    elif len([x for x in re.split(r"(?<=[.!?])\s+", interpretation) if x.strip()]) > 1:
+        warnings.append("the interpretation has more than one sentence")
+    name = next_look.strip().rstrip(".").strip().strip("*_#` ").rstrip(".").strip()
+    if name.casefold() not in {n.casefold() for n in PAGE_NAME_SET}:
+        next_look = "none"
+        warnings.append("the next look is not a dashboard page")
+    return {"status": "ok", "observation": observation, "interpretation": interpretation, "limits": sections["limits"], "next_look": next_look, "warnings": warnings}
+
+
+def insight_text(g):
+    """The guarded insight as text for display."""
+    return "\n\n".join(f"{label}: {g[key]}" for key, label in LABELS_INSIGHT)
+
+
+def context_answer(action, cards, key, budget, transport=GP.default_transport, sleep=time.sleep, clock=time.monotonic, today=None, question=None, mcp_call=None):
+    """Explain, Insight and Limits: one Gemini call without function declarations that sees only the selected cards. Insight passes through guard_insight and the
+    result carries it under "insight". A free question (action None) with cards uses the loop with functions and the cards in front of the question."""
+    err = FC.validate_selection([c["id"] for c in cards]) if cards else "no card is selected"
+    if err:
+        return _result(err, [], 0.0, 0, "invalid_selection")
+    if action is None:
+        return answer_question(context_message(cards, None, question), key, mcp_call, budget, transport=transport, sleep=sleep, clock=clock, today=today)
+    res = answer_question(context_message(cards, action), key, None, budget, transport=transport, sleep=sleep, clock=clock, today=today, with_functions=False)
+    if action == "insight" and res["state"] == "ok":
+        res["insight"] = guard_insight(res["text"], cards)
+    return res
 
 
 def load_saved_example(question, path=SAVED_EXAMPLES):

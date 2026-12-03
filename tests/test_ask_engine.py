@@ -12,12 +12,14 @@ from types import SimpleNamespace as NS
 
 sys.path.insert(0, "app")
 import ask_engine as E
+import ask_verify as V
+import fact_cards as FC
 
 # Fakes built at run time from pieces, so that no literal connection string, key or id stays in this file.
 SECRET = "".join(["mongodb", "+srv", "://", "probeuser", ":", "Sup3rSecretPw", chr(64), "cluster-zz9.abcd123.mongo", "db.net", "/?retryWrites=true"])
 KEY = "".join(["AIza", "SyFAKE", "-KEY-", "0123456789", "abcdefghij"])
 CID = "".join(["conn", "-", "7f3a", "9c21", "-", "b4e5", "-", "d00d"])
-PROMPT_SHA256 = "97d75a1398de8d0b3ca840d1cafd833f17d555f7a1e24bf4fc32574349ab4281"
+PROMPT_SHA256 = "4ae9f67bc27b0efb811cf1412fc3dffc6510c026a25c32a1d71cec6f0016c7ff"
 ACC = "0000320193-26-000001"
 
 
@@ -448,6 +450,8 @@ def test_the_system_prompt_has_the_rules_the_project_text_and_a_stable_hash():
     proj = open("docs/qa/project_instructions.txt", encoding="utf-8").read()
     assert p.startswith(proj) and p.isascii()
     for rule in ("Answer only from the function results", "no 8-K data, no Item 4.02 data and no company names", "Never name, rank or list companies", "You never see sentence text.",
+                 "Context cards: when cards are given, use only the cards and the function results; name the status and the limits of a card when you explain it; never combine cards into a new conclusion; never add a cause that a card does not state; never name, rank or list companies.",
+                 "Insight answers have four labeled sections; the interpretation is one hedged sentence marked as not measured and never states a cause.",
                  "State the population and the filters that a number covers (for example the main population or all 10-Ks). Quote numbers as returned in the result, which are already rounded.",
                  "never say that any company misleads, lies or washes", "not whether it is true", "Quote numbers exactly as returned",
                  "Answer in the language of the question", "Keep answers short", "You cannot write database queries"):
@@ -535,6 +539,190 @@ def test_rounding_keeps_integers_and_the_sentence_functions_carry_no_population(
     assert json.loads(text) == {"rows": [{"count": 18470}]}
     assert "main_population is false" in json.dumps(E.declarations()) and "state the population" in json.dumps(E.declarations()).lower()
     assert E.shape_result("aggregate", result('[{"population": "invented"}]')) == "result not shown"
+
+
+# ------------------------------------------------------------------------------------------------------------------ context cards
+
+CARDS = {c["id"]: c for c in FC.load_cards()["cards"]}
+GOOD = ("**Observation:** The concrete share falls from 57.0% to 48.4% in Business and MD&A.\n"
+        "**Interpretation (not measured):** A reader might see fewer concrete claims, which the cards do not explain.\n"
+        "**What it does not show:** The cause is not separated: real change, classifier bias or sampling.\n"
+        "**Next look:** Trends")
+
+
+def test_context_message_for_each_action_and_a_free_question():
+    cards = [CARDS["rho"], CARDS["p0_2024"]]
+    views = json.dumps([FC.model_view(c) for c in cards], indent=1, ensure_ascii=True)
+    for action in ("explain", "limits", "insight"):
+        m = E.context_message(cards, action)
+        assert m.startswith("Selected cards (JSON):\n" + views) and m.endswith("Instruction: " + E.INSTRUCTIONS[action])
+        for hidden in ("recipe", "expect", "source_check", "\"short\"", "\"v\""):
+            assert hidden not in m
+    assert E.INSTRUCTIONS["explain"] == "Explain what each card means in one or two sentences, using only its fields."
+    assert E.INSTRUCTIONS["limits"] == "List the limits recorded on each card and add no others."
+    assert "exactly four labeled sections" in E.INSTRUCTIONS["insight"] and "Next look: name one dashboard page" in E.INSTRUCTIONS["insight"]
+    q = E.context_message(cards, None, "What does this mean?")
+    assert q.startswith("Selected cards (JSON):") and q.endswith("Question: What does this mean?") and "Instruction" not in q
+    try:
+        E.context_message(cards, "verify")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("verify has no model message")
+
+
+def test_explain_limits_and_insight_send_no_functions_and_the_free_question_keeps_them():
+    for action in ("explain", "limits", "insight"):
+        t = Transport([text_resp(GOOD)])
+        r = E.context_answer(action, [CARDS["concrete_share"]], KEY, fresh_budget(), transport=t, sleep=lambda s: None)
+        assert r["state"] == "ok" and len(t.bodies) == 1 and "tools" not in t.bodies[0] and "functionDeclarations" not in json.dumps(t.bodies[0])
+        assert t.bodies[0]["generationConfig"]["maxOutputTokens"] == 600 and t.bodies[0]["generationConfig"]["temperature"] == 0
+        assert t.bodies[0]["systemInstruction"]["parts"][0]["text"] == E.SYSTEM_PROMPT
+        assert ("insight" in r) == (action == "insight")
+    t = Transport([fc_resp(("count_sentences", {})), text_resp("done")])
+    r = E.context_answer(None, [CARDS["rho"]], KEY, fresh_budget(), transport=t, sleep=lambda s: None, question="How many?", mcp_call=lambda tool, a: result("Found 3 documents"))
+    assert r["state"] == "ok" and "tools" in t.bodies[0] and t.bodies[0]["contents"][0]["parts"][0]["text"].startswith("Selected cards (JSON):")
+    assert r["text"] == "done" and "insight" not in r
+    b = fresh_budget(spent=0.5)
+    r = E.context_answer("explain", [CARDS["rho"]], KEY, b, transport=Transport([text_resp("x")]), sleep=lambda s: None)
+    assert r["state"] == "cap"
+    for bad in ([], [CARDS["rho"]] * 2, list(CARDS.values())[:7]):
+        t = Transport([text_resp("x")])
+        assert E.context_answer("explain", bad, KEY, fresh_budget(), transport=t)["state"] == "invalid_selection" and t.bodies == []
+
+
+def share_runner(counts):
+    """A fake run_function: group_sentences by final_label per (year, section) from a dict; everything else is an error text."""
+    def run(name, args):
+        assert name == "group_sentences" and args["by"] == "final_label"
+        c = counts[(args["year"], args["section"])]
+        return json.dumps({"rows": [{"_id": k, "n": v} for k, v in c.items()]})
+    return run
+
+
+def test_verify_card_match_differs_no_recipe_and_error():
+    card = dict(CARDS["p0_2024"])
+    m = V.verify_card(card, lambda n, a: '{"rows":[{"p0":0.5675,"population":"main population"}]}')
+    assert m["status"] == "match" and m["recomputed"] == 0.5675 and m["shown"] == "0.5675" and m["id"] == "p0_2024"
+    assert m["calls"][0]["fn"] == "company_year_stats" and m["calls"][0]["args"] == card["recipe"]["args"] and isinstance(m["calls"][0]["seconds"], float)
+    assert V.verify_card(card, lambda n, a: '{"rows":[{"p0":0.56749}]}')["status"] == "match"          # equal after rounding to 4 decimals
+    d = V.verify_card(card, lambda n, a: '{"rows":[{"p0":0.5396}]}')
+    assert d["status"] == "differs" and d["recomputed"] == 0.5396
+    assert V.verify_card(CARDS["sentences_total"], lambda n, a: '{"rows":[{"count":145414}]}')["status"] == "match"
+    assert V.verify_card(CARDS["sentences_total"], lambda n, a: '{"rows":[{"count":145413}]}')["status"] == "differs"
+    n = V.verify_card(CARDS["rho"], lambda n, a: 1 / 0)
+    assert n == {"id": "rho", "status": "no_recipe", "shown": "0.087", "recomputed": None, "calls": []}
+
+    def boom(name, args):
+        raise RuntimeError("could not reach " + SECRET + " " + CID)
+    e = V.verify_card(card, boom)
+    assert e["status"] == "error" and e["error"] == "RuntimeError" and e["recomputed"] is None
+    assert "Sup3rSecretPw" not in json.dumps(e) and CID not in json.dumps(e)
+    assert V.verify_card(card, lambda n, a: "error: the database call failed")["status"] == "error"
+
+
+def test_the_share_recipe_computed_from_fake_group_counts_gives_57_0_and_48_4():
+    counts = {(2022, "Business"): {"concrete": 2000, "vague": 1500, "risk": 100}, (2022, "MD&A"): {"concrete": 1724, "vague": 1306, "risk": 81},
+              (2026, "Business"): {"concrete": 6000, "vague": 6500, "risk": 10}, (2026, "MD&A"): {"concrete": 3940, "vague": 4083, "risk": 5}}
+    r = V.verify_card(CARDS["concrete_share"], share_runner(counts))
+    assert r["status"] == "match" and r["recomputed"] == [57.0, 48.4] and len(r["calls"]) == 4
+    assert {(c["args"]["year"], c["args"]["section"]) for c in r["calls"]} == set(counts)
+    counts[(2026, "MD&A")] = {"concrete": 1, "vague": 1}
+    assert V.verify_card(CARDS["concrete_share"], share_runner(counts))["status"] == "differs"
+
+
+def test_verify_through_the_real_dispatch_with_a_fake_mcp_call_and_no_leaks():
+    seen = []
+
+    def mcp(tool, arguments):
+        seen.append((tool, arguments))
+        return result('Found 145414 documents in the collection "sentences" ' + SECRET)
+    r = V.verify_card(CARDS["sentences_total"], E.make_runner(mcp))
+    assert r["status"] == "match" and seen == [("count", {"database": "aiwr", "collection": "sentences", "query": {}})]
+    r2 = V.verify_card(CARDS["p0_2024"], E.make_runner(lambda t, a: result('[{"p0": 0.5674906}]')))
+    assert r2["status"] == "match" and r2["recomputed"] == 0.5675
+    text = json.dumps([r, r2]) + repr([r, r2])
+    for bad in ("Sup3rSecretPw", "mongodb+srv", CID, KEY, "sentence text", "FULL TEXT"):
+        assert bad not in text
+
+
+def test_guard_passes_a_good_text_unchanged_and_never_edits_it():
+    g = E.guard_insight(GOOD, [CARDS["concrete_share"]])
+    assert g["status"] == "ok" and g["warnings"] == [] and g["next_look"] == "Trends"
+    assert g["observation"] == "The concrete share falls from 57.0% to 48.4% in Business and MD&A."
+    assert g["interpretation"] == "A reader might see fewer concrete claims, which the cards do not explain."
+    assert g["limits"] == "The cause is not separated: real change, classifier bias or sampling."
+    plain = "Observation: 57% then 48.4%.\nInterpretation (not measured): Possibly fewer concrete claims.\nWhat it does not show: x.\nNext look: Trends."
+    assert E.guard_insight(plain, [CARDS["concrete_share"]])["observation"] == "57% then 48.4%."
+    assert "Observation" in E.insight_text(g) and E.insight_text(g).count("\n\n") == 3
+
+
+def test_guard_tolerates_marks_and_colon_places():
+    variants = ["# Observation:\n57.0%\n## Interpretation (not measured)\nMaybe.\n- **What it does not show**: none\n* **Next look**: Data",
+                "**Observation**: 57.0%\n**Interpretation (not measured)**: Maybe.\n**What it does not show**: none\n**Next look**: Data"]
+    for v in variants:
+        g = E.guard_insight(v, [CARDS["concrete_share"]])
+        assert g["status"] == "ok" and g["observation"] == "57.0%" and g["interpretation"] == "Maybe." and g["next_look"] == "Data", v
+
+
+def test_guard_missing_section_is_invalid_and_keeps_the_raw_text():
+    raw = "Observation: 57.0%.\nInterpretation (not measured): Maybe.\nNext look: Trends"
+    g = E.guard_insight(raw, [CARDS["concrete_share"]])
+    assert g["status"] == "invalid" and g["raw"] == raw and g["warnings"]
+
+
+def test_guard_numbers():
+    c = [CARDS["concrete_share"]]
+
+    def obs(text):
+        return E.guard_insight(GOOD.replace("The concrete share falls from 57.0% to 48.4% in Business and MD&A.", text), c)
+    bad = obs("The share falls from 57.0% to 41.2%.")
+    assert bad["observation"] == E.WITHHELD_OBSERVATION and bad["warnings"] and bad["status"] == "ok"
+    assert obs("The share is 57% in 2022 and 48.4% in 2026.")["observation"] == "The share is 57% in 2022 and 48.4% in 2026."     # 57% against 57.0%
+    assert obs("A 10-K and many 10-Ks show 57.0%.")["warnings"] == []                                                          # "10-K" is not a number
+    assert obs("A fixed panel of 654 companies shows 59.1% to 52.5%.")["warnings"] == []
+    assert obs("The count is 3,622.")["observation"] == E.WITHHELD_OBSERVATION
+    assert E.guard_insight(GOOD.replace("57.0% to 48.4%", "3,622"), [CARDS["main_population"]] + c)["warnings"] == []
+    assert E.numbers_in("10-K 10-Ks 3,622 and 0.5675 and 57%") == {3622.0, 0.5675, 57.0}
+
+
+def make_word_test(word):
+    def test(word=word):
+        text = GOOD.replace("A reader might see fewer concrete claims, which the cards do not explain.", f"Readers may think the share {word} the pattern.")
+        g = E.guard_insight(text, [CARDS["concrete_share"]])
+        assert g["interpretation"] == E.WITHHELD_INTERPRETATION and g["warnings"], word
+        up = E.guard_insight(text.replace(word, word.upper()), [CARDS["concrete_share"]])
+        assert up["interpretation"] == E.WITHHELD_INTERPRETATION, word
+    return test
+
+
+for _w in E.FORBIDDEN_WORDS:
+    globals()["test_guard_forbidden_word_" + _w.replace(" ", "_")] = make_word_test(_w)
+
+
+def test_guard_forbidden_words_are_whole_words_only():
+    for ok in ("The willingness of readers varies.", "A seller is not mentioned.", "Investment is not discussed."):
+        g = E.guard_insight(GOOD.replace("A reader might see fewer concrete claims, which the cards do not explain.", ok), [CARDS["concrete_share"]])
+        assert g["interpretation"] == ok, ok
+
+
+def test_guard_two_sentences_warn_without_an_edit_and_page_names():
+    two = "A reader might see fewer concrete claims. The cards do not explain it."
+    g = E.guard_insight(GOOD.replace("A reader might see fewer concrete claims, which the cards do not explain.", two), [CARDS["concrete_share"]])
+    assert g["interpretation"] == two and any("more than one sentence" in w for w in g["warnings"])
+    for name in ("Home", "Data", "Trends", "The gap", "The test", "Sentences", "Q&A"):
+        assert E.guard_insight(GOOD.replace("Trends", name), [CARDS["concrete_share"]])["next_look"] == name, name
+    assert E.guard_insight(GOOD.replace("Trends", "Dashboard"), [CARDS["concrete_share"]])["next_look"] == "none"
+    assert E.guard_insight(GOOD.replace("Trends", "Q&A."), [CARDS["concrete_share"]])["next_look"] == "Q&A."
+    assert E.guard_insight(GOOD.replace("Trends", "**The gap**."), [CARDS["concrete_share"]])["warnings"] == []
+
+
+def test_insight_end_to_end_with_a_fake_transport_withholds_a_bad_number():
+    bad = GOOD.replace("48.4%", "49.9%")
+    t = Transport([text_resp(bad)])
+    r = E.context_answer("insight", [CARDS["concrete_share"]], KEY, fresh_budget(), transport=t, sleep=lambda s: None)
+    assert r["insight"]["observation"] == E.WITHHELD_OBSERVATION and r["text"] == bad
+    assert "recipe" not in json.dumps(t.bodies) and "source_check" not in json.dumps(t.bodies) and "functionDeclarations" not in json.dumps(t.bodies)
 
 
 if __name__ == "__main__":

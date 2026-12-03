@@ -1,0 +1,346 @@
+{
+ "pages": [
+  {
+   "id": "home",
+   "name": "Home"
+  },
+  {
+   "id": "data",
+   "name": "Data"
+  },
+  {
+   "id": "trends",
+   "name": "Trends"
+  },
+  {
+   "id": "gap",
+   "name": "The gap"
+  },
+  {
+   "id": "test",
+   "name": "The test"
+  },
+  {
+   "id": "sent",
+   "name": "Sentences"
+  },
+  {
+   "id": "qa",
+   "name": "Q&A"
+  }
+ ],
+ "cards": [
+  {
+   "id": "sentences_total",
+   "page": "home",
+   "short": "AI sentences",
+   "v": "145,414",
+   "title": "AI sentences",
+   "value": "145,414",
+   "status": "M",
+   "source": "docs/FACTS.md",
+   "source_check": [
+    "145,414"
+   ],
+   "recipe": {
+    "kind": "call",
+    "fn": "count_sentences",
+    "args": {},
+    "expect": 145414,
+    "decimals": 0
+   },
+   "caveats": [
+    "AI-related sentences of the 10-K sections Business, MD&A and Risk Factors",
+    "2026 is a partial year"
+   ],
+   "explain": "All AI-related sentences found in the three sections of the 10-Ks of filing years 2022 to 2026."
+  },
+  {
+   "id": "main_population",
+   "page": "home",
+   "short": "Main population",
+   "v": "3,622",
+   "title": "10-Ks in the main population",
+   "value": "3,622",
+   "status": "M",
+   "source": "docs/results/eda_findings.md",
+   "source_check": [
+    "3,622"
+   ],
+   "recipe": {
+    "kind": "call",
+    "fn": "count_company_years",
+    "args": {
+     "main_population": true
+    },
+    "expect": 3622,
+    "decimals": 0
+   },
+   "caveats": [
+    "Operating companies with an AI sentence in Business or MD&A, R&D not negative and revenue positive"
+   ],
+   "explain": "The 10-Ks for which the claim gap is defined."
+  },
+  {
+   "id": "ai_per_10k",
+   "page": "data",
+   "short": "AI per 10-K",
+   "v": "2 to 9",
+   "title": "Median AI sentences per 10-K",
+   "value": "2 to 9",
+   "status": "M",
+   "source": "docs/results/eda_findings.md",
+   "source_check": [
+    "median 2 (2022) to 9 (2026)",
+    "maximum 537 sentences"
+   ],
+   "recipe": null,
+   "caveats": [
+    "Only 10-Ks with at least one AI sentence",
+    "2026 is a partial year"
+   ],
+   "explain": "The typical 10-K with AI text has more AI sentences each year; the largest has 537."
+  },
+  {
+   "id": "rd_coverage",
+   "page": "data",
+   "short": "R&D coverage",
+   "v": "42.1%",
+   "title": "AI 10-Ks with an R&D value, 2026",
+   "value": "42.1%",
+   "status": "M",
+   "source": "docs/results/eda_findings.md",
+   "source_check": [
+    "42.1% (2026)",
+    "52.8% (2022)"
+   ],
+   "recipe": null,
+   "caveats": [
+    "A missing value is not a zero",
+    "Missing values are not random"
+   ],
+   "explain": "Share of the AI 10-Ks of 2026 that report R&D under the standard XBRL tag (52.8% in 2022)."
+  },
+  {
+   "id": "rd_ratio",
+   "page": "data",
+   "short": "R&D ratio",
+   "v": "0.139",
+   "title": "R&D over revenue",
+   "value": "median 0.139; 20.1% above 1",
+   "status": "M",
+   "source": "docs/results/eda_findings.md",
+   "source_check": [
+    "median 0.139",
+    "maximum 14110",
+    "20.1%"
+   ],
+   "recipe": null,
+   "caveats": [
+    "Positive revenue only",
+    "The maximum is 14,110, so the score uses ranks"
+   ],
+   "explain": "The ratio spans orders of magnitude, which is why percentile ranks within each year replace raw ratios."
+  },
+  {
+   "id": "concrete_share",
+   "page": "trends",
+   "short": "Concrete share",
+   "v": "57.0 to 48.4%",
+   "title": "Concrete share, Business and MD&A",
+   "value": "57.0% to 48.4%",
+   "status": "M",
+   "source": "docs/results/eda_findings.md",
+   "source_check": [
+    "57.0% (2022) to 48.4% (2026)",
+    "fixed panel 59.1% to 52.5%"
+   ],
+   "recipe": {
+    "kind": "share",
+    "years": [
+     2022,
+     2026
+    ],
+    "sections": [
+     "Business",
+     "MD&A"
+    ],
+    "expect": [
+     57.0,
+     48.4
+    ],
+    "decimals": 1
+   },
+   "caveats": [
+    "The cause is not separated: real change, classifier bias or sampling",
+    "2026 is a partial year",
+    "The labels are mostly AI labels"
+   ],
+   "explain": "Share of concrete among concrete plus vague sentences, 2022 to 2026, after routing. A fixed panel of 654 companies shows the same direction (59.1% to 52.5%)."
+  },
+  {
+   "id": "rho",
+   "page": "gap",
+   "short": "Rank correlation",
+   "v": "0.087",
+   "title": "Spearman rho of the two ranks",
+   "value": "0.087",
+   "status": "M",
+   "source": "docs/results/eda_findings.md",
+   "source_check": [
+    "Spearman rho 0.087"
+   ],
+   "recipe": null,
+   "caveats": [
+    "Ranks are within the filing year"
+   ],
+   "explain": "The rank of specificity and the rank of R&D intensity are barely correlated, so the gap mostly differences two nearly independent rankings."
+  },
+  {
+   "id": "p0_2024",
+   "page": "gap",
+   "short": "p0, 2024",
+   "v": "0.5675",
+   "title": "p0, filing year 2024",
+   "value": "0.5675",
+   "status": "M",
+   "source": "docs/results/gap_score.md",
+   "source_check": [
+    "| 2024 | 0.5675 |",
+    "| 2024 | 713 |"
+   ],
+   "recipe": {
+    "kind": "call",
+    "fn": "company_year_stats",
+    "args": {
+     "filing_year": 2024,
+     "stat": "p0",
+     "main_population": true
+    },
+    "expect": 0.5675,
+    "decimals": 4
+   },
+   "caveats": [
+    "Main population only: 713 10-Ks of 2024"
+   ],
+   "explain": "The pooled share of concrete sentences of the main population in 2024; the specificity of a 10-K is shrunk towards it."
+  },
+  {
+   "id": "odds_ratio",
+   "page": "test",
+   "short": "Odds ratio",
+   "v": "1.05",
+   "title": "Odds ratio per 0.1 of gap",
+   "value": "1.05 [0.96, 1.15]",
+   "status": "M",
+   "source": "docs/FACTS.md",
+   "source_check": [
+    "1.0507",
+    "61 events",
+    "54 companies"
+   ],
+   "recipe": null,
+   "caveats": [
+    "61 events from 54 companies: low power",
+    "Item 4.02 is mostly accounting errors",
+    "Registered before the result and run once"
+   ],
+   "explain": "The interval includes 1, so no association was detected between the gap and a later Item 4.02 filing within 12 months."
+  },
+  {
+   "id": "business_2026",
+   "page": "sent",
+   "short": "Business, 2026",
+   "v": "18,470",
+   "title": "Business sentences, 2026",
+   "value": "18,470",
+   "status": "M",
+   "source": "docs/results/ask_it_twice.md",
+   "source_check": [
+    "| 2026 | Business | 18,470 |"
+   ],
+   "recipe": {
+    "kind": "call",
+    "fn": "count_sentences",
+    "args": {
+     "year": 2026,
+     "section": "Business"
+    },
+    "expect": 18470,
+    "decimals": 0
+   },
+   "caveats": [
+    "2026 is a partial year"
+   ],
+   "explain": "AI sentences in the Business section of the 10-Ks filed in 2026 so far."
+  },
+  {
+   "id": "generative",
+   "page": "sent",
+   "short": "\"generative\"",
+   "v": "10,435",
+   "title": "Sentences with the word generative",
+   "value": "10,435",
+   "status": "M",
+   "source": "docs/decisions.md",
+   "source_check": [
+    "10,435",
+    "10,438"
+   ],
+   "recipe": {
+    "kind": "call",
+    "fn": "count_sentences",
+    "args": {
+     "word": "generative"
+    },
+    "expect": 10435,
+    "decimals": 0
+   },
+   "caveats": [
+    "Atlas Search tokenization; a whole-word count gives 10,438"
+   ],
+   "explain": "Sentences that contain the word generative."
+  },
+  {
+   "id": "qa_run2",
+   "page": "qa",
+   "short": "Q&A score",
+   "v": "18, then 23",
+   "title": "Q&A score",
+   "value": "18 of 25, then 23 of 25",
+   "status": "M",
+   "source": "docs/FACTS.md",
+   "source_check": [
+    "18 of 25",
+    "23 of 25"
+   ],
+   "recipe": null,
+   "caveats": [
+    "Different setups",
+    "25 questions written by the assistant",
+    "Not a controlled comparison"
+   ],
+   "explain": "Correct answers of the question layer on the fixed 25 questions in two runs."
+  },
+  {
+   "id": "ask_twice",
+   "page": "qa",
+   "short": "Ask it twice",
+   "v": "15 of 15",
+   "title": "Spark SQL against MongoDB",
+   "value": "15 of 15 cells equal",
+   "status": "M",
+   "source": "docs/FACTS.md",
+   "source_check": [
+    "equal counts in all 15 year-by-section cells",
+    "local[2]"
+   ],
+   "recipe": null,
+   "caveats": [
+    "Both sides read the same parse output",
+    "Spark ran in local mode on one laptop"
+   ],
+   "explain": "The count by year and section is equal in all 15 cells in the two engines."
+  }
+ ]
+}
