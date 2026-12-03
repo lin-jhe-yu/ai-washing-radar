@@ -826,3 +826,12 @@ Docs only. M unless marked.
 - Known limit (A): example snippets are raw sentence text and may mention a company name; the page does not filter them.
 - Tests (M): tests/test_ask_engine.py (23 tests; fake Gemini transports, fake MCP session, fake process tables; no network, no key) and tests/test_dashboard_data.py (nine pages, Ask in the Not enabled state).
 - Not checked by the assistant: the enabled state (a real Gemini call, a real MCP session, the real pids of the child process, the effect of the caps with real costs). Browser check of the Not enabled state only, at 1280 x 720: the page fits without scrolling. The process table of mongodb-mcp-server was compared before and after: the dashboard started none; pids that appeared briefly were not children of the dashboard and were not touched.
+
+## 2026-12-02 Correction: sentence text can name companies
+- The Sentences page shows up to 300 characters of public sentence text per result, and that text can name companies or products. The earlier statement that no company names appear on that page (and the same claim for Ask) was wrong. The old entries above stay unchanged.
+- Ask received snippets in its first version (commit 9bd1a63) and does not any more: example_sentences returns only accession, year, section and final_label (at most 3 rows), the result shaping no longer keeps the field snippet, and the system prompt says "You never see sentence text."
+- Reasons: the model should not repeat company names that appear in filing text, and no instructions that may sit inside filing text reach the model.
+- A question that asks for example sentences is answered by pointing to the Sentences page, which shows the text for an accession.
+- The Sentences page now says: "Sentence text is quoted from public filings and can name companies or products. Labels describe how specific a sentence is, not whether it is true." The page "The gap" keeps "No company names appear on this page." because it shows no text.
+- New sha256 of the system prompt (docs/qa/ask_system_prompt.txt): 53d47b96780d4390ca9d703e9457431ce0abb0abf01fdf7273193b64b111ed6e (before: 72c92c9a964bd3e3757b5cc5f9192abddcfeaf233baffdcbd3e02e36bd82aa79).
+- Not checked: the enabled state (a real Gemini call); the tests use fake transports.

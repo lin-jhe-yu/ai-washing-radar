@@ -327,7 +327,7 @@ def page_sentences():
     def right():
         md('<div class="ct">What this page does</div>')
         bullets(["One search on the Atlas Search index text_idx with the chosen filters, at most 5 results, read-only user."])
-        md('<div class="note">Labels describe how specific a sentence is, not whether it is true. No company names appear here.</div>')
+        md('<div class="note">Sentence text is quoted from public filings and can name companies or products. Labels describe how specific a sentence is, not whether it is true.</div>')
         if not on:
             banner("Not enabled: needs the read-only connection string in the environment. The rest of the dashboard works without it.", "caution")
     row(left, right)

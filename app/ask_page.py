@@ -107,7 +107,7 @@ def render(ui):
     def right():
         ui.md('<div class="ct">What this page does</div>')
         ui.bullets(["The model never writes queries: it calls six fixed read-only functions.",
-                    "No company names, no company identifiers and no full sentences are shown."])
+                    "The model never sees sentence text, company names or company identifiers."])
         ui.md(f'<div class="note">At most {E.MAX_ROUNDS} function rounds and {E.QUESTION_TIMEOUT_S} seconds per question. '
               f'Caps: {E.SESSION_CAP_USD:.2f} USD per session, {E.TOTAL_CAP_USD:.2f} USD in total.</div>')
         if not on:

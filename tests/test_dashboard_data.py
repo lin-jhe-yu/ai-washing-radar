@@ -147,9 +147,11 @@ def test_streamlit_app_runs_without_an_exception():
     assert 'class="pt">Ask the data<' in seen["Ask"] and "What this page does" in seen["Ask"] and "Not enabled: missing the environment variable GEMINI_API_KEY" in seen["Ask"]
     assert "The rest of the dashboard works without it." in seen["Ask"] and "Not enabled:" not in seen["Q&A"]
     for word in ('class="pt">Sentences<', "What this page does", "One search on the Atlas Search index text_idx with the chosen filters, at most 5 results, read-only user.",
-                 "Labels describe how specific a sentence is, not whether it is true. No company names appear here.",
+                 "Sentence text is quoted from public filings and can name companies or products. Labels describe how specific a sentence is, not whether it is true.",
                  "Not enabled: needs the read-only connection string in the environment. The rest of the dashboard works without it.", "Search is not enabled."):
         assert word in seen["Sentences"], word
+    assert "No company names appear here" not in seen["Sentences"] and "No company names appear here" not in seen["Ask"]
+    assert "The model never sees sentence text, company names or company identifiers." in seen["Ask"]
     assert "Not enabled:" not in seen["The gap"] and "Not enabled:" not in seen["Home"]
     assert 'class="pt">The gap<' in seen["The gap"] and "Figure 24<span" in seen["The gap"]
     for word in ("No company names appear on this page.", "A high gap is not evidence that a claim is false: R&amp;D may be booked elsewhere and many points rest on few AI sentences.",

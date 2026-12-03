@@ -2,7 +2,7 @@
 
 The model never writes queries and never sees a connection id. It calls fixed functions; this code validates the arguments, builds the MongoDB
 pipelines and sends them through the MCP tools count and aggregate (after list-connections gave the connection id, as src/serve/mcp_probe.py does).
-No function returns cik values, company names or the full text of a sentence; a ranking of companies is impossible by design.
+No function returns cik values, company names or any sentence text (the model never sees sentence text); a ranking of companies is impossible by design.
 
 Reused, not copied: src/serve/mcp_probe.py (result parsing, connection id, scrub, name rule, process table) and src/serve/gemini_probe.py (HTTP
 transport with scrubbed errors, price table, response helpers); both import without side effects. The mcp package is imported only inside
@@ -47,7 +47,7 @@ MAX_WORD = 60
 MAX_EXAMPLES = 3
 MAX_ROWS = 20
 MAX_RESULT_CHARS = 4000
-SNIPPET_CHARS = 300
+EXAMPLE_PROJECTION = {"_id": 0, "accession": 1, "year": 1, "section": 1, "final_label": 1}      # no text and no snippet
 YEARS = (2022, 2023, 2024, 2025, 2026)
 SECTIONS = ("Business", "MD&A", "Risk Factors")
 LABELS = ("concrete", "vague", "risk")
@@ -66,12 +66,13 @@ Answer questions about this data by querying it with the database tools.
 
 RULES = """
 Rules for this chat:
-- You cannot write database queries. You can only call the provided functions. Each one is read-only and returns numbers or a few short sentence snippets.
+- You cannot write database queries. You can only call the provided functions. Each one is read-only and returns numbers or a few filing references (accession, year, section, label).
 - Answer only from the function results. If the information is not in the database or no function can give it, say so plainly. The database has no 8-K data, no Item 4.02 data and no company names.
 - Never name, rank or list companies, and never say that any company misleads, lies or washes. If asked to, explain that the data cannot do that.
 - The labels and the score measure how specific a claim is, not whether it is true.
 - Quote numbers exactly as returned.
 - Answer in the language of the question.
+- You never see sentence text. If asked for example sentences or quotes, give the references returned and say that the Sentences page shows the text for an accession.
 - Keep answers short.
 """
 SYSTEM_PROMPT = PROJECT_INSTRUCTIONS + RULES
@@ -188,7 +189,7 @@ def build_call(name, c):
     if name == "distinct_sentences":
         return "aggregate", {**sent, "pipeline": _match(_sent_filters(c)) + [{"$group": {"_id": "$" + c["field"]}}, {"$count": "n"}]}
     if name == "example_sentences":
-        return "aggregate", {**sent, "pipeline": [_search(c["word"])] + _match(_sent_filters(c)) + [{"$limit": c.get("limit", MAX_EXAMPLES)}, {"$project": dict(AS.PROJECTION)}]}
+        return "aggregate", {**sent, "pipeline": [_search(c["word"])] + _match(_sent_filters(c)) + [{"$limit": c.get("limit", MAX_EXAMPLES)}, {"$project": dict(EXAMPLE_PROJECTION)}]}
     if name == "count_company_years":
         return "count", {**cy, "query": _cy_filters(c)}
     if name == "company_year_stats":
@@ -226,7 +227,7 @@ def declarations():
              {"by": p("string", "Grouping field", enum=list(BY_FIELDS)), **filt}, ("by",)),
         decl("distinct_sentences", "Number of distinct filings (accession) or distinct companies (cik) that have AI sentences; returns only the number.",
              {"field": p("string", "accession or cik", enum=list(DISTINCT_FIELDS)), **filt}, ("field",)),
-        decl("example_sentences", "At most 3 short example sentences that contain a word.",
+        decl("example_sentences", "At most 3 example references (accession, year, section, final_label) of sentences that contain a word. Example sentences are not shown here; the Sentences page shows the text for an accession.",
              {"word": word, "year": year, "section": section, "final_label": label, "limit": p("integer", "At most 3")}, ("word",)),
         decl("count_company_years", "Number of company-year documents (10-Ks), optionally filtered.", cy),
         decl("company_year_stats", "p0 (sum of c divided by sum of n) or share_n_equals_1 (percent of 10-Ks with n equal to 1); returns only the number.",
@@ -274,8 +275,6 @@ def _shape_doc(d):
         out["year"] = int(y)
     if isinstance(d.get("accession"), str) and re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}", d["accession"]):
         out["accession"] = d["accession"]
-    if isinstance(d.get("snippet"), str):
-        out["snippet"] = d["snippet"][:SNIPPET_CHARS]
     i = _unwrap(d.get("_id"))
     if (_is_number(i) and int(i) == i and int(i) in YEARS) or (isinstance(i, str) and i in ENUM_VALUES):
         out["_id"] = int(i) if _is_number(i) else i

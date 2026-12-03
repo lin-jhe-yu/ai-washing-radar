@@ -17,7 +17,7 @@ import ask_engine as E
 SECRET = "".join(["mongodb", "+srv", "://", "probeuser", ":", "Sup3rSecretPw", chr(64), "cluster-zz9.abcd123.mongo", "db.net", "/?retryWrites=true"])
 KEY = "".join(["AIza", "SyFAKE", "-KEY-", "0123456789", "abcdefghij"])
 CID = "".join(["conn", "-", "7f3a", "9c21", "-", "b4e5", "-", "d00d"])
-PROMPT_SHA256 = "72c92c9a964bd3e3757b5cc5f9192abddcfeaf233baffdcbd3e02e36bd82aa79"
+PROMPT_SHA256 = "53d47b96780d4390ca9d703e9457431ce0abb0abf01fdf7273193b64b111ed6e"
 ACC = "0000320193-26-000001"
 
 
@@ -88,7 +88,7 @@ def test_the_pipelines_for_each_function():
     assert E.build_call("distinct_sentences", {"field": "accession", "year": 2025})[1]["pipeline"] == [
         {"$match": {"year": 2025}}, {"$group": {"_id": "$accession"}}, {"$count": "n"}]
     assert E.build_call("distinct_sentences", {"field": "cik"})[1]["pipeline"] == [{"$group": {"_id": "$cik"}}, {"$count": "n"}]
-    proj = {"_id": 0, "accession": 1, "year": 1, "section": 1, "final_label": 1, "snippet": {"$substrCP": ["$text", 0, 300]}}
+    proj = {"_id": 0, "accession": 1, "year": 1, "section": 1, "final_label": 1}
     assert E.build_call("example_sentences", {"word": "generative", "limit": 3, "final_label": "concrete"})[1]["pipeline"] == [
         search, {"$match": {"final_label": "concrete"}}, {"$limit": 3}, {"$project": proj}]
     assert E.build_call("example_sentences", {"word": "generative"})[1]["pipeline"][-2] == {"$limit": 3}
@@ -109,13 +109,13 @@ def test_the_pipelines_for_each_function():
 def test_result_shaping_keeps_only_allowed_keys_and_values():
     messy = [{"_id": 2023, "n": 5, "cik": 12345, "text": "FULL TEXT", "company_name": "Some Co", "sid": "abc", "label_source": "x"},
              {"_id": "Business", "n": {"$numberInt": "7"}}, {"_id": "Some Company Inc", "n": 1}, {"_id": None, "n": 2}, {"_id": 1999, "n": 3},
-             {"accession": ACC, "year": 2026, "section": "MD&A", "final_label": "vague", "snippet": "s" * 500, "cik": 1},
+             {"accession": ACC, "year": 2026, "section": "MD&A", "final_label": "vague", "snippet": "s" * 500, "text": "SENTENCE TEXT", "cik": 1},
              {"accession": "not an accession", "year": 2019, "section": "Item 7", "final_label": "other"}]
     out = json.loads(E.shape_result("aggregate", result("Found 7 documents <untrusted-user-data-1> " + json.dumps(messy) + " </untrusted-user-data-1> " + SECRET)))
     rows = out["rows"]
     assert rows[0] == {"_id": 2023, "n": 5} and rows[1] == {"_id": "Business", "n": 7}
     assert rows[2] == {"n": 1} and rows[3] == {"n": 2} and rows[4] == {"n": 3}                        # ids that are not years or enumeration values are dropped
-    assert rows[5]["accession"] == ACC and rows[5]["year"] == 2026 and len(rows[5]["snippet"]) == 300 and "cik" not in rows[5]
+    assert rows[5]["accession"] == ACC and rows[5]["year"] == 2026 and "snippet" not in rows[5] and "text" not in rows[5] and "cik" not in rows[5]
     assert len(rows) == 6                                                                                   # the last doc keeps no allowed key
     text = json.dumps(out)
     for forbidden in ("FULL TEXT", "Some Co", "12345", "cik", "company_name", "sid", "label_source", "mongo" + "db"):
@@ -131,7 +131,7 @@ def test_result_shaping_reads_the_count_tool_text_and_caps_rows_and_characters()
     assert len(json.loads(E.shape_result("aggregate", result(many)))["rows"]) == 20
     big = json.dumps([{"accession": ACC, "year": 2026, "section": "Business", "final_label": "risk", "snippet": "z" * 300} for _ in range(20)])
     shaped = E.shape_result("aggregate", result(big))
-    assert len(shaped) <= 4000 and 0 < len(json.loads(shaped)["rows"]) < 20
+    assert len(shaped) <= 4000 and len(json.loads(shaped)["rows"]) == 20 and "snippet" not in shaped and "zzz" not in shaped
     assert E.shape_result("aggregate", NS(content=[], structured_content=[{"n": 9}], is_error=False)) == '{"rows":[{"n":9}]}'
 
 
@@ -444,7 +444,7 @@ def test_the_system_prompt_has_the_rules_the_project_text_and_a_stable_hash():
     p = E.SYSTEM_PROMPT
     proj = open("docs/qa/project_instructions.txt", encoding="utf-8").read()
     assert p.startswith(proj) and p.isascii()
-    for rule in ("Answer only from the function results", "no 8-K data, no Item 4.02 data and no company names", "Never name, rank or list companies",
+    for rule in ("Answer only from the function results", "no 8-K data, no Item 4.02 data and no company names", "Never name, rank or list companies", "You never see sentence text.",
                  "never say that any company misleads, lies or washes", "not whether it is true", "Quote numbers exactly as returned",
                  "Answer in the language of the question", "Keep answers short", "You cannot write database queries"):
         assert rule in p, rule
@@ -474,6 +474,22 @@ def test_the_engine_has_no_streamlit_import_no_print_and_imports_mcp_lazily():
     assert src.isascii() and "import streamlit" not in src and not re.search(r"(?<![A-Za-z_.])print\(", src)
     assert not re.search(r"^(import mcp$|from mcp import)", src, re.M) and src.count("from mcp import") == 1                  # inside real_session_cm only
     assert src.count("os.environ") == 3 and "connectionId" in src
+
+
+def test_the_model_never_receives_sentence_text_or_a_snippet():
+    row = {"accession": ACC, "year": 2026, "section": "Business", "final_label": "concrete", "snippet": "Acme Corp launched a generative product.",
+           "text": "FULL SENTENCE ACME", "cik": 5}
+    t = Transport([fc_resp(("example_sentences", {"word": "generative", "limit": 3})), text_resp("Reference only.")])
+    seen = []
+    r = E.answer_question("Quote me example sentences", KEY, lambda tool, a: seen.append(a) or result(json.dumps([row, row])), fresh_budget(), transport=t, sleep=lambda s: None)
+    sent = json.dumps(t.bodies)
+    assert r["state"] == "ok" and "Acme" not in sent and "FULL SENTENCE" not in sent and "snippet" not in json.dumps(t.bodies[1]["contents"])
+    assert json.loads(t.bodies[1]["contents"][2]["parts"][0]["functionResponse"]["response"]["result"])["rows"][0] == {
+        "accession": ACC, "year": 2026, "section": "Business", "final_label": "concrete"}
+    pipe = seen[0]["pipeline"]
+    assert pipe[-1] == {"$project": {"_id": 0, "accession": 1, "year": 1, "section": 1, "final_label": 1}} and "$text" not in json.dumps(pipe)
+    assert "snippet" not in json.dumps(E.declarations()) and "Example sentences are not shown here; the Sentences page shows the text for an accession." in json.dumps(E.declarations())
+    assert "snippet" not in E.SYSTEM_PROMPT.lower()
 
 
 if __name__ == "__main__":

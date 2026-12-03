@@ -6,7 +6,7 @@ inside default_client_factory(), is never printed, logged or returned, and nothi
 
 search_sentences(client_factory, year, section, label, word, limit=5) returns (total, rows):
   total: int, the number of matching sentences; rows: at most 5 dicts with exactly the keys accession, year, section, final_label, snippet
-  (snippet = the first 300 characters of the sentence). The full sentence field, cik and any company name are never returned.
+  (snippet = the first 300 characters of the sentence). The full sentence field and cik are never returned; the snippet is public filing text and can name companies or products.
   On any exception it returns ("error", "<exception class name>") and nothing else of the exception.
 With a non-empty word (stripped, at most 60 characters, no other processing) the search is one Atlas Search stage on the index text_idx (field text)
 followed by a $match with the chosen filters (year as int, section, final_label; only chosen values; no $match stage when nothing is chosen):
