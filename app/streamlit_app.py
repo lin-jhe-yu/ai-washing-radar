@@ -172,11 +172,25 @@ def row(left, right):
                 right()
 
 
+def remember(name):
+    """Stores the name of the page that is being shown, so that the Ask page can preselect the cards of the page the user came from."""
+    st.session_state["last_page_name"] = name
+
+
+PAGE_OBJS = {}
+
+
+def link(name):
+    if name in PAGE_OBJS:
+        st.page_link(PAGE_OBJS[name], label=name)
+
+
 def page_header(page):
     header(page, D.HEADLINES[page][0])
 
 
 def home():
+    remember("Home")
     fr, findings = load_all()
     m = D.main21(fr[21])
     header("Overview", "How specific are the AI claims in SEC filings, and does a gap to the financials relate to later outcomes?")
@@ -205,6 +219,7 @@ def home():
 
 
 def page_data():
+    remember("Data")
     fr, findings = load_all()
     s = D.stats18(fr[18])
     page_header("Data")
@@ -225,6 +240,7 @@ def page_data():
 
 
 def page_trends():
+    remember("Trends")
     fr, findings = load_all()
     page_header("Trends")
 
@@ -243,6 +259,7 @@ def page_trends():
 
 
 def page_gap():
+    remember("Gap and events")
     fr, findings = load_all()
     page_header("Gap and events")
 
@@ -260,6 +277,7 @@ def page_gap():
 
 
 def page_the_gap():
+    remember("The gap")
     fr, findings = load_all()
     page_header("The gap")
     years = D.years24(fr[24])
@@ -299,6 +317,7 @@ def results_table(rows):
 
 
 def page_sentences():
+    remember("Sentences")
     header("Sentences", "Search the AI sentences by year, section, label and word; one search, at most 5 results.")
     on = A.enabled()
 
@@ -334,6 +353,7 @@ def page_sentences():
 
 
 def page_test():
+    remember("The test")
     fr, findings = load_all()
     m = D.main21(fr[21])
     page_header("The test")
@@ -355,6 +375,7 @@ def page_test():
 
 
 def page_qa():
+    remember("Q&A")
     fr, findings = load_all()
     tot = D.qa_totals(fr[22])
     page_header("Q&A")
@@ -372,7 +393,7 @@ def page_qa():
 
 
 def page_ask():
-    AP.render(SimpleNamespace(header=header, md=md, banner=banner, bullets=bullets, row=row, esc=esc))
+    AP.render(SimpleNamespace(header=header, md=md, banner=banner, bullets=bullets, row=row, esc=esc, link=link))
 
 
 # (title, function, material icon, url path); Home is the default page and has an empty url path.
@@ -390,6 +411,7 @@ def main():
         st.error(f"Dashboard data problem: {e}")
         st.stop()
     pages = [st.Page(fn, title=t, icon=icon, default=True) if path == "" else st.Page(fn, title=t, icon=icon, url_path=path) for t, fn, icon, path in PAGE_DEFS]
+    PAGE_OBJS.update({t: pg for (t, _, _, _), pg in zip(PAGE_DEFS, pages)})
     st.navigation(pages, position="sidebar").run()
 
 

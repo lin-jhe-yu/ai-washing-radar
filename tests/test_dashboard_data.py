@@ -1,5 +1,6 @@
 """Tests for app/data.py (and a smoke run of app/streamlit_app.py when streamlit is installed). Reads only docs/figures/data and docs/FACTS.md;
 no network, no database. Run from the repo root: python tests/test_dashboard_data.py (or pytest)."""
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -152,6 +153,18 @@ def test_streamlit_app_runs_without_an_exception():
         assert word in seen["Sentences"], word
     assert "No company names appear here" not in seen["Sentences"] and "No company names appear here" not in seen["Ask"]
     assert "The model never sees sentence text, company names or company identifiers." in seen["Ask"]
+    assert 'class="ctxl">Context<' in seen["Ask"] and "Pick cards with + Add, then press an action." in seen["Ask"]
+    assert "Q&amp;A, all 2" in seen["Ask"] or "Q&A, all 2" in seen["Ask"]                                  # Q&A was the page before Ask in this loop
+    assert "Preselected from Q&amp;A. Change it with + Add." in seen["Ask"] or "Preselected from Q&A. Change it with + Add." in seen["Ask"]
+    assert "Only the selected cards and the fixed read-only queries. Never sentence text." in seen["Ask"] and "What the model receives" in seen["Ask"]
+    labels = [b.label for b in at.button]
+    actions = [x for x in labels if x in ("Explain", "Insight", "Limits", "Verify")]
+    assert actions == ["Explain", "Insight", "Limits", "Verify"] and "Clear chat" in labels and "Reset connection" in labels
+    mcp_here = importlib.util.find_spec("mcp") is not None
+    assert all(b.disabled for b in at.button if b.label in ("Explain", "Insight", "Limits"))  # the model actions need the key
+    assert all(b.disabled == (not mcp_here) for b in at.button if b.label == "Verify")       # Verify needs the mcp package and the launcher, not the key
+    banner = [m.value for m in at.markdown if "Not enabled:" in m.value][0].split(">", 1)[1]    # the text after the opening tag of the div
+    assert "GEMINI_API_KEY" in banner and "=" not in banner and "sk-" not in banner and "AIza" not in banner     # names what is missing, never a value
     assert "Not enabled:" not in seen["The gap"] and "Not enabled:" not in seen["Home"]
     assert 'class="pt">The gap<' in seen["The gap"] and "Figure 24<span" in seen["The gap"]
     for word in ("No company names appear on this page.", "A high gap is not evidence that a claim is false: R&amp;D may be booked elsewhere and many points rest on few AI sentences.",
@@ -337,6 +350,42 @@ def test_logo_files_are_plain_svg_without_external_references_or_scripts():
                 assert "href" not in key.lower(), (name, key)                              # no link or external reference
                 assert "javascript:" not in val.lower() and not re.search(r"url\(\s*['\"]?(https?:|//|data:)", val), (name, key)
         assert not re.search(r"@import|url\(\s*['\"]?(https?:|//)", text), name
+
+
+def test_the_ask_page_preselects_the_cards_of_the_page_the_user_came_from():
+    if not streamlit_available():
+        print("SKIP test_the_ask_page_preselects_the_cards_of_the_page_the_user_came_from: streamlit is not installed")
+        return
+    from streamlit.testing.v1 import AppTest
+    from streamlit.util import calc_hash
+    saved_key = os.environ.pop("GEMINI_API_KEY", None)
+    try:
+        fresh = AppTest.from_file(APP_PATH, default_timeout=60)
+        fresh._page_hash = calc_hash("ask")
+        fresh.run()
+        assert not fresh.exception, [e.value for e in fresh.exception]
+        text = " ".join(m.value for m in fresh.markdown)
+        assert "No card selected." in text and "Preselected from" not in text
+        at = AppTest.from_file(APP_PATH, default_timeout=60).run()               # Home
+        at._page_hash = calc_hash("the-gap")
+        at.run()
+        at._page_hash = calc_hash("gap-and-events")                              # a page without cards does not replace the last page with cards
+        at.run()
+        at._page_hash = calc_hash("ask")
+        at.run()
+        assert not at.exception, [e.value for e in at.exception]
+        text = " ".join(m.value for m in at.markdown)
+        assert "Preselected from Gap and events" not in text and "Preselected from" not in text      # last_page_name is Gap and events: no card page, no change
+        at._page_hash = calc_hash("the-gap")
+        at.run()
+        at._page_hash = calc_hash("ask")
+        at.run()
+        text = " ".join(m.value for m in at.markdown)
+        assert "The gap, all 2" in text and "Preselected from The gap. Change it with + Add." in text
+        assert [b.label for b in at.button if b.label in ("Explain", "Insight", "Limits", "Verify")] == ["Explain", "Insight", "Limits", "Verify"]
+    finally:
+        if saved_key is not None:
+            os.environ["GEMINI_API_KEY"] = saved_key
 
 
 def test_the_sidebar_brand_block_shows_the_name_and_the_tag_line():
