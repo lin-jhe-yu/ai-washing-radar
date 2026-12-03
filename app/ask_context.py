@@ -8,7 +8,7 @@ import re
 import ask_engine as E
 import fact_cards as FC
 
-PAGE_TO_CARDS = {"Home": "home", "Data": "data", "Trends": "trends", "The gap": "gap", "The test": "test", "Sentences": "sent", "Q&A": "qa"}
+PAGE_TO_CARDS = {"Overview": "home", "Data": "data", "Trends": "trends", "The gap": "gap", "Sentences": "sent", "Evidence": "qa"}
 MAX_LABELS = 4
 INVALID_TEXT = "The answer did not follow the four-section format."
 _UNESCAPED_DOLLAR = re.compile(r"(?<!\\)\$")
@@ -91,6 +91,17 @@ def render_insight(guarded):
 def escape_math(text):
     """Every dollar sign that is not already escaped becomes a backslash and a dollar sign, so two of them never turn text into a formula."""
     return _UNESCAPED_DOLLAR.sub(lambda m: "\\$", str(text))
+
+
+def format_recomputed(card, value):
+    """Display text for a Verify number (display only; the comparison uses the stored value): thousands separators for counts, '57.0% and 48.4%' for a pair of shares."""
+    if value is None:
+        return "-"
+    if isinstance(value, list):
+        return " and ".join(f"{float(x):.1f}%" for x in value)
+    if isinstance(value, int) and not isinstance(value, bool):
+        return f"{value:,}"
+    return str(value)
 
 
 def availability(key_ok, mcp_ok, launcher_ok, capped):

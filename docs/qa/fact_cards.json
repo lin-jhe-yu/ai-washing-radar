@@ -2,7 +2,7 @@
  "pages": [
   {
    "id": "home",
-   "name": "Home"
+   "name": "Overview"
   },
   {
    "id": "data",
@@ -17,16 +17,12 @@
    "name": "The gap"
   },
   {
-   "id": "test",
-   "name": "The test"
-  },
-  {
    "id": "sent",
    "name": "Sentences"
   },
   {
    "id": "qa",
-   "name": "Q&A"
+   "name": "Evidence"
   }
  ],
  "cards": [
@@ -227,7 +223,7 @@
   },
   {
    "id": "odds_ratio",
-   "page": "test",
+   "page": "gap",
    "short": "Odds ratio",
    "v": "1.05",
    "title": "Odds ratio per 0.1 of gap",

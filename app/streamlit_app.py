@@ -1,8 +1,10 @@
-"""Dashboard, visual style "B": nine pages, one screen each, page #F5F5F7, soft white cards, a pale blue pill for the active navigation item.
+"""Dashboard, "Stage" look: no sidebar, a floating dock at the bottom with the page links, a soft gradient page, glass panels.
 Reads only the CSV files in docs/figures/data and docs/results/eda_findings.md; needs no credentials and no network.
 
 Run from the repository root:  streamlit run app/streamlit_app.py
-Pages (st.navigation, sidebar): Home (Overview), Data (figures 14, 17, 18), Trends (15, 16), Gap and events (19, 20), The gap (24, one dot per 10-K), Sentences (optional search page), The test (21), Q&A (22), Ask (optional chat page).
+Pages (st.navigation, position hidden; the dock draws the links): Overview (new), Data (figures 14, 17, 18), Trends (15, 16), The gap (24, one dot per 10-K),
+Sentences (optional search page), Evidence (the old Q&A page, 22), Ask (optional chat page). Two old pages stay registered, are not in the dock and are
+reachable only by their URL: The test (21) and Gap and events (19, 20); a later part merges them.
 Each page: a title, a subtitle that states the finding (numbers checked against docs/results/eda_findings.md by the tests), a large chart in the left
 card, a takeaway card on the right (2:1 row, equal heights), an optional caution banner, and status badges at the bottom of the right card.
 The dashboard describes how specific AI claims are; it never says that a company is washing or committing fraud.
@@ -27,10 +29,17 @@ ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 LOGO_FILES = {"small": ("logo_small.svg", 28), "full": ("logo.svg", 40)}
 TAB_ICON = os.path.join(ASSETS, "logo_small_64.png")   # 64 x 64 PNG made from logo_small.svg with sips
 
-st.set_page_config(page_title="AI-Washing Radar", page_icon=TAB_ICON if os.path.isfile(TAB_ICON) else None, layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="AI-Washing Radar", page_icon=TAB_ICON if os.path.isfile(TAB_ICON) else None, layout="wide", initial_sidebar_state="collapsed")
 
 FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
 TAGS = {"M": "measured", "E": "estimated", "A": "assumed"}
+
+
+DOCK_ITEMS = [("Overview", "home"), ("Data", "database"), ("Trends", "trending_up"), ("The gap", "scatter_plot"), ("Sentences", "manage_search"), ("Evidence", "verified"), ("Ask", "auto_awesome")]
+
+
+def slug(name):
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
 
 def css():
@@ -104,7 +113,42 @@ section[data-testid="stSidebar"] > div {width: 248px !important;}
 .bd-M {background: transparent; color: #1F2933; border: 1px solid #C5CCD3;}
 .bd-E {background: #FFF4D6; color: #7A5200; border: 1px solid #F1DFA6;}
 .bd-A {background: transparent; color: #52606D; border: 1px solid #C5CCD3;}
-</style>""".replace("FONTSTACK", FONT)
+/* Stage look: gradient page, no sidebar, glass panels, floating dock */
+html, body {background: #FAFAFB;}
+.stApp, [data-testid="stApp"] {background: radial-gradient(900px 520px at 85% -10%, #D8EAF6 0%, rgba(216,234,246,0) 70%), radial-gradient(700px 420px at 0% 110%, #E6EEF4 0%, rgba(230,238,244,0) 70%), #FAFAFB !important; background-attachment: fixed;}
+[data-testid="stAppViewContainer"], [data-testid="stMain"] {background: transparent !important;}
+section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stSidebarCollapseButton"] {display: none !important;}
+[data-testid="stMainBlockContainer"] {padding: 20px 50px 90px 50px; max-width: 1280px;}
+.st-key-logo {position: fixed; top: 16px; left: 22px; z-index: 50; width: auto !important; height: 28px;}
+.st-key-logo img {display: block;}
+.eyebrow {font-size: 12px; line-height: 16px; letter-spacing: 3px; text-transform: uppercase; color: #52606D; font-weight: 600; text-align: center; margin-top: 4px;}
+.headline {font-size: 46px; line-height: 54px; font-weight: 700; letter-spacing: -1.4px; color: #1F2933; text-align: center;}
+.lede {font-size: 16px; line-height: 23px; color: #3E4C59; text-align: center; max-width: 980px; margin: 4px auto 6px auto;}
+[class*="st-key-panel_"] {background: rgba(255,255,255,0.84); border: 1px solid rgba(255,255,255,0.95); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.11); padding: 14px 20px; box-sizing: border-box;}
+.ptitle {font-size: 17px; line-height: 24px; font-weight: 700; color: #1F2933; margin-bottom: 4px;}
+.numbers {display: flex; background: rgba(255,255,255,0.84); border: 1px solid rgba(255,255,255,0.95); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.11); padding: 14px 20px; box-sizing: border-box; margin-top: 6px;}
+.numbers .n {flex: 1 1 0; text-align: center; padding: 0 12px; border-left: 1px solid #D5DAE0;}
+.numbers .n:first-child {border-left: none;}
+.numbers .v {font-size: 30px; line-height: 34px; font-weight: 700; letter-spacing: -0.8px; color: #1F5F86;}
+.numbers .c {font-size: 12px; line-height: 16px; color: #52606D;}
+.src {font-size: 11px; line-height: 14px; color: #52606D; text-align: center; margin-top: 2px;}
+.banner {font-size: 13px; line-height: 19px; border-radius: 16px; padding: 9px 20px; margin: 6px 0;}
+.st-key-ovrow {flex: 0 0 auto;}
+.st-key-ovrow [data-testid="stHorizontalBlock"] {align-items: stretch;}
+.st-key-ovrow [data-testid="stColumn"] > [data-testid="stVerticalBlock"], .st-key-ovrow [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {flex: 1 1 auto; display: flex; flex-direction: column; height: 100%;}
+.st-key-ovrow [class*="st-key-panel_"] {flex: 1 1 auto;}
+.st-key-dock {position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); width: auto !important; height: 58px; padding: 0 12px; gap: 6px; align-items: center; flex-wrap: nowrap; flex-direction: row; box-sizing: border-box; z-index: 100;
+              background: rgba(255,255,255,0.74); border: 1px solid rgba(255,255,255,0.9); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.16), 0 1px 3px rgba(0,0,0,0.08); backdrop-filter: blur(14px);}
+[class*="st-key-dock_"] {position: relative; width: 46px !important; flex: none;}
+.st-key-dock_sep {width: 1px !important; height: 28px; margin: 0 4px;}
+.dsep {width: 1px; height: 28px; background: #D5DAE0;}
+.st-key-dock a[data-testid="stPageLink-NavLink"] {width: 46px; height: 40px; padding: 0; justify-content: center; border-radius: 12px; background: rgba(255,255,255,0.7); color: #3E4C59; text-decoration: none; transition: transform 0.15s;}
+.st-key-dock a p {display: none;}
+.st-key-dock a [data-testid="stIconMaterial"] {font-size: 20px; color: inherit;}
+.st-key-dock [class*="st-key-dock_on_"] a[data-testid="stPageLink-NavLink"] {background: #1F5F86 !important; color: #FFFFFF !important; transform: translateY(-6px); box-shadow: 0 6px 14px rgba(31,95,134,0.35);}
+[class*="st-key-dock_on_"]::before {position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #1F2933; color: #FFFFFF; font-size: 12px; line-height: 16px; padding: 2px 10px; border-radius: 8px; white-space: nowrap; z-index: 101;}
+DOCKLABELS
+</style>""".replace("FONTSTACK", FONT).replace("DOCKLABELS", "\n".join(f'.st-key-dock_on_{slug(n)}::before {{content: "{n}";}}' for n, _ in DOCK_ITEMS))
 
 
 def logo_uri(variant=None):
@@ -115,10 +159,10 @@ def logo_uri(variant=None):
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii"), px
 
 
-def brand():
+def logo():
     uri, px = logo_uri()
-    st.sidebar.markdown(f'<div class="brand"><img src="{uri}" height="{px}" width="{px}" alt="AI-Washing Radar logo"><div><div class="bn">AI-Washing Radar</div>'
-                        f'<div class="bt">Specificity of AI claims</div></div></div>', unsafe_allow_html=True)
+    with st.container(key="logo"):
+        st.markdown(f'<img src="{uri}" height="{px}" width="{px}" alt="AI-Washing Radar logo">', unsafe_allow_html=True)
 
 
 def esc(t):
@@ -185,37 +229,56 @@ def link(name):
         st.page_link(PAGE_OBJS[name], label=name)
 
 
+def stage_head(eyebrow, headline, lede):
+    md(f'<div class="eyebrow">{esc(eyebrow)}</div><div class="headline">{esc(headline)}</div><div class="lede">{esc(lede)}</div>')
+
+
+def numbers(items):
+    """A glass strip of big numbers: items are (value, caption)."""
+    md('<div class="numbers">' + "".join(f'<div class="n"><div class="v">{esc(v)}</div><div class="c">{esc(c)}</div></div>' for v, c in items) + "</div>")
+
+
+def dock(current):
+    """The floating dock: one page link per item (icon only, the name is the tooltip), a thin separator before Ask; the current page is drawn raised."""
+    with st.container(horizontal=True, key="dock"):
+        for name, icon in DOCK_ITEMS:
+            if name == "Ask":
+                with st.container(key="dock_sep"):
+                    md('<div class="dsep"></div>')
+            with st.container(key=f"dock_on_{slug(name)}" if name == current else f"dock_{slug(name)}"):
+                if name in PAGE_OBJS:
+                    st.page_link(PAGE_OBJS[name], label=name, icon=f":material/{icon}:", help=name)
+
+
 def page_header(page):
     header(page, D.HEADLINES[page][0])
 
 
-def home():
-    remember("Home")
+def overview():
+    remember("Overview")
     fr, findings = load_all()
     m = D.main21(fr[21])
-    header("Overview", "How specific are the AI claims in SEC filings, and does a gap to the financials relate to later outcomes?")
-    cards = [(f"{int(fr[14]['total_sentences'].sum()):,}", "AI sentences", ""),
-             (f"{int(fr[14]['ten_ks_with_ai'].sum()):,}", "10-Ks with AI sentences", ""),
-             ("3,622", "Main population", "10-Ks"),
-             (f"{m['events']}", "events", "from 54 companies"),
-             (f"{m['odds_ratio']:.2f}", "Odds ratio per 0.1 of gap", f"[{m['ci_low']:.2f}, {m['ci_high']:.2f}]")]
-    for col, (v, label, sub) in zip(st.columns(5, gap="small"), cards):
-        col.markdown(f'<div class="kpi"><div class="v">{esc(v)}</div><div class="l">{esc(label)}</div><div class="s">{esc(sub)}</div></div>', unsafe_allow_html=True)
-
-    def left():
-        md('<div class="ct">Key finding</div>')
-        chart(C.chart21(D.forest21(fr[21]), height=250))
-        banner("No association detected; only large associations could have been detected.", "result")
-
-    def right():
-        md('<div class="ct">What this is / what it is not</div>')
-        md('<div class="k">What this is</div>')
-        bullets(["Measures how specific AI claims in 10-K filings are."])
-        md('<div class="k">What it is not</div>')
-        bullets(["A fraud detector.", "A sentiment analysis.", "A check of whether a claim is true."])
-        badges("Home", findings)
-    row(left, right)
-    md('<div class="foot">Sources: docs/figures/data (sentence totals, odds ratio), docs/FACTS.md (main population 3,622; 54 companies).</div>')
+    sentences, tenks = int(fr[14]["total_sentences"].sum()), int(fr[14]["ten_ks_with_ai"].sum())
+    long16 = D.long16(fr[16])
+    two = long16[long16["series"].isin(["All companies", "Fixed panel"])].reset_index(drop=True)
+    allc = two[two["series"] == "All companies"]["value"].tolist()
+    stage_head("Overview", "AI claims are getting less concrete.",
+               f"And a higher claim gap shows no association with later Item 4.02 filings. {sentences:,} sentences from {tenks:,} 10-Ks, one registered test.")
+    with st.container(key="ovrow"):
+        left, right = st.columns(2, gap="medium")
+        with left:
+            with st.container(border=True, key="panel_trend"):
+                md(f'<div class="ptitle">Concrete share: {allc[0]:.1f}% to {allc[-1]:.1f}%</div>')
+                chart(C.lines(two, "Concrete share (percent)", ["All companies", "Fixed panel"], [C.BLUE, "#7FB0CE"], [[1, 0], [5, 4]], 215, ydomain=(30, 65), direct="{s} {v:.1f}%",
+                              yticks=list(range(30, 70, 10)), right_pad=135))
+                md('<div class="note">Business and MD&amp;A after routing; fixed panel of 654 companies. Real change, classifier bias or sampling: not separated.</div>')
+        with right:
+            with st.container(border=True, key="panel_test"):
+                md(f'<div class="ptitle">No association detected: {m["odds_ratio"]:.2f} [{m["ci_low"]:.2f}, {m["ci_high"]:.2f}]</div>')
+                chart(C.chart21(D.forest21(fr[21]), height=215))
+                md(f'<div class="note">Odds ratio per 0.1 of gap, Item 4.02 within 12 months. {m["events"]} events from 54 companies: only large associations could have been detected.</div>')
+    numbers([(f"{sentences:,}", "AI sentences"), (f"{tenks:,}", "10-Ks with AI sentences"), ("3,622", "10-Ks, main population"), ("19.3% to 72.3%", "10-Ks with AI sentences, 2022 to 2026")])
+    md('<div class="src">source: docs/FACTS.md and docs/decisions.md</div>')
 
 
 def page_data():
@@ -374,11 +437,11 @@ def page_test():
     row(left, right)
 
 
-def page_qa():
-    remember("Q&A")
+def page_evidence():
+    remember("Evidence")
     fr, findings = load_all()
     tot = D.qa_totals(fr[22])
-    page_header("Q&A")
+    page_header("Evidence")
 
     def left():
         chart(C.chart22(D.long22(fr[22]), height=440))
@@ -388,31 +451,39 @@ def page_qa():
                  "Run 2 by type: count 10/10, search count 4/4, company-year table 4/4, search examples 1/2, refusal 4/5.",
                  "Refusal answers were graded by the assistant first, then agreed by the owner."])
         banner("Different setups; 25 questions written by the assistant; not a controlled comparison.", "caution")
-        badges("Q&A", findings)
+        badges("Evidence", findings)
     row(left, right)
 
 
 def page_ask():
-    AP.render(SimpleNamespace(header=header, md=md, banner=banner, bullets=bullets, row=row, esc=esc, link=link))
+    AP.render(SimpleNamespace(header=header, md=md, banner=banner, bullets=bullets, row=row, esc=esc, link=link, stage_head=stage_head))
 
 
-# (title, function, material icon, url path); Home is the default page and has an empty url path.
-PAGE_DEFS = [("Home", home, ":material/home:", ""), ("Data", page_data, ":material/database:", "data"), ("Trends", page_trends, ":material/trending_up:", "trends"),
-             ("Gap and events", page_gap, ":material/compare_arrows:", "gap-and-events"), ("The gap", page_the_gap, ":material/scatter_plot:", "the-gap"), ("Sentences", page_sentences, ":material/search:", "sentences"), ("The test", page_test, ":material/science:", "the-test"),
-             ("Q&A", page_qa, ":material/forum:", "qa"), ("Ask", page_ask, ":material/chat:", "ask")]
+def with_dock(fn, name):
+    """The page function followed by the dock; the dock is drawn at the end of every page."""
+    def run():
+        fn()
+        dock(name)
+    return run
+
+
+# (title, function, url path); Overview is the default page and has an empty url path. The last two are not in the dock.
+PAGE_DEFS = [("Overview", overview, ""), ("Data", page_data, "data"), ("Trends", page_trends, "trends"), ("The gap", page_the_gap, "the-gap"),
+             ("Sentences", page_sentences, "sentences"), ("Evidence", page_evidence, "evidence"), ("Ask", page_ask, "ask"),
+             ("The test", page_test, "the-test"), ("Gap and events", page_gap, "gap-and-events")]
 
 
 def main():
     st.markdown(css(), unsafe_allow_html=True)
-    brand()
+    logo()
     try:
         load_all()
     except D.DashboardDataError as e:
         st.error(f"Dashboard data problem: {e}")
         st.stop()
-    pages = [st.Page(fn, title=t, icon=icon, default=True) if path == "" else st.Page(fn, title=t, icon=icon, url_path=path) for t, fn, icon, path in PAGE_DEFS]
-    PAGE_OBJS.update({t: pg for (t, _, _, _), pg in zip(PAGE_DEFS, pages)})
-    st.navigation(pages, position="sidebar").run()
+    pages = [st.Page(with_dock(fn, t), title=t, default=True) if path == "" else st.Page(with_dock(fn, t), title=t, url_path=path) for t, fn, path in PAGE_DEFS]
+    PAGE_OBJS.update({t: pg for (t, _, _), pg in zip(PAGE_DEFS, pages)})
+    st.navigation(pages, position="hidden").run()
 
 
 main()

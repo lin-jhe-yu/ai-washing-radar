@@ -117,10 +117,10 @@ def test_streamlit_app_runs_without_an_exception():
     from streamlit.util import calc_hash
     at = AppTest.from_file(APP_PATH, default_timeout=60).run()
     assert not at.exception, [e.value for e in at.exception]
-    # st.navigation pages: AppTest has no public call for them; the page hash is the hash of the url path (streamlit.navigation.page).
-    paths = {"Home": "", "Data": "data", "Trends": "trends", "Gap and events": "gap-and-events", "The gap": "the-gap", "Sentences": "sentences",
-             "The test": "the-test", "Q&A": "qa", "Ask": "ask"}
-    assert list(paths) == D.PAGES == ["Home", "Data", "Trends", "Gap and events", "The gap", "Sentences", "The test", "Q&A", "Ask"]
+    # st.navigation pages (position hidden): AppTest has no public call for them; the page hash is the hash of the url path (streamlit.navigation.page).
+    paths = {"Overview": "", "Data": "data", "Trends": "trends", "The gap": "the-gap", "Sentences": "sentences", "Evidence": "evidence", "Ask": "ask",
+             "The test": "the-test", "Gap and events": "gap-and-events"}
+    assert list(paths) == D.PAGES == ["Overview", "Data", "Trends", "The gap", "Sentences", "Evidence", "Ask", "The test", "Gap and events"]
     saved_var = os.environ.pop("MDB_MCP_CONNECTION_STRING", None)          # the pages are checked in the "Not enabled" state
     saved_key = os.environ.pop("GEMINI_API_KEY", None)
     seen = {}
@@ -129,43 +129,51 @@ def test_streamlit_app_runs_without_an_exception():
         at.run()
         assert not at.exception, (page, [e.value for e in at.exception])
         seen[page] = " ".join(m.value for m in at.markdown)
-        assert 'class="pt"' in seen[page] and (page in ("Sentences", "Ask") or 'class="bd bd-M"' in seen[page]), page      # these pages show no figure
-    assert 'class="pt">Overview<' in seen["Home"] and 'class="pt">The test<' in seen["The test"]
-    assert "No association detected; only large associations could have been detected." in seen["The test"]
-    assert "No association detected; only large associations could have been detected." in seen["Home"]
-    assert "Different setups; 25 questions written by the assistant; not a controlled comparison." in seen["Q&A"]
-    for word in ("145,414", "12,342", "3,622", "from 54 companies", "1.05", "[0.96, 1.15]", "A fraud detector", "A sentiment analysis", "A check of whether a claim is true",
-                 "Sources: docs/figures/data"):
-        assert word in seen["Home"], word
-    assert "source: docs/FACTS.md" not in seen["Home"]
+        assert not at.sidebar.markdown, page                                   # no sidebar content: the dock replaces it
+        assert ".st-key-dock" in seen[page] and (page in ("Overview", "Sentences", "Ask") or 'class="pt"' in seen[page]), page
+        assert page in ("Overview", "Sentences", "Ask") or 'class="bd bd-M"' in seen[page], page      # these pages show no figure badge
+    at._page_hash = calc_hash("ask")                                           # back on Ask (the loop ended on another page) for the widget checks below
+    at.run()
+    assert 'class="headline">AI claims are getting less concrete.<' in seen["Overview"] and 'class="eyebrow">Overview<' in seen["Overview"]
+    for word in ("145,414", "12,342", "3,622", "19.3% to 72.3%", "Concrete share: 57.0% to 48.4%", "No association detected: 1.05 [0.96, 1.15]",
+                 "only large associations could have been detected", "fixed panel of 654 companies", "source: docs/FACTS.md and docs/decisions.md",
+                 "one registered test"):
+        assert word in seen["Overview"], word
+    assert 'class="pt">The test<' in seen["The test"] and "No association detected; only large associations could have been detected." in seen["The test"]
+    assert "Different setups; 25 questions written by the assistant; not a controlled comparison." in seen["Evidence"] and 'class="pt">Evidence<' in seen["Evidence"]
     assert "does not start at zero" in seen["Trends"] and "from 30 to 65 percent" in seen["Trends"]
     assert ">Figure 21<" in seen["The test"].replace("</span>", "<") or "Figure 21<span" in seen["The test"]
-    assert "Figures 14, 17, 18<span" in seen["Data"] and "Figures 15, 16<span" in seen["Trends"]
+    assert "Figures 14, 17, 18<span" in seen["Data"] and "Figures 15, 16<span" in seen["Trends"] and "Figure 22<span" in seen["Evidence"]
     if saved_var is not None:
         os.environ["MDB_MCP_CONNECTION_STRING"] = saved_var
     if saved_key is not None:
         os.environ["GEMINI_API_KEY"] = saved_key
-    assert 'class="pt">Ask the data<' in seen["Ask"] and "What this page does" in seen["Ask"] and "Not enabled: missing the environment variable GEMINI_API_KEY" in seen["Ask"]
-    assert "The rest of the dashboard works without it." in seen["Ask"] and "Not enabled:" not in seen["Q&A"]
+    ask = seen["Ask"]
+    assert 'class="headline">Ask about what you see.<' in ask and "The model never sees sentence text." in ask and "Conversation" in ask and "Experimental" in ask
+    assert "Not enabled: missing the environment variable GEMINI_API_KEY" in ask and "The rest of the dashboard works without it." in ask
+    assert "Not enabled:" not in seen["Evidence"] and "Not enabled:" not in seen["Overview"] and "Not enabled:" not in seen["The gap"]
     for word in ('class="pt">Sentences<', "What this page does", "One search on the Atlas Search index text_idx with the chosen filters, at most 5 results, read-only user.",
                  "Sentence text is quoted from public filings and can name companies or products. Labels describe how specific a sentence is, not whether it is true.",
                  "Not enabled: needs the read-only connection string in the environment. The rest of the dashboard works without it.", "Search is not enabled."):
         assert word in seen["Sentences"], word
-    assert "No company names appear here" not in seen["Sentences"] and "No company names appear here" not in seen["Ask"]
-    assert "The model never sees sentence text, company names or company identifiers." in seen["Ask"]
-    assert 'class="ctxl">Context<' in seen["Ask"] and "Pick cards with + Add, then press an action." in seen["Ask"]
-    assert "Q&amp;A, all 2" in seen["Ask"] or "Q&A, all 2" in seen["Ask"]                                  # Q&A was the page before Ask in this loop
-    assert "Preselected from Q&amp;A. Change it with + Add." in seen["Ask"] or "Preselected from Q&A. Change it with + Add." in seen["Ask"]
-    assert "Only the selected cards and the fixed read-only queries. Never sentence text." in seen["Ask"] and "What the model receives" in seen["Ask"]
+    assert "No company names appear here" not in seen["Sentences"] and "No company names appear here" not in ask
+    assert 'class="ctxl">Context<' in ask and "no cards selected" in ask or "cards: " in ask
     labels = [b.label for b in at.button]
     actions = [x for x in labels if x in ("Explain", "Insight", "Limits", "Verify")]
-    assert actions == ["Explain", "Insight", "Limits", "Verify"] and "Clear chat" in labels and "Reset connection" in labels
+    assert actions == ["Explain", "Insight", "Limits", "Verify"] and "Clear chat" in labels and "Reset connection" in labels and "Show" in labels
+    assert "Select all on this page" not in labels and len(at.checkbox) == 0                  # the context section is closed by default
     mcp_here = importlib.util.find_spec("mcp") is not None
     assert all(b.disabled for b in at.button if b.label in ("Explain", "Insight", "Limits"))  # the model actions need the key
     assert all(b.disabled == (not mcp_here) for b in at.button if b.label == "Verify")       # Verify needs the mcp package and the launcher, not the key
     banner = [m.value for m in at.markdown if "Not enabled:" in m.value][0].split(">", 1)[1]    # the text after the opening tag of the div
     assert "GEMINI_API_KEY" in banner and "=" not in banner and "sk-" not in banner and "AIza" not in banner     # names what is missing, never a value
-    assert "Not enabled:" not in seen["The gap"] and "Not enabled:" not in seen["Home"]
+    at.button(key="ctx_toggle").click().run()                                                  # open the context section
+    assert not at.exception, [e.value for e in at.exception]
+    labels = [b.label for b in at.button]
+    assert "Hide" in labels and "Select all on this page" in labels and "Clear all" in labels and len(at.checkbox) >= 1
+    at.button(key="ctx_toggle").click().run()                                                  # closed again
+    assert len(at.checkbox) == 0 and "Show" in [b.label for b in at.button]
+    assert "Not enabled:" not in seen["The gap"]
     assert 'class="pt">The gap<' in seen["The gap"] and "Figure 24<span" in seen["The gap"]
     for word in ("No company names appear on this page.", "A high gap is not evidence that a claim is false: R&amp;D may be booked elsewhere and many points rest on few AI sentences.",
                  "3,622 points; median 4 AI sentences per 10-K.", "Above the dashed diagonal the claims rank higher than the R&amp;D intensity"):
@@ -365,8 +373,8 @@ def test_the_ask_page_preselects_the_cards_of_the_page_the_user_came_from():
         fresh.run()
         assert not fresh.exception, [e.value for e in fresh.exception]
         text = " ".join(m.value for m in fresh.markdown)
-        assert "No card selected." in text and "Preselected from" not in text
-        at = AppTest.from_file(APP_PATH, default_timeout=60).run()               # Home
+        assert "no cards selected" in text and "preselected from" not in text
+        at = AppTest.from_file(APP_PATH, default_timeout=60).run()               # Overview
         at._page_hash = calc_hash("the-gap")
         at.run()
         at._page_hash = calc_hash("gap-and-events")                              # a page without cards does not replace the last page with cards
@@ -375,29 +383,40 @@ def test_the_ask_page_preselects_the_cards_of_the_page_the_user_came_from():
         at.run()
         assert not at.exception, [e.value for e in at.exception]
         text = " ".join(m.value for m in at.markdown)
-        assert "Preselected from Gap and events" not in text and "Preselected from" not in text      # last_page_name is Gap and events: no card page, no change
+        assert "preselected from" not in text      # last_page_name is Gap and events: no card page, no change
         at._page_hash = calc_hash("the-gap")
         at.run()
         at._page_hash = calc_hash("ask")
         at.run()
         text = " ".join(m.value for m in at.markdown)
-        assert "The gap, all 2" in text and "Preselected from The gap. Change it with + Add." in text
+        assert "The gap, all 3" in text and "(preselected from The gap)" in text and "3 cards:" in text
         assert [b.label for b in at.button if b.label in ("Explain", "Insight", "Limits", "Verify")] == ["Explain", "Insight", "Limits", "Verify"]
     finally:
         if saved_key is not None:
             os.environ["GEMINI_API_KEY"] = saved_key
 
 
-def test_the_sidebar_brand_block_shows_the_name_and_the_tag_line():
+def test_the_logo_is_in_the_page_and_the_sidebar_is_empty():
     if not streamlit_available():
-        print("SKIP test_the_sidebar_brand_block_shows_the_name_and_the_tag_line: streamlit is not installed")
+        print("SKIP test_the_logo_is_in_the_page_and_the_sidebar_is_empty: streamlit is not installed")
         return
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(APP_PATH, default_timeout=60).run()
     assert not at.exception, [e.value for e in at.exception]
-    side = " ".join(m.value for m in at.sidebar.markdown)
-    assert "AI-Washing Radar" in side and "Specificity of AI claims" in side and "data:image/svg+xml;base64," in side
-    assert "c2pa" not in side                                          # the metadata block is not embedded
+    assert not at.sidebar.markdown
+    main = " ".join(m.value for m in at.markdown)
+    assert 'alt="AI-Washing Radar logo"' in main and "data:image/svg+xml;base64," in main and "Specificity of AI claims" not in main    # the logo only, no text
+    assert "c2pa" not in main                                          # the metadata block is not embedded
+
+
+def test_the_dock_has_seven_items_and_the_old_pages_are_not_in_it():
+    src = open("app/streamlit_app.py", encoding="utf-8").read()
+    import re
+    items = re.search(r"DOCK_ITEMS = \[(.*?)\]\n", src, re.S).group(1)
+    names = re.findall(r'\("([^"]+)", "([a-z_]+)"\)', items)
+    assert [n for n, _ in names] == ["Overview", "Data", "Trends", "The gap", "Sentences", "Evidence", "Ask"]
+    assert [i for _, i in names] == ["home", "database", "trending_up", "scatter_plot", "manage_search", "verified", "auto_awesome"]
+    assert "position=\"hidden\"" in src and "initial_sidebar_state=\"collapsed\"" in src
 
 
 if __name__ == "__main__":

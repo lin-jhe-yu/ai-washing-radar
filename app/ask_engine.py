@@ -487,7 +487,7 @@ INSTRUCTIONS = {
                 "Interpretation (not measured): at most one hedged sentence about what a reader could take from the observation; it must not state a cause, a prediction, "
                 "advice about any company or any investment decision, or an accusation, and it may relate cards to each other only in words that restate what the cards say. "
                 "What it does not show: restate the limits recorded on the cards. "
-                "Next look: name one dashboard page where the reader can look further (Home, Data, Trends, The gap, The test, Sentences or Q&A). "
+                "Next look: name one dashboard page where the reader can look further (Overview, Data, Trends, The gap, Sentences or Evidence). "
                 "Base every section on this one card only. Do not infer variation, trends or comparisons that the card does not state. "
                 "If the card offers nothing to interpret, write exactly: Interpretation (not measured): The card states the number above and no more."),
 }

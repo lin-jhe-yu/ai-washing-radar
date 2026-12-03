@@ -9,7 +9,7 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARDS_PATH = os.path.join(ROOT, "docs", "qa", "fact_cards.json")
 ACTIONS = ["explain", "insight", "limits", "verify"]
-PAGE_NAMES = ["Home", "Data", "Trends", "The gap", "The test", "Sentences", "Q&A"]
+PAGE_NAMES = ["Overview", "Data", "Trends", "The gap", "Sentences", "Evidence"]
 MAX_SELECTED = 6
 MODEL_FIELDS = ("title", "value", "status", "source", "caveats", "explain")
 

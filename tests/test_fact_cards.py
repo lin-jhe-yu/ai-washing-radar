@@ -17,8 +17,8 @@ EXPECTED_IDS = ["sentences_total", "main_population", "ai_per_10k", "rd_coverage
 
 
 def test_schema_ids_and_pages():
-    assert [p["id"] for p in DOC["pages"]] == ["home", "data", "trends", "gap", "test", "sent", "qa"]
-    assert [p["name"] for p in DOC["pages"]] == ["Home", "Data", "Trends", "The gap", "The test", "Sentences", "Q&A"] == FC.PAGE_NAMES == FC.page_names()
+    assert [p["id"] for p in DOC["pages"]] == ["home", "data", "trends", "gap", "sent", "qa"]
+    assert [p["name"] for p in DOC["pages"]] == ["Overview", "Data", "Trends", "The gap", "Sentences", "Evidence"] == FC.PAGE_NAMES == FC.page_names()
     assert [c["id"] for c in CARDS] == EXPECTED_IDS and len({c["id"] for c in CARDS}) == 13
     page_ids = {p["id"] for p in DOC["pages"]}
     for c in CARDS:
@@ -29,7 +29,8 @@ def test_schema_ids_and_pages():
         assert isinstance(c["caveats"], list) and c["caveats"] and all(isinstance(x, str) and x for x in c["caveats"])
         assert isinstance(c["source_check"], list) and c["source_check"] and all(isinstance(x, str) and x for x in c["source_check"])
     assert [c["id"] for c in FC.cards_for_page("home")] == ["sentences_total", "main_population"]
-    assert [c["id"] for c in FC.cards_for_page("Q&A")] == ["qa_run2", "ask_twice"] and FC.cards_for_page("nowhere") == []
+    assert [c["id"] for c in FC.cards_for_page("Evidence")] == ["qa_run2", "ask_twice"] and FC.cards_for_page("nowhere") == []
+    assert [c["id"] for c in FC.cards_for_page("The gap")] == ["rho", "p0_2024", "odds_ratio"] and FC.cards_for_page("The test") == []        # the odds ratio card moved to The gap
     assert [c["id"] for c in FC.get(["rho", "nope", "p0_2024"])] == ["rho", "p0_2024"]
 
 

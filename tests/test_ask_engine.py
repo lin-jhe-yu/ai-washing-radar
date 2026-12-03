@@ -712,10 +712,12 @@ def test_guard_two_sentences_warn_without_an_edit_and_page_names():
     two = "A reader might see fewer concrete claims. The cards do not explain it."
     g = E.guard_insight(GOOD.replace("A reader might see fewer concrete claims, which the cards do not explain.", two), [CARDS["concrete_share"]])
     assert g["interpretation"] == two and any("more than one sentence" in w for w in g["warnings"])
-    for name in ("Home", "Data", "Trends", "The gap", "The test", "Sentences", "Q&A"):
+    for name in ("Overview", "Data", "Trends", "The gap", "Sentences", "Evidence"):
         assert E.guard_insight(GOOD.replace("Trends", name), [CARDS["concrete_share"]])["next_look"] == name, name
     assert E.guard_insight(GOOD.replace("Trends", "Dashboard"), [CARDS["concrete_share"]])["next_look"] == "none"
-    assert E.guard_insight(GOOD.replace("Trends", "Q&A."), [CARDS["concrete_share"]])["next_look"] == "Q&A."
+    assert E.guard_insight(GOOD.replace("Trends", "Evidence."), [CARDS["concrete_share"]])["next_look"] == "Evidence."
+    for gone in ("Home", "The test", "Q&A"):                                    # names of the old pages are no longer valid
+        assert E.guard_insight(GOOD.replace("Trends", gone), [CARDS["concrete_share"]])["next_look"] == "none", gone
     assert E.guard_insight(GOOD.replace("Trends", "**The gap**."), [CARDS["concrete_share"]])["warnings"] == []
 
 

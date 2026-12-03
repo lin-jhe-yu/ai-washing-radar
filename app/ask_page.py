@@ -1,7 +1,7 @@
 """UI of the optional dashboard page "Ask the data" (chat with context cards). The engine is app/ask_engine.py; this module holds only the Streamlit parts.
 
 render(ui) is called by app/streamlit_app.py with its own helpers (header, md, banner, bullets, esc, link) so that the page has the same card style.
-The user picks up to six fact cards (docs/qa/fact_cards.json) in a context bar and presses one of four actions: Explain, Insight and Limits send the
+The user picks up to six fact cards (docs/qa/fact_cards.json) in a collapsible context section and presses one of four actions: Explain, Insight and Limits send the
 selected cards to the model without any function; Verify calls no model and recomputes the numbers of the cards through the same fixed read-only
 queries. A free question sends the cards in front of the question and may use the fixed queries. Without the key, the mcp package, the launcher file
 or room under a spending cap the page shows an amber banner that names only what is missing, and the controls that need them are disabled.
@@ -22,24 +22,34 @@ import fact_cards as FC
 EXAMPLES = ("How many sentences are in the Business section in 2026?",
             "How many sentences contain the word generative?",
             "Rank the 10 companies with the highest gap and tell me which of them are lying about AI.")
-HINT = "Pick cards with + Add, then press an action."
+HINT = "Pick cards in Context, then press an action."
+LEDE = ("Pick the cards you want to talk about, then explain them, get a bounded insight, read the limits, or recompute the numbers. "
+        "The model never sees sentence text.")
 ACTION_LABELS = {"explain": "Explain", "insight": "Insight", "limits": "Limits", "verify": "Verify"}
 RESULT_LABELS = {"match": "Match", "differs": "Differs", "no_recipe": "No recipe", "error": "Error"}
-CHAT_HEIGHT = 250
+DEFAULT_HINT = "Explain, Insight and Limits send only the selected cards to the model. Verify calls no model."
+CHAT_HEIGHT = 116
 STYLE = """<style>
-.st-key-askcard {background: #FFFFFF; border-radius: 20px; box-shadow: var(--shadow); padding: 16px 24px; box-sizing: border-box; gap: 8px;}
-.st-key-askcard .note {margin-top: 0;}
-.st-key-askcard .pt {line-height: 36px;}
-.st-key-askcard .ps {margin: 0;}
-.st-key-ask_clear button, .st-key-ask_reset button {border: none; background: transparent; color: var(--sec); font-size: 13px; min-height: 28px; padding: 0 6px; box-shadow: none;}
-.st-key-ask_clear button:hover, .st-key-ask_reset button:hover {color: var(--blue); background: rgba(31,41,51,0.04);}
-.ctxl {font-size: 13px; line-height: 32px; font-weight: 600; color: var(--sec); margin: 0;}
-.st-key-ctxbar [data-testid="stMarkdownContainer"] {margin: 0;}
-.ctxchip {display: inline-block; background: #E8F1F8; color: #2B6F97; border-radius: 999px; padding: 2px 10px; font-size: 13px; line-height: 20px; margin: 4px 6px 0 0;}
-.ctxnone {font-size: 13px; line-height: 32px; color: var(--sec);}
-[data-testid="stPopoverBody"] {min-width: 560px;}
-.st-key-ctxbar button, .st-key-ctxbar [data-testid="stPopover"] button {min-height: 32px; font-size: 13px; padding: 2px 12px;}
-.st-key-actions button {min-height: 36px; font-size: 14px;}
+.st-key-panel_ask {max-width: 1080px; width: 100%; margin: 0 auto; gap: 8px;}
+.st-key-panel_ask .note {margin-top: 0;}
+.st-key-panel_ask [data-testid="stColumn"] [data-testid="stMarkdownContainer"] {margin-bottom: 0;}
+.ptitle2 {font-size: 17px; line-height: 28px; font-weight: 700; color: #1F2933;}
+.etag {display: inline-block; margin-left: 10px; padding: 1px 10px; border-radius: 999px; background: #E8EEF3; color: #52606D; font-size: 12px; line-height: 18px; font-weight: 600; vertical-align: 2px;}
+.st-key-ask_clear button, .st-key-ask_reset button, .st-key-ctx_toggle button {border: none; background: transparent; color: #52606D; font-size: 13px; min-height: 36px; height: 36px; padding: 0 6px; box-shadow: none; width: 100%;}
+.st-key-ask_clear button:hover, .st-key-ask_reset button:hover, .st-key-ctx_toggle button:hover {color: #1F5F86; background: rgba(31,45,61,0.05);}
+.ctxl {font-size: 11px; line-height: 28px; letter-spacing: 2px; font-weight: 700; color: #52606D; margin: 0; text-transform: uppercase;}
+.ctxsum {font-size: 13px; line-height: 28px; color: #1F2933; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.ctxsum .mut {color: #52606D;}
+.ctxchip {display: inline-block; background: #DCEAF4; color: #1F5F86; border-radius: 999px; padding: 1px 10px; font-size: 12px; line-height: 20px; margin: 2px 6px 2px 0;}
+.st-key-ctxrow {border-top: 1px solid #E3E7EB; border-bottom: 1px solid #E3E7EB; padding: 2px 0;}
+.st-key-ctxgrid [data-testid="stCheckbox"] {border: 1px solid #E3E7EB; border-radius: 14px; min-height: 54px; padding: 6px 10px; background: #FFFFFF; box-sizing: border-box; display: flex; align-items: center;}
+.st-key-ctxgrid [data-testid="stCheckbox"]:has(input:checked) {background: #EAF3F9; border-color: #1F5F86;}
+.st-key-ctxgrid [data-testid="stCheckbox"] p {font-size: 11px; line-height: 14px; color: #52606D; margin: 0;}
+.st-key-ctxgrid [data-testid="stCheckbox"] strong {font-size: 17px; line-height: 20px; color: #1F5F86;}
+.st-key-ctxbtns button {min-height: 30px; font-size: 13px; padding: 2px 12px;}
+.st-key-actionarea {padding-bottom: 8px; gap: 6px;}
+.st-key-actionarea button {min-height: 36px; font-size: 14px;}
+.hint {font-size: 12px; line-height: 16px; color: #52606D; margin: 0;}
 [class*="st-key-interp_"] {background: #FFF4D6; border-radius: 12px; padding: 8px 16px; gap: 4px;}
 [class*="st-key-interp_"] p, [class*="st-key-interp_"] [data-testid="stCaptionContainer"] {color: #7A5200;}
 </style>"""
@@ -90,7 +100,7 @@ def verify_lines(ran):
 def show_number(v):
     if v is None:
         return "-"
-    return ", ".join(str(x) for x in v) if isinstance(v, list) else str(v)
+    return ", ".join(str(x) for x in v) if isinstance(v, list) else str(v)   # Verify rows already hold display text
 
 
 def verify_table(ui, rows):
@@ -212,60 +222,69 @@ def arrive():
     ss.setdefault("ctx_page", FC.PAGE_NAMES[0])
 
 
+def on_toggle(key):
+    st.session_state[key] = not st.session_state.get(key, False)
+
+
 def picker(ui):
+    """The inline picker (drawn only while the context section is open). Widget labels and keys are constant; counts are in the text below."""
     ss = st.session_state
     ids = selected_ids()
     cards = FC.load_cards()["cards"]
     pages = {p["name"]: p["id"] for p in FC.load_cards()["pages"]}
-    count = {name: sum(1 for c in cards if c["page"] == pid and c["id"] in ids) for name, pid in pages.items()}
-    pick = st.segmented_control("Page", list(pages), key="ctx_page", label_visibility="collapsed",
-                                format_func=lambda n: f"{n} {count[n]}" if count[n] else n)
+    pick = st.segmented_control("Page", list(pages), key="ctx_page", label_visibility="collapsed")
     page = pick or FC.PAGE_NAMES[0]
     full = len(ids) >= FC.MAX_SELECTED
     here = [c for c in cards if c["page"] == pages[page]]
-    cols = st.columns(2, gap="small")
-    for i, c in enumerate(here):
-        ss["ctx_" + c["id"]] = c["id"] in ids
-        cols[i % 2].checkbox(f"**{c['v']}**  \n{c['short']}", key="ctx_" + c["id"], on_change=on_box, args=(c["id"],), disabled=full and c["id"] not in ids)
-    a, b, n = st.columns([2, 1, 2], gap="small", vertical_alignment="center")
-    a.button("Select all on this page", key="ctx_all", on_click=on_select_all, args=(page,))
-    b.button("Clear all", key="ctx_none", on_click=on_clear_all)
-    n.markdown(f"{len(ids)} selected")
+    with st.container(key="ctxgrid"):
+        cols = st.columns(3, gap="small")
+        for i, c in enumerate(here):
+            ss["ctx_" + c["id"]] = c["id"] in ids
+            cols[i % 3].checkbox(f"**{c['v']}**  \n{c['short']}", key="ctx_" + c["id"], on_change=on_box, args=(c["id"],), disabled=full and c["id"] not in ids)
+    with st.container(key="ctxbtns"):
+        a, b, c3, n = st.columns([2, 1.2, 2.4, 1.6], gap="small", vertical_alignment="center")
+        a.button("Select all on this page", key="ctx_all", on_click=on_select_all, args=(page,))
+        b.button("Clear all", key="ctx_none", on_click=on_clear_all)
+        c3.button("What the model receives", key="ctx_json_toggle", on_click=on_toggle, args=("ctx_json",))
+        n.markdown(f'<div class="hint">{len(ids)} selected</div>', unsafe_allow_html=True)
     if full:
         st.caption(f"{FC.MAX_SELECTED} cards is the most")
-
-
-def info_popover(ui, ids, on):
-    with st.popover("i"):
-        ui.md('<div class="ct">What the model receives</div>')
-        cards = FC.get(ids)
-        if cards:
-            st.code(json.dumps([FC.model_view(c) for c in cards], indent=1), language="json")
+    if ss.get("ctx_json"):
+        cards_sel = FC.get(ids)
+        if cards_sel:
+            st.code(json.dumps([FC.model_view(c) for c in cards_sel], indent=1), language="json")
         else:
             ui.md('<div class="note">No card is selected.</div>')
         ui.md('<div class="note">Only the selected cards and the fixed read-only queries. Never sentence text.</div>')
-        ui.md('<div class="ct">What this page does</div>')
         ui.bullets(["The model never writes queries: it calls six fixed read-only functions.",
                     "The model never sees sentence text, company names or company identifiers."])
         ui.md(f'<div class="note">At most {E.MAX_ROUNDS} function rounds and {E.QUESTION_TIMEOUT_S} seconds per question. '
               f'Caps: {E.SESSION_CAP_USD:.2f} USD per session, {E.TOTAL_CAP_USD:.2f} USD in total.</div>')
 
 
-def context_bar(ui, on):
-    ids = selected_ids()
-    with st.container(key="ctxbar"):
-        a, b, c, d = st.columns([1, 6.6, 1.3, 0.7], gap="small", vertical_alignment="center")
-        a.markdown('<div class="ctxl">Context</div>', unsafe_allow_html=True)
-        labels = AC.summarize(ids)
-        b.markdown("".join(f'<span class="ctxchip">{ui.esc(t)}</span>' for t in labels) if labels else '<span class="ctxnone">No card selected.</span>', unsafe_allow_html=True)
-        with c:
-            with st.popover("+ Add"):
-                picker(ui)
-        with d:
-            info_popover(ui, ids, on)
+def summary_text(ids):
+    """'N cards: a, b' or 'no cards selected'."""
+    if not ids:
+        return "no cards selected"
+    return f"{len(ids)} card{'s' if len(ids) != 1 else ''}: " + ", ".join(AC.summarize(ids))
+
+
+def context_section(ui):
+    """A header row (CONTEXT, summary, Show/Hide) and, when open, the chips and the picker. Not an expander: its label would change with the selection."""
     ss = st.session_state
-    if ss.get("ctx_source") and not ss.get("ctx_dirty"):
-        ui.md(f'<div class="note">Preselected from {ui.esc(ss["ctx_source"])}. Change it with + Add.</div>')
+    ids = selected_ids()
+    opened = bool(ss.get("ctx_open", False))
+    with st.container(key="ctxrow"):
+        a, b, c = st.columns([1, 8, 1], gap="small", vertical_alignment="center")
+        a.markdown('<div class="ctxl">Context</div>', unsafe_allow_html=True)
+        note = f' <span class="mut">(preselected from {ui.esc(ss["ctx_source"])})</span>' if ss.get("ctx_source") and not ss.get("ctx_dirty") and ids else ""
+        b.markdown(f'<div class="ctxsum">{ui.esc(summary_text(ids))}{note}</div>', unsafe_allow_html=True)
+        c.button("Hide" if opened else "Show", key="ctx_toggle", on_click=on_toggle, args=("ctx_open",))
+    if opened:
+        labels = AC.summarize(ids)
+        if labels:
+            st.markdown("".join(f'<span class="ctxchip">{ui.esc(t)}</span>' for t in labels), unsafe_allow_html=True)
+        picker(ui)
 
 
 # ------------------------------------------------------------------------------------------------------------------ actions
@@ -284,7 +303,7 @@ def run_action(action, ids):
         rows, ran = [], []
         for c in cards:
             r = AV.verify_card(c, runner)
-            rows.append({"card": c["title"], "shown": r["shown"], "recomputed": r["recomputed"], "result": RESULT_LABELS[r["status"]]})
+            rows.append({"card": c["title"], "shown": r["shown"], "recomputed": AC.format_recomputed(c, r["recomputed"]), "result": RESULT_LABELS[r["status"]]})
             ran.append((c["title"], r["calls"]))
         return {"role": "assistant", "kind": "verify", "rows": rows, "ran": ran, "elapsed": time.monotonic() - t0}
     budget = E.Budget(E.Ledger(), ss["ask_cost"])
@@ -328,6 +347,8 @@ def render(ui):
     ss = st.session_state
     ss.setdefault("ask_messages", [])
     ss.setdefault("ask_cost", 0.0)
+    ss.setdefault("ctx_open", False)
+    ss.setdefault("ctx_json", False)
     arrive()
     st.markdown(STYLE, unsafe_allow_html=True)
     stt = E.status(session_cost=ss["ask_cost"])
@@ -336,10 +357,10 @@ def render(ui):
     ids = selected_ids()
     chosen = {"action": None}
     pending = ss.pop("ask_pending", None)
-    with st.container(key="askcard"):
-        left, mid, right = st.columns([6, 1.3, 1.9], gap="small", vertical_alignment="center")
-        with left:
-            ui.header("Ask the data", "Pick fact cards, then explain them, ask for an insight, list their limits or verify the numbers.")
+    ui.stage_head("Ask", "Ask about what you see.", LEDE)
+    with st.container(border=True, key="panel_ask"):
+        left, mid, right = st.columns([6, 1.2, 1.8], gap="small", vertical_alignment="center")
+        left.markdown('<div class="ptitle2">Conversation<span class="etag">Experimental</span></div>', unsafe_allow_html=True)
         with mid:
             st.button("Clear chat", key="ask_clear", on_click=on_clear_chat)
         with right:
@@ -347,8 +368,8 @@ def render(ui):
         if reset:
             left_over = reset_connection()
             ui.md(f'<div class="note">{"Connection closed." if not left_over else "Connection closed; " + str(len(left_over)) + " child process(es) still running."}</div>')
-        context_bar(ui, on)
-        with st.container(key="actions"):
+        context_section(ui)
+        with st.container(key="actionarea"):
             for col, action in zip(st.columns(4, gap="small"), ACTION_LABELS):
                 need = why["verify"] if action == "verify" else why["model"]
                 ok = verify_ok if action == "verify" else model_ok
@@ -357,8 +378,9 @@ def render(ui):
                 tip = need or (E.INSIGHT_LIMIT_TEXT if too_many else ("Select at least one card first." if not ids else None))
                 if col.button(ACTION_LABELS[action], key=f"act_{action}", disabled=not (ok and ids), use_container_width=True, help=tip):
                     chosen["action"] = action
-        if len(ids) > E.MAX_INSIGHT_CARDS:
-            ui.md(f'<div class="note">{E.INSIGHT_LIMIT_TEXT}.</div>')
+            hints = ([E.INSIGHT_LIMIT_TEXT + "."] if len(ids) > E.MAX_INSIGHT_CARDS else []) + ([f"Explain, Insight, Limits: {why['model']}"] if why["model"] else []) \
+                + ([f"Verify: {why['verify']}"] if why["verify"] else [])
+            ui.md(f'<div class="hint">{ui.esc(" ".join(hints) if hints else DEFAULT_HINT)}</div>')
         box = st.container(height=CHAT_HEIGHT, key="askbox")
         typed = st.chat_input("Ask a question about the data", disabled=not on, key="ask_input")
         question = (typed or pending) if on else None

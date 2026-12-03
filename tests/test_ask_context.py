@@ -13,28 +13,28 @@ def ids_of(page):
     return [c["id"] for c in FC.cards_for_page(page)]
 
 
-def test_page_map_has_the_seven_card_pages_and_nothing_else():
-    assert AC.PAGE_TO_CARDS == {"Home": "home", "Data": "data", "Trends": "trends", "The gap": "gap", "The test": "test", "Sentences": "sent", "Q&A": "qa"}
+def test_page_map_has_the_six_card_pages_and_nothing_else():
+    assert AC.PAGE_TO_CARDS == {"Overview": "home", "Data": "data", "Trends": "trends", "The gap": "gap", "Sentences": "sent", "Evidence": "qa"}
     assert list(AC.PAGE_TO_CARDS) == FC.PAGE_NAMES
-    assert "Gap and events" not in AC.PAGE_TO_CARDS and "Ask" not in AC.PAGE_TO_CARDS
+    assert "Gap and events" not in AC.PAGE_TO_CARDS and "Ask" not in AC.PAGE_TO_CARDS and "The test" not in AC.PAGE_TO_CARDS and "Home" not in AC.PAGE_TO_CARDS
 
 
-def test_preselect_from_home_gives_the_two_home_cards():
-    ids, source, dirty = AC.preselect("Home", [], None, False)
-    assert ids == ["sentences_total", "main_population"] and source == "Home" and dirty is False
-    assert ids == ids_of("Home")
+def test_preselect_from_overview_gives_the_two_overview_cards():
+    ids, source, dirty = AC.preselect("Overview", [], None, False)
+    assert ids == ["sentences_total", "main_population"] and source == "Overview" and dirty is False
+    assert ids == ids_of("Overview")
 
 
 def test_preselect_from_pages_without_cards_changes_nothing():
     for page in ("Gap and events", "Ask", None, "Nowhere"):
-        assert AC.preselect(page, ["rho"], "Home", True) == (["rho"], "Home", True)
+        assert AC.preselect(page, ["rho"], "Overview", True) == (["rho"], "Overview", True)
         assert AC.preselect(page, ["rho"], None, False) == (["rho"], None, False)
 
 
 def test_a_changed_selection_blocks_preselect_and_the_same_source_does_not_reselect():
-    assert AC.preselect("Data", ["rho"], "Home", True) == (["rho"], "Home", True)
+    assert AC.preselect("Data", ["rho"], "Overview", True) == (["rho"], "Overview", True)
     assert AC.preselect("Data", ["rho"], "Data", False) == (["rho"], "Data", False)
-    ids, source, dirty = AC.preselect("Data", ["rho"], "Home", False)          # a new source page replaces an untouched selection
+    ids, source, dirty = AC.preselect("Data", ["rho"], "Overview", False)          # a new source page replaces an untouched selection
     assert ids == ids_of("Data") and source == "Data" and dirty is False
 
 
@@ -46,14 +46,14 @@ def test_preselect_is_capped_at_six_in_the_order_of_the_file():
 
 def test_summarize_all_of_a_page_mixed_and_more_than_four():
     assert AC.summarize([]) == []
-    assert AC.summarize(["sentences_total", "main_population"]) == ["Home, all 2"]
+    assert AC.summarize(["sentences_total", "main_population"]) == ["Overview, all 2"]
     mixed = AC.summarize(["sentences_total", "rho"])
     assert mixed == ["AI sentences 145,414", "Rank correlation 0.087"]
     assert AC.summarize(["odds_ratio"]) == ["Odds ratio 1.05"] and AC.summarize(["concrete_share"]) == ["Concrete share 57.0 to 48.4%"]     # one-card pages
     both = AC.summarize(["sentences_total", "main_population", "rho"])
-    assert both == ["Home, all 2", "Rank correlation 0.087"]
-    many = AC.summarize(ids_of("Data") + ids_of("Home") + ["rho", "odds_ratio"])
-    assert many[:4] == ["Home, all 2", "Data, all 3", "Rank correlation 0.087", "Odds ratio 1.05"] and len(many) == 4
+    assert both == ["Overview, all 2", "Rank correlation 0.087"]
+    many = AC.summarize(ids_of("Data") + ids_of("Overview") + ["rho", "odds_ratio"])
+    assert many[:4] == ["Overview, all 2", "Data, all 3", "Rank correlation 0.087", "Odds ratio 1.05"] and len(many) == 4
     six = AC.summarize(["sentences_total", "ai_per_10k", "rd_ratio", "concrete_share", "rho", "odds_ratio"])
     assert len(six) == 5 and six[-1] == "+2 more"
 
@@ -63,8 +63,8 @@ def test_select_all_sets_dirty_and_respects_the_cap():
     assert ids == ids_of("Data") and dirty is True
     ids, dirty = AC.select_all(["sentences_total", "main_population", "rho", "p0_2024", "odds_ratio"], "Data")
     assert len(ids) == 6 and dirty is True and ids[:5] == ["sentences_total", "main_population", "rho", "p0_2024", "odds_ratio"]
-    assert AC.select_all(["rho"], "The gap")[0] == ["rho", "p0_2024"]
-    assert AC.preselect("Home", ids, "Data", dirty)[0] == ids                    # dirty blocks the next preselect
+    assert AC.select_all(["rho"], "The gap")[0] == ["rho", "p0_2024", "odds_ratio"]
+    assert AC.preselect("Overview", ids, "Data", dirty)[0] == ids                    # dirty blocks the next preselect
 
 
 def test_toggle_ok_at_five_and_six():
@@ -91,7 +91,8 @@ def test_render_insight_ok_has_four_blocks_and_marks_the_interpretation():
 
 def test_render_insight_next_look_with_a_wrong_name_has_no_page():
     assert AC.render_insight(dict(GOOD, next_look="none"))[3]["page"] is None
-    assert AC.render_insight(dict(GOOD, next_look="the test."))[3]["page"] == "The test"
+    assert AC.render_insight(dict(GOOD, next_look="evidence."))[3]["page"] == "Evidence"
+    assert AC.render_insight(dict(GOOD, next_look="the test."))[3]["page"] is None             # an old page name is not a dock page
 
 
 def test_render_insight_withheld_interpretation_and_observation_and_warnings():
@@ -120,6 +121,12 @@ def test_escape_math():
     assert AC.escape_math("$$") == "\\$\\$"
     assert AC.escape_math(AC.escape_math("$5 $6")) == "\\$5 \\$6"
     assert AC.escape_math("") == "" and AC.escape_math(None) == "None"
+
+
+def test_format_recomputed_is_display_only():
+    assert AC.format_recomputed({}, 145414) == "145,414" and AC.format_recomputed({}, 3622) == "3,622" and AC.format_recomputed({}, 7) == "7"
+    assert AC.format_recomputed({}, [57.03, 48.43]) == "57.0% and 48.4%"
+    assert AC.format_recomputed({}, 0.5675) == "0.5675" and AC.format_recomputed({}, None) == "-"
 
 
 def test_availability_names_only_what_is_missing():
