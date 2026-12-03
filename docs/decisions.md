@@ -865,3 +865,9 @@ Docs only. M unless marked.
 - Limit of the guard: it checks numbers and words, not meaning. That is why Insight is limited to one card per block and to 3 cards; the model is still free to write an unsupported sentence that uses no forbidden word and no new number. Status of this limit: A (not measured).
 - New sha256 of docs/qa/ask_system_prompt.txt: 4e857f96756dd18de5669c88d3346de071a3360ec42edc006f2b441bc163cd39 (before: 4ae9f67bc27b0efb811cf1412fc3dffc6510c026a25c32a1d71cec6f0016c7ff).
 - Tests with fakes only (M); no real service was called. Insight will still be graded by the owner in the evaluation; the enabled state is checked by the owner. Ask is still not evaluated like the main Q&A.
+
+## 2026-12-03 Stage UI branch
+- The owner chose a Stage style for all pages with a floating dock instead of the sidebar: six content pages plus Ask (Overview, Data, Trends, The gap, Sentences, Evidence) and a collapsible context section on Ask. The work is isolated on the branch feature/stage-ui.
+- Safe states: main (270f9ec, old look without the new pages), the tag ask-before-stage-ui and the branch feature/more-pages (5f96681, old look with all Ask features).
+- Stop point: 2026-12-06 evening. If the UI is not finished by then, feature/stage-ui is dropped and feature/more-pages is merged to main.
+- Risks: the dock is a fixed bar of page links drawn with CSS, which may break with another Streamlit version. The design reference is docs/design/dashboard_all_pages_dock.html (to be added in part 1).
