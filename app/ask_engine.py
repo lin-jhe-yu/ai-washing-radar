@@ -75,7 +75,8 @@ Rules for this chat:
 - Answer in the language of the question.
 - You never see sentence text. If asked for example sentences or quotes, give the references returned and say that the Sentences page shows the text for an accession.
 - State the population and the filters that a number covers (for example the main population or all 10-Ks). Quote numbers as returned in the result, which are already rounded.
-- Context cards: when cards are given, use only the cards and the function results; name the status and the limits of a card when you explain it; never combine cards into a new conclusion; never add a cause that a card does not state; never name, rank or list companies.
+- Context cards: when cards are given and the question or action is about them, use only the cards and the function results, name the status and the limits of a card when you explain it, and never add a cause that a card does not state. If a question is not about the selected cards, ignore the cards and do not mention them. Never combine cards into a new conclusion. Never name, rank or list companies.
+- Write plain text only: no LaTeX and no dollar signs; write p0 as p0.
 - Insight answers have four labeled sections; the interpretation is one hedged sentence marked as not measured and never states a cause.
 - Keep answers short.
 """
@@ -486,16 +487,23 @@ INSTRUCTIONS = {
                 "Interpretation (not measured): at most one hedged sentence about what a reader could take from the observation; it must not state a cause, a prediction, "
                 "advice about any company or any investment decision, or an accusation, and it may relate cards to each other only in words that restate what the cards say. "
                 "What it does not show: restate the limits recorded on the cards. "
-                "Next look: name one dashboard page where the reader can look further (Home, Data, Trends, The gap, The test, Sentences or Q&A)."),
+                "Next look: name one dashboard page where the reader can look further (Home, Data, Trends, The gap, The test, Sentences or Q&A). "
+                "Base every section on this one card only. Do not infer variation, trends or comparisons that the card does not state. "
+                "If the card offers nothing to interpret, write exactly: Interpretation (not measured): The card states the number above and no more."),
 }
+
+
+FREE_HEAD = "Context cards (use them only if the question is about them; otherwise ignore them and do not mention them)"
+MAX_INSIGHT_CARDS = 3
+INSIGHT_LIMIT_TEXT = "Insight takes up to 3 cards"
 
 
 def context_message(cards, action, question=None):
     """The user message: the model view of the selected cards as JSON, then the instruction of the action or the free question."""
     views = json.dumps([FC.model_view(c) for c in cards], indent=1, ensure_ascii=True)
-    head = "Selected cards (JSON):\n" + views + "\n\n"
     if action is None:
-        return head + "Question: " + str(question or "")
+        return FREE_HEAD + ":\n" + views + "\n\nQuestion: " + str(question or "")
+    head = "Selected cards (JSON):\n" + views + "\n\n"
     if action not in INSTRUCTIONS:
         raise ValueError("unknown action")
     return head + "Instruction: " + INSTRUCTIONS[action]
@@ -575,9 +583,26 @@ def context_answer(action, cards, key, budget, transport=GP.default_transport, s
         return _result(err, [], 0.0, 0, "invalid_selection")
     if action is None:
         return answer_question(context_message(cards, None, question), key, mcp_call, budget, transport=transport, sleep=sleep, clock=clock, today=today)
-    res = answer_question(context_message(cards, action), key, None, budget, transport=transport, sleep=sleep, clock=clock, today=today, with_functions=False)
-    if action == "insight" and res["state"] == "ok":
-        res["insight"] = guard_insight(res["text"], cards)
+    if action == "insight":
+        return _insight_per_card(cards, key, budget, transport, sleep, clock, today)
+    return answer_question(context_message(cards, action), key, None, budget, transport=transport, sleep=sleep, clock=clock, today=today, with_functions=False)
+
+
+def _insight_per_card(cards, key, budget, transport, sleep, clock, today):
+    """One Gemini call per card (at most 3), each with only that card in the message and each guarded on its own. No text relates cards to each other.
+    The result carries "insights": a list of {"id", "title", "state", "text", "insight"} (insight is the guarded dict, or None when the call failed)."""
+    if len(cards) > MAX_INSIGHT_CARDS:
+        return _result(INSIGHT_LIMIT_TEXT, [], 0.0, 0, "too_many_cards")
+    items, cost, rounds, state = [], 0.0, 0, "ok"
+    for c in cards:
+        r = answer_question(context_message([c], "insight"), key, None, budget, transport=transport, sleep=sleep, clock=clock, today=today, with_functions=False)
+        cost += r["cost"]
+        rounds += r["rounds"]
+        if r["state"] != "ok" and state == "ok":
+            state = r["state"]
+        items.append({"id": c["id"], "title": c["title"], "state": r["state"], "text": r["text"], "insight": guard_insight(r["text"], [c]) if r["state"] == "ok" else None})
+    res = _result("\n\n".join(f"{i['title']}: {i['text']}" for i in items), [], cost, rounds, state)
+    res["insights"] = items
     return res
 
 

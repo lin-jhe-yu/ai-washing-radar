@@ -33,15 +33,18 @@ def preselect(last_page_name, current_ids, source_page, dirty):
 
 
 def summarize(ids):
-    """Labels for the context bar: 'Page name, all N' for a page whose cards are all selected, else 'short v' per card; at most 4 labels, then '+N more'."""
+    """Labels for the context bar: 'Page name, all N' for a page with several cards that are all selected, else 'short v' per card; at most 4 labels, then '+N more'."""
     chosen = set(ids)
     cards = _order()
     labels, full = [], set()
     for p in FC.load_cards()["pages"]:
         page_cards = [c for c in cards if c["page"] == p["id"]]
         if page_cards and all(c["id"] in chosen for c in page_cards):
-            labels.append(f"{p['name']}, all {len(page_cards)}")
             full.add(p["id"])
+            if len(page_cards) > 1:                  # a page with one card is shown as that card
+                labels.append(f"{p['name']}, all {len(page_cards)}")
+                continue
+            full.discard(p["id"])
     for c in cards:
         if c["id"] in chosen and c["page"] not in full:
             labels.append(f"{c['short']} {c['v']}")
@@ -53,6 +56,15 @@ def summarize(ids):
 def toggle_ok(ids, card_id):
     """False when adding the card would exceed the cap of six; a card that is already selected can always be kept."""
     return card_id in ids or len(ids) < FC.MAX_SELECTED
+
+
+def select_all(ids, page):
+    """(ids, dirty) after "Select all on this page": the page's cards are added up to the cap of six, and the selection counts as changed by the user."""
+    ids = list(ids)
+    for cid in page_card_ids(page):
+        if cid not in ids and toggle_ok(ids, cid):
+            ids.append(cid)
+    return ids, True
 
 
 def _page_name(text):

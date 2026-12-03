@@ -127,7 +127,12 @@ def show_message(m, ui, idx):
             return
         kind = m.get("kind", "text")
         if kind == "insight":
-            show_insight(m["blocks"], ui, idx)
+            for j, item in enumerate(m["items"]):
+                st.markdown(f"**{AC.escape_math(item['title'])}**")
+                if item.get("blocks"):
+                    show_insight(item["blocks"], ui, f"{idx}_{j}")
+                else:
+                    st.markdown(AC.escape_math(item["text"]))
         elif kind == "verify":
             if m.get("rows"):
                 verify_table(ui, m["rows"])
@@ -178,11 +183,8 @@ def on_box(card_id):
 
 
 def on_select_all(page):
-    ids = selected_ids()
-    for cid in AC.page_card_ids(page):
-        if AC.toggle_ok(ids, cid) and cid not in ids:
-            ids.append(cid)
-    _store(ids)
+    ids, dirty = AC.select_all(selected_ids(), page)
+    _store(ids, dirty=dirty)
 
 
 def on_clear_all():
@@ -289,8 +291,9 @@ def run_action(action, ids):
     res = E.context_answer(action, cards, E.api_key(), budget)
     ss["ask_cost"] = budget.session_spent
     msg = {"role": "assistant", "kind": action, "text": res["text"], "cost": res.get("cost", 0.0), "elapsed": time.monotonic() - t0}
-    if action == "insight" and res.get("insight"):
-        msg["kind"], msg["blocks"] = "insight", AC.render_insight(res["insight"])
+    if action == "insight" and res.get("insights"):
+        msg["kind"] = "insight"
+        msg["items"] = [{"title": i["title"], "text": i["text"], "blocks": AC.render_insight(i["insight"]) if i.get("insight") else None} for i in res["insights"]]
     return msg
 
 
@@ -349,9 +352,13 @@ def render(ui):
             for col, action in zip(st.columns(4, gap="small"), ACTION_LABELS):
                 need = why["verify"] if action == "verify" else why["model"]
                 ok = verify_ok if action == "verify" else model_ok
-                tip = need or ("Select at least one card first." if not ids else None)
+                too_many = action == "insight" and len(ids) > E.MAX_INSIGHT_CARDS
+                ok = ok and not too_many
+                tip = need or (E.INSIGHT_LIMIT_TEXT if too_many else ("Select at least one card first." if not ids else None))
                 if col.button(ACTION_LABELS[action], key=f"act_{action}", disabled=not (ok and ids), use_container_width=True, help=tip):
                     chosen["action"] = action
+        if len(ids) > E.MAX_INSIGHT_CARDS:
+            ui.md(f'<div class="note">{E.INSIGHT_LIMIT_TEXT}.</div>')
         box = st.container(height=CHAT_HEIGHT, key="askbox")
         typed = st.chat_input("Ask a question about the data", disabled=not on, key="ask_input")
         question = (typed or pending) if on else None

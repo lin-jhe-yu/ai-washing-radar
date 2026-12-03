@@ -49,12 +49,22 @@ def test_summarize_all_of_a_page_mixed_and_more_than_four():
     assert AC.summarize(["sentences_total", "main_population"]) == ["Home, all 2"]
     mixed = AC.summarize(["sentences_total", "rho"])
     assert mixed == ["AI sentences 145,414", "Rank correlation 0.087"]
+    assert AC.summarize(["odds_ratio"]) == ["Odds ratio 1.05"] and AC.summarize(["concrete_share"]) == ["Concrete share 57.0 to 48.4%"]     # one-card pages
     both = AC.summarize(["sentences_total", "main_population", "rho"])
     assert both == ["Home, all 2", "Rank correlation 0.087"]
     many = AC.summarize(ids_of("Data") + ids_of("Home") + ["rho", "odds_ratio"])
-    assert many[:4] == ["Home, all 2", "Data, all 3", "The test, all 1", "Rank correlation 0.087"] and len(many) == 4
+    assert many[:4] == ["Home, all 2", "Data, all 3", "Rank correlation 0.087", "Odds ratio 1.05"] and len(many) == 4
     six = AC.summarize(["sentences_total", "ai_per_10k", "rd_ratio", "concrete_share", "rho", "odds_ratio"])
     assert len(six) == 5 and six[-1] == "+2 more"
+
+
+def test_select_all_sets_dirty_and_respects_the_cap():
+    ids, dirty = AC.select_all([], "Data")
+    assert ids == ids_of("Data") and dirty is True
+    ids, dirty = AC.select_all(["sentences_total", "main_population", "rho", "p0_2024", "odds_ratio"], "Data")
+    assert len(ids) == 6 and dirty is True and ids[:5] == ["sentences_total", "main_population", "rho", "p0_2024", "odds_ratio"]
+    assert AC.select_all(["rho"], "The gap")[0] == ["rho", "p0_2024"]
+    assert AC.preselect("Home", ids, "Data", dirty)[0] == ids                    # dirty blocks the next preselect
 
 
 def test_toggle_ok_at_five_and_six():

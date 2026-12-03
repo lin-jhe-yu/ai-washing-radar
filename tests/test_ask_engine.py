@@ -19,7 +19,7 @@ import fact_cards as FC
 SECRET = "".join(["mongodb", "+srv", "://", "probeuser", ":", "Sup3rSecretPw", chr(64), "cluster-zz9.abcd123.mongo", "db.net", "/?retryWrites=true"])
 KEY = "".join(["AIza", "SyFAKE", "-KEY-", "0123456789", "abcdefghij"])
 CID = "".join(["conn", "-", "7f3a", "9c21", "-", "b4e5", "-", "d00d"])
-PROMPT_SHA256 = "4ae9f67bc27b0efb811cf1412fc3dffc6510c026a25c32a1d71cec6f0016c7ff"
+PROMPT_SHA256 = "4e857f96756dd18de5669c88d3346de071a3360ec42edc006f2b441bc163cd39"
 ACC = "0000320193-26-000001"
 
 
@@ -450,7 +450,8 @@ def test_the_system_prompt_has_the_rules_the_project_text_and_a_stable_hash():
     proj = open("docs/qa/project_instructions.txt", encoding="utf-8").read()
     assert p.startswith(proj) and p.isascii()
     for rule in ("Answer only from the function results", "no 8-K data, no Item 4.02 data and no company names", "Never name, rank or list companies", "You never see sentence text.",
-                 "Context cards: when cards are given, use only the cards and the function results; name the status and the limits of a card when you explain it; never combine cards into a new conclusion; never add a cause that a card does not state; never name, rank or list companies.",
+                 "Context cards: when cards are given and the question or action is about them, use only the cards and the function results, name the status and the limits of a card when you explain it, and never add a cause that a card does not state. If a question is not about the selected cards, ignore the cards and do not mention them. Never combine cards into a new conclusion. Never name, rank or list companies.",
+                 "Write plain text only: no LaTeX and no dollar signs; write p0 as p0.",
                  "Insight answers have four labeled sections; the interpretation is one hedged sentence marked as not measured and never states a cause.",
                  "State the population and the filters that a number covers (for example the main population or all 10-Ks). Quote numbers as returned in the result, which are already rounded.",
                  "never say that any company misleads, lies or washes", "not whether it is true", "Quote numbers exactly as returned",
@@ -562,7 +563,8 @@ def test_context_message_for_each_action_and_a_free_question():
     assert E.INSTRUCTIONS["limits"] == "List the limits recorded on each card and add no others."
     assert "exactly four labeled sections" in E.INSTRUCTIONS["insight"] and "Next look: name one dashboard page" in E.INSTRUCTIONS["insight"]
     q = E.context_message(cards, None, "What does this mean?")
-    assert q.startswith("Selected cards (JSON):") and q.endswith("Question: What does this mean?") and "Instruction" not in q
+    assert q.startswith(E.FREE_HEAD + ":\n" + views) and q.endswith("Question: What does this mean?")
+    assert E.FREE_HEAD == "Context cards (use them only if the question is about them; otherwise ignore them and do not mention them)" and "Instruction" not in q
     try:
         E.context_message(cards, "verify")
     except ValueError:
@@ -578,11 +580,11 @@ def test_explain_limits_and_insight_send_no_functions_and_the_free_question_keep
         assert r["state"] == "ok" and len(t.bodies) == 1 and "tools" not in t.bodies[0] and "functionDeclarations" not in json.dumps(t.bodies[0])
         assert t.bodies[0]["generationConfig"]["maxOutputTokens"] == 600 and t.bodies[0]["generationConfig"]["temperature"] == 0
         assert t.bodies[0]["systemInstruction"]["parts"][0]["text"] == E.SYSTEM_PROMPT
-        assert ("insight" in r) == (action == "insight")
+        assert ("insights" in r) == (action == "insight")
     t = Transport([fc_resp(("count_sentences", {})), text_resp("done")])
     r = E.context_answer(None, [CARDS["rho"]], KEY, fresh_budget(), transport=t, sleep=lambda s: None, question="How many?", mcp_call=lambda tool, a: result("Found 3 documents"))
-    assert r["state"] == "ok" and "tools" in t.bodies[0] and t.bodies[0]["contents"][0]["parts"][0]["text"].startswith("Selected cards (JSON):")
-    assert r["text"] == "done" and "insight" not in r
+    assert r["state"] == "ok" and "tools" in t.bodies[0] and t.bodies[0]["contents"][0]["parts"][0]["text"].startswith(E.FREE_HEAD)
+    assert r["text"] == "done" and "insights" not in r
     b = fresh_budget(spent=0.5)
     r = E.context_answer("explain", [CARDS["rho"]], KEY, b, transport=Transport([text_resp("x")]), sleep=lambda s: None)
     assert r["state"] == "cap"
@@ -721,8 +723,61 @@ def test_insight_end_to_end_with_a_fake_transport_withholds_a_bad_number():
     bad = GOOD.replace("48.4%", "49.9%")
     t = Transport([text_resp(bad)])
     r = E.context_answer("insight", [CARDS["concrete_share"]], KEY, fresh_budget(), transport=t, sleep=lambda s: None)
-    assert r["insight"]["observation"] == E.WITHHELD_OBSERVATION and r["text"] == bad
+    assert r["insights"][0]["insight"]["observation"] == E.WITHHELD_OBSERVATION and r["insights"][0]["text"] == bad
     assert "recipe" not in json.dumps(t.bodies) and "source_check" not in json.dumps(t.bodies) and "functionDeclarations" not in json.dumps(t.bodies)
+
+
+def recording(texts):
+    t = Transport([text_resp(x) for x in texts])
+    return t
+
+
+def user_texts(t):
+    return [b["contents"][0]["parts"][0]["text"] for b in t.bodies]
+
+
+def test_insight_makes_one_call_per_card_with_only_that_card_in_the_message():
+    cards = [CARDS["concrete_share"], CARDS["rho"], CARDS["p0_2024"]]
+    t = recording([GOOD, GOOD, GOOD])
+    r = E.context_answer("insight", cards, KEY, fresh_budget(), transport=t, sleep=lambda s: None)
+    assert r["state"] == "ok" and len(t.bodies) == 3 and [i["id"] for i in r["insights"]] == [c["id"] for c in cards]
+    for c, msg in zip(cards, user_texts(t)):
+        assert msg == E.context_message([c], "insight")
+        for other in cards:
+            if other is not c:
+                assert json.dumps(FC.model_view(other), indent=1, ensure_ascii=True) not in msg
+    assert all("tools" not in b for b in t.bodies)
+    assert all("Base every section on this one card only." in m for m in user_texts(t))
+
+
+def test_more_than_three_cards_make_no_insight_call():
+    t = recording([GOOD] * 4)
+    r = E.context_answer("insight", list(CARDS.values())[:4], KEY, fresh_budget(), transport=t, sleep=lambda s: None)
+    assert r["state"] == "too_many_cards" and r["text"] == "Insight takes up to 3 cards" and t.bodies == [] and "insights" not in r
+
+
+def test_the_guard_is_applied_to_each_card_on_its_own():
+    bad = GOOD.replace("48.4%", "49.9%")
+    t = recording([GOOD, bad])
+    r = E.context_answer("insight", [CARDS["concrete_share"], CARDS["rho"]], KEY, fresh_budget(), transport=t, sleep=lambda s: None)
+    assert [i["insight"]["status"] for i in r["insights"]] == ["ok", "ok"]
+    assert r["insights"][1]["insight"]["observation"] == E.WITHHELD_OBSERVATION and r["insights"][0]["insight"]["observation"] != E.WITHHELD_OBSERVATION
+
+
+FALLBACK = "Observation: The card states 0.087.\nInterpretation (not measured): The card states the number above and no more.\nWhat it does not show: The limits on the card.\nNext look: The gap"
+
+
+def test_the_exact_fallback_sentence_passes_the_guard_without_warnings():
+    g = E.guard_insight(FALLBACK, [CARDS["rho"]])
+    assert g["status"] == "ok" and g["interpretation"] == "The card states the number above and no more." and g["warnings"] == []
+    assert "Interpretation (not measured): The card states the number above and no more." in E.INSTRUCTIONS["insight"]
+    assert "Do not infer variation, trends or comparisons that the card does not state." in E.INSTRUCTIONS["insight"]
+
+
+def test_a_failed_card_call_keeps_the_state_and_has_no_guarded_insight():
+    t = Transport([text_resp(GOOD)])
+    r = E.context_answer("insight", [CARDS["concrete_share"], CARDS["rho"]], KEY, fresh_budget(spent=0.5), transport=t, sleep=lambda s: None)
+    assert r["state"] == "cap" and all(i["insight"] is None for i in r["insights"]) and t.bodies == []
 
 
 if __name__ == "__main__":
