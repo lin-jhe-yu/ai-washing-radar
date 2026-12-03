@@ -1,3 +1,5 @@
+<img src="assets/logo.svg" alt="AI-Washing Radar logo" width="72">
+
 # AI-Washing Radar
 
 AI-Washing Radar is the final project for UChicago ADSP 32030 (Scalable Data Systems and AI Pipelines). It is a scalable pipeline over SEC 10-K and 8-K filings (2020 to Oct 2026; the full-scale run covers filing years 2022 to 2026) plus XBRL company facts. The pipeline finds AI-related sentences in 10-Ks, tags the section they appear in, classifies each as concrete, vague or risk, builds a company-year "claim gap" score against XBRL financials, checks the score against later outcomes, and serves the results through Claude over the MongoDB MCP server.

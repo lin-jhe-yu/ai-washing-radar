@@ -256,6 +256,37 @@ def test_every_chart_builds_a_vega_spec():
         assert ch.to_dict()["$schema"]
 
 
+def test_logo_files_are_plain_svg_without_external_references_or_scripts():
+    import re
+    import xml.etree.ElementTree as ET
+    for name in ("logo.svg", "logo_small.svg"):
+        path = os.path.join("assets", name)
+        assert os.path.isfile(path), path
+        text = open(path, encoding="utf-8").read()
+        root = ET.fromstring(text)                                    # valid XML
+        assert root.tag.endswith("}svg"), name
+        tags = {el.tag.split("}")[-1].lower() for el in root.iter()}
+        assert "script" not in tags and "foreignobject" not in tags and "image" not in tags and "use" not in tags, (name, tags)
+        for el in root.iter():
+            for key, val in el.attrib.items():
+                assert not key.split("}")[-1].lower().startswith("on"), (name, key)       # no event handler
+                assert "href" not in key.lower(), (name, key)                              # no link or external reference
+                assert "javascript:" not in val.lower() and not re.search(r"url\(\s*['\"]?(https?:|//|data:)", val), (name, key)
+        assert not re.search(r"@import|url\(\s*['\"]?(https?:|//)", text), name
+
+
+def test_the_sidebar_brand_block_shows_the_name_and_the_tag_line():
+    if not streamlit_available():
+        print("SKIP test_the_sidebar_brand_block_shows_the_name_and_the_tag_line: streamlit is not installed")
+        return
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file("app/streamlit_app.py", default_timeout=60).run()
+    assert not at.exception, [e.value for e in at.exception]
+    side = " ".join(m.value for m in at.sidebar.markdown)
+    assert "AI-Washing Radar" in side and "Specificity of AI claims" in side and "data:image/svg+xml;base64," in side
+    assert "c2pa" not in side                                          # the metadata block is not embedded
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

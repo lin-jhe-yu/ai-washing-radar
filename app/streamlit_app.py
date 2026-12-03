@@ -7,8 +7,10 @@ Each page: a title, a subtitle that states the finding (numbers checked against 
 card, a takeaway card on the right (2:1 row, equal heights), an optional caution banner, and status badges at the bottom of the right card.
 The dashboard describes how specific AI claims are; it never says that a company is washing or committing fraud.
 """
+import base64
 import html
 import os
+import re
 import sys
 
 import streamlit as st
@@ -17,7 +19,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import charts as C
 import data as D
 
-st.set_page_config(page_title="AI-Washing Radar", layout="wide", initial_sidebar_state="expanded")
+LOGO_VARIANT = "small"   # "small" (assets/logo_small.svg, 28 px) or "full" (assets/logo.svg, 40 px)
+ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
+LOGO_FILES = {"small": ("logo_small.svg", 28), "full": ("logo.svg", 40)}
+TAB_ICON = os.path.join(ASSETS, "logo_small_64.png")   # 64 x 64 PNG made from logo_small.svg with sips
+
+st.set_page_config(page_title="AI-Washing Radar", page_icon=TAB_ICON if os.path.isfile(TAB_ICON) else None, layout="wide", initial_sidebar_state="expanded")
 
 FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
 TAGS = {"M": "measured", "E": "estimated", "A": "assumed"}
@@ -34,7 +41,14 @@ section[data-testid="stSidebar"] > div {width: 248px !important;}
 [data-testid="stSidebarHeader"], [data-testid="stSidebarCollapseButton"], [data-testid="stSidebarCollapsedControl"] {display: none !important;}
 [data-testid="stSidebarContent"] {padding: 24px 16px;}
 [data-testid="stSidebarNav"] {padding: 0; max-height: none;}
-[data-testid="stSidebarNav"]::before {content: "AI-Washing Radar"; display: block; height: 40px; line-height: 40px; padding: 0 12px; margin-bottom: 24px; font-weight: 700; font-size: 16px; color: var(--text);}
+[data-testid="stSidebarContent"] {display: flex; flex-direction: column;}
+[data-testid="stSidebarUserContent"] {order: -1; padding: 0; margin: 0; height: 72px; flex: none;}
+[data-testid="stSidebarNavSeparator"] {display: none;}
+[data-testid="stSidebarNav"] {order: 0;}
+.brand {display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; margin: 0;}
+.brand img {display: block; flex: none;}
+.brand .bn {font-size: 16px; line-height: 20px; font-weight: 600; color: var(--text);}
+.brand .bt {font-size: 12px; line-height: 16px; color: #52606D;}
 [data-testid="stSidebarNav"] ul {padding: 0; margin: 0; gap: 4px;}
 [data-testid="stSidebarNavLink"] {height: 40px; min-height: 40px; border-radius: 10px; margin: 0 0 4px 0; padding: 0 12px; color: var(--sec); font-size: 15px; background: transparent;}
 [data-testid="stSidebarNavLink"] span {color: inherit; font-size: 15px;}
@@ -81,6 +95,20 @@ section[data-testid="stSidebar"] > div {width: 248px !important;}
 .bd-E {background: #FFF4D6; color: #7A5200; border: 1px solid #F1DFA6;}
 .bd-A {background: transparent; color: #52606D; border: 1px solid #C5CCD3;}
 </style>""".replace("FONTSTACK", FONT)
+
+
+def logo_uri(variant=None):
+    """The chosen logo as a data URI (the c2pa metadata block of the file is dropped); (uri, height in px)."""
+    name, px = LOGO_FILES[variant or LOGO_VARIANT]
+    with open(os.path.join(ASSETS, name), encoding="utf-8") as f:
+        svg = re.sub(r"<metadata>.*?</metadata>", "", f.read(), flags=re.S)
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii"), px
+
+
+def brand():
+    uri, px = logo_uri()
+    st.sidebar.markdown(f'<div class="brand"><img src="{uri}" height="{px}" width="{px}" alt="AI-Washing Radar logo"><div><div class="bn">AI-Washing Radar</div>'
+                        f'<div class="bt">Specificity of AI claims</div></div></div>', unsafe_allow_html=True)
 
 
 def esc(t):
@@ -267,6 +295,7 @@ PAGE_DEFS = [("Home", home, ":material/home:", ""), ("Data", page_data, ":materi
 
 def main():
     st.markdown(css(), unsafe_allow_html=True)
+    brand()
     try:
         load_all()
     except D.DashboardDataError as e:

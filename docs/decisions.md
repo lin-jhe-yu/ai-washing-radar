@@ -791,3 +791,12 @@ Docs only. M unless marked.
 - Fallbacks: 63c06b3 (five tabs), 16ec2ca (six pages, dark sidebar), a3bafd1 (style B); the commit of this entry is the polished version.
 - Recording: use a browser window of about 1280 x 720 and restart the server first (Streamlit does not reload app/charts.py and app/data.py).
 - No company name, sentence text or connection string in this entry.
+
+## 2026-11-27 Logo
+- Files: assets/logo.svg (the full version, for 64 px and larger) and assets/logo_small.svg (for 16 to 32 px). Both were drawn by hand as SVG by the assistant (Claude) in the dashboard colours #1F5F86 and #BFE0F2. The files carry a content-credentials metadata block that names the assistant as the tool that provided them; the dashboard drops that block when it embeds the logo.
+- Concept: a radar overlay with a pale wedge and a square blip, chosen by the owner from five idea sketches made with an image generator. The generated image is not in the repository and the SVG is not a trace of it.
+- Avoided: red and green, a magnifying glass and a warning sign. No trademark search was made.
+- Use: the dashboard sidebar brand block (constant LOGO_VARIANT in app/streamlit_app.py: "small" at 28 px, "full" at 40 px; the default is "small"), the browser tab icon (assets/logo_small_64.png, a 64 x 64 PNG made from logo_small.svg with the macOS tool sips) and the top of README.md (width 72).
+- Test: tests/test_dashboard_data.py checks that both SVG files exist, are valid XML, and have no link, external reference, event handler or script element.
+- Provenance: the two SVG files carry a c2pa content-credentials metadata block added by the tool that exported them; it is kept as provenance, and the dashboard embeds the SVG without that block.
+- No company name, sentence text or connection string in this entry.
