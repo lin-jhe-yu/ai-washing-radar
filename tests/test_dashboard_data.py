@@ -486,6 +486,26 @@ def test_every_page_has_seven_dock_links_and_ask_is_last():
             os.environ["GEMINI_API_KEY"] = saved_key
 
 
+def test_the_css_has_the_five_spacing_tokens_and_the_stage_spacing_rules():
+    src = open("app/streamlit_app.py", encoding="utf-8").read()
+    for token in ("--sp-1: 8px", "--sp-2: 12px", "--sp-3: 16px", "--sp-4: 24px", "--sp-5: 32px"):
+        assert token in src, token
+    assert "clamp(0px, calc((100vh - 700px) / 4), 56px)" in src and "@media (max-height: 700px)" in src
+    assert "padding: 20px 24px" in src and "clamp(250px, calc(75vh - 226px), 460px)" in src and "height: 80px" in src
+    assert "margin: var(--sp-1) auto var(--sp-5) auto" in src          # eyebrow to headline and headline to lede 8 px, lede to the first panel 32 px
+
+
+def test_the_overview_has_no_hard_coded_chart_width_and_fills_its_panels():
+    import re
+    src = open("app/streamlit_app.py", encoding="utf-8").read()
+    body = src[src.index("def overview():"):src.index("def page_data():")]
+    for m in re.finditer(r"\bwidth\s*=\s*(\d+)", body):
+        assert int(m.group(1)) <= 600, m.group(0)                      # a width above 600 px would have to come from a computed value, not a literal
+    assert body.count("fill=True") >= 4 and "height=\"stretch\"" in src
+    charts = open("app/charts.py", encoding="utf-8").read()
+    assert 'height="container" if fill else height' in charts and 'width="container"' in charts
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

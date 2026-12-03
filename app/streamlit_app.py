@@ -45,7 +45,7 @@ def slug(name):
 def css():
     return """<style>
 :root {--page: #F5F5F7; --side: #EDEEF1; --text: #1F2933; --sec: #52606D; --blue: #2B6F97; --pill: #E8F1F8;
-       --shadow: 0 2px 12px rgba(31,41,51,0.06);}
+       --shadow: 0 2px 12px rgba(31,41,51,0.06); --sp-1: 8px; --sp-2: 12px; --sp-3: 16px; --sp-4: 24px; --sp-5: 32px;}
 html, body, .stApp, [data-testid="stApp"], [data-testid="stAppViewContainer"], [data-testid="stMain"] {font-family: FONTSTACK; font-size: 15px; color: var(--text); background: var(--page);}
 header[data-testid="stHeader"], footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"] {display: none !important;}
 section[data-testid="stSidebar"] {background: var(--side); border-right: none; width: 248px !important; min-width: 248px !important;}
@@ -119,26 +119,36 @@ html, body {background: #FAFAFB;}
 .stApp :is(p, div, span, button, label, input, textarea, a, li, td, th, h1, h2, h3):not([data-testid="stIconMaterial"]):not([class*="material" i]):not([class*="Material"]) {font-family: FONTSTACK;}
 [data-testid="stAppViewContainer"], [data-testid="stMain"] {background: transparent !important;}
 section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stSidebarCollapseButton"] {display: none !important;}
-[data-testid="stMainBlockContainer"] {padding: 14px 50px 90px 50px; max-width: 1280px;}
+[data-testid="stMainBlockContainer"] {padding: 28px 50px 90px 50px; max-width: 1280px;}
 .st-key-logo {position: fixed; top: 20px; left: 24px; z-index: 50; width: auto !important; height: 32px;}
 .st-key-logo img {display: block; width: 32px; height: 32px;}
-.eyebrow {font-size: 12px; line-height: 16px; letter-spacing: 3px; text-transform: uppercase; color: #52606D; font-weight: 600; text-align: center; margin-top: 4px;}
-.headline {font-size: 44px; line-height: 52px; font-weight: 700; letter-spacing: -0.6px; color: #1F2933; text-align: center;}
-.lede {font-size: 16px; line-height: 23px; color: #3E4C59; text-align: center; max-width: 980px; margin: 4px auto 6px auto;}
-[class*="st-key-panel_"] {background: rgba(255,255,255,0.84); border: 1px solid rgba(255,255,255,0.95); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.11); padding: 14px 20px; box-sizing: border-box;}
-.ptitle {font-size: 17px; line-height: 24px; font-weight: 700; color: #1F2933; margin-bottom: 4px;}
-.numbers {display: flex; background: rgba(255,255,255,0.84); border: 1px solid rgba(255,255,255,0.95); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.11); padding: 14px 20px; box-sizing: border-box; margin-top: 6px;}
+.eyebrow {font-size: 12px; line-height: 16px; letter-spacing: 3px; text-transform: uppercase; color: #52606D; font-weight: 600; text-align: center; margin-top: clamp(0px, calc((100vh - 700px) / 4), 56px);}
+.headline {font-size: 44px; line-height: 52px; font-weight: 700; letter-spacing: -0.6px; color: #1F2933; text-align: center; margin-top: var(--sp-1);}
+.lede {font-size: 16px; line-height: 23px; color: #3E4C59; text-align: center; max-width: 980px; margin: var(--sp-1) auto var(--sp-5) auto;}
+@media (max-height: 700px) {.lede {margin-bottom: var(--sp-4);}
+  [data-testid="stMainBlockContainer"]:has(.st-key-panel_ask) {padding-top: 18px;}
+  [data-testid="stMainBlockContainer"]:has(.st-key-panel_ask) .lede {margin-bottom: var(--sp-1);}}
+[class*="st-key-panel_"] {background: rgba(255,255,255,0.84); border: 1px solid rgba(255,255,255,0.95); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.11); padding: 20px 24px; box-sizing: border-box;}
+.ptitle {font-size: 17px; line-height: 24px; font-weight: 700; color: #1F2933; margin: 0;}
+.numbers {display: flex; background: rgba(255,255,255,0.84); border: 1px solid rgba(255,255,255,0.95); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.11); padding: 0 20px; box-sizing: border-box; margin-top: var(--sp-4); height: 80px; align-items: center;}
 .numbers .n {flex: 1 1 0; text-align: center; padding: 0 12px; border-left: 1px solid #D5DAE0;}
 .numbers .n:first-child {border-left: none;}
 .numbers .v {font-size: 30px; line-height: 34px; font-weight: 700; letter-spacing: -0.8px; color: #1F5F86;}
 .numbers .c {font-size: 12px; line-height: 16px; color: #52606D;}
-.src {font-size: 11px; line-height: 14px; color: #52606D; text-align: center; margin-top: 2px;}
-.banner {font-size: 13px; line-height: 19px; border-radius: 16px; padding: 9px 20px; margin: 6px 0;}
-[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-ovrow), [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-panel_ask) {gap: 6px;}
+.src {font-size: 11px; line-height: 14px; color: #52606D; text-align: center; margin-top: var(--sp-1);}
+.banner {font-size: 13px; line-height: 19px; border-radius: 16px; padding: 9px 20px; margin: var(--sp-1) 0;}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-ovrow), [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-panel_ask) {gap: 0;}
 .st-key-ovrow {flex: 0 0 auto;}
-.st-key-ovrow [data-testid="stHorizontalBlock"] {align-items: stretch;}
+.st-key-ovrow [data-testid="stHorizontalBlock"] {align-items: stretch; gap: var(--sp-4);}
 .st-key-ovrow [data-testid="stColumn"] > [data-testid="stVerticalBlock"], .st-key-ovrow [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {flex: 1 1 auto; display: flex; flex-direction: column; height: 100%;}
-.st-key-ovrow [class*="st-key-panel_"] {flex: 1 1 auto; height: clamp(300px, calc(100vh - 380px), 360px); justify-content: space-between;}
+.st-key-ovrow [class*="st-key-panel_"] {flex: 1 1 auto; height: clamp(250px, calc(75vh - 226px), 460px); gap: var(--sp-2); display: flex; flex-direction: column;}
+.st-key-ovrow [class*="st-key-panel_"] [data-testid="stMarkdownContainer"] {margin-bottom: 0 !important;}
+.st-key-ovrow [class*="st-key-panel_"] .note {margin: 0;}
+@media (max-height: 700px) {.st-key-ovrow [class*="st-key-panel_"] {height: max(250px, calc(100vh - 389px));}}
+[data-testid="stMarkdownContainer"]:has(> .lede), [data-testid="stMarkdownContainer"]:has(> .numbers), [data-testid="stMarkdownContainer"]:has(> .src) {margin-bottom: 0 !important;}
+.st-key-ovrow [class*="st-key-panel_"] > [data-testid="stElementContainer"]:has([data-testid="stVegaLiteChart"]) {flex: 1 1 0; min-height: 0; height: auto; display: flex; flex-direction: column;}
+.st-key-ovrow [class*="st-key-panel_"] [data-testid="stFullScreenFrame"], .st-key-ovrow [class*="st-key-panel_"] [data-testid="stFullScreenFrame"] > div {flex: 1 1 auto; min-height: 0; height: 100%; width: 100%;}
+.st-key-ovrow [class*="st-key-panel_"] [data-testid="stVegaLiteChart"] {height: 100% !important; width: 100% !important;}
 .st-key-dock {position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); width: auto !important; height: 60px; padding: 0 10px; gap: 6px; align-items: center; justify-content: center; flex-wrap: nowrap; flex-direction: row; box-sizing: border-box; z-index: 100;
               background: rgba(255,255,255,0.74); border: 1px solid rgba(255,255,255,0.9); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.16), 0 1px 3px rgba(0,0,0,0.08); backdrop-filter: blur(14px);}
 .st-key-dock > [data-testid="stLayoutWrapper"], .st-key-dock [data-testid="stElementContainer"], .st-key-dock [data-testid="stPageLink"] {margin: 0; padding: 0; width: 48px; flex: none;}
@@ -210,8 +220,12 @@ def badges(page, findings):
         md(f'<div class="badges">{label}{parts}</div>')
 
 
-def chart(ch):
-    st.altair_chart(ch, theme=None)
+def chart(ch, fill=False):
+    """fill: the chart takes the height of its wrapper (a flex child of a panel); the chart itself must be built with fill=True."""
+    if fill:
+        st.altair_chart(ch, theme=None, height="stretch")
+    else:
+        st.altair_chart(ch, theme=None)
 
 
 def row(left, right):
@@ -294,12 +308,12 @@ def overview():
             with st.container(border=True, key="panel_trend"):
                 md(f'<div class="ptitle">Concrete share (percent): {allc[0]:.1f}% to {allc[-1]:.1f}%</div>')
                 chart(C.lines(two, None, ["All companies", "Fixed panel"], [C.BLUE, "#7FB0CE"], [[1, 0], [5, 4]], 190, xtitle=None, ydomain=(30, 65), direct="{s} {v:.1f}%",
-                              yticks=list(range(30, 70, 10)), right_pad=112, fs=12))
+                              yticks=list(range(30, 70, 10)), right_pad=8, fs=12, fill=True, end_room=True), fill=True)
                 md('<div class="note">Business and MD&amp;A after routing; fixed panel of 654 companies. Real change, classifier bias or sampling: not separated.</div>')
         with right:
             with st.container(border=True, key="panel_test"):
                 md(f'<div class="ptitle">No association detected: {m["odds_ratio"]:.2f} [{m["ci_low"]:.2f}, {m["ci_high"]:.2f}]</div>')
-                chart(C.chart21(D.forest21(fr[21]), height=190, compact=True, fs=12))
+                chart(C.chart21(D.forest21(fr[21]), height=190, compact=True, fs=12, fill=True), fill=True)
                 md(f'<div class="note">Odds ratio per 0.1 of gap, Item 4.02 within 12 months. {m["events"]} events from 54 companies: only large associations could have been detected.</div>')
     numbers([(f"{sentences:,}", "AI sentences"), (f"{tenks:,}", "10-Ks with AI sentences"), ("3,622", "10-Ks, main population"), ("19.3% to 72.3%", "10-Ks with AI sentences, 2022 to 2026")])
     md('<div class="src">source: docs/FACTS.md and docs/decisions.md</div>')

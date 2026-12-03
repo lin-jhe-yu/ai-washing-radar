@@ -41,13 +41,16 @@ def nudge(values, lo, hi, plot_px, min_gap=16):
 
 
 def lines(long, ytitle, domain, colors, dashes=None, height=380, xtitle="Filing year", ydomain=None, direct=None, orient="bottom", legend_columns=None,
-          widths=None, yticks=None, yformat=None, extras=(), labels=None, right_pad=12, fs=FS):
+          widths=None, yticks=None, yformat=None, extras=(), labels=None, right_pad=12, fs=FS, fill=False, end_room=False):
     """Line chart. direct: None for a legend, or a format string such as '{s} {v:.1f}%' for labels at the line ends (no legend).
     widths: stroke width per series; yticks: tick values; extras: more layers (for example error bars); labels: {series: format} that replaces
     direct for one series (a newline in the format makes a second line)."""
     years = _order(long, "year")
     yscale = alt.Scale(domain=ydomain, clamp=True, nice=False) if ydomain else alt.Scale(zero=True)
-    x = alt.X("year:N", sort=years, title=xtitle, axis=alt.Axis(labelAngle=0, labelLimit=200, labelExpr=SPLIT))
+    # end_room: one empty category after the last year holds the direct labels inside the plot, so that the plot fills the width
+    # (a text label outside the plot makes Vega shrink the plot by more than the label needs)
+    xorder = {"scale": alt.Scale(domain=years + [" "])} if end_room else {"sort": years}
+    x = alt.X("year:N", title=xtitle, axis=alt.Axis(labelAngle=0, labelLimit=200, labelExpr=SPLIT), **xorder)
     axis_kw = {k: v for k, v in (("values", yticks), ("format", yformat)) if v}
     axis = alt.Axis(**axis_kw)
     y = alt.Y("value:Q", title=ytitle, scale=yscale, axis=axis)
@@ -59,20 +62,28 @@ def lines(long, ytitle, domain, colors, dashes=None, height=380, xtitle="Filing 
         enc["strokeWidth"] = alt.StrokeWidth("series:N", scale=alt.Scale(domain=domain, range=widths), sort=domain, legend=None)
     base = alt.Chart(long).mark_line(point=alt.OverlayMarkDef(filled=True, size=55)).encode(**enc)
     base = base.mark_line(point=alt.OverlayMarkDef(filled=True, size=55), strokeWidth=LINE_W) if not widths else base
-    props = dict(width="container", height=height)
+    props = dict(width="container", height="container" if fill else height)       # fill: the height comes from the wrapper (CSS) and height is only the estimate for the label offsets
     if not direct:
         return style(base.properties(**props), orient, fs)
     last = long[long["year"] == years[-1]].reset_index(drop=True)
     vals = last["value"].tolist()
     lo, hi = (ydomain if ydomain else (0.0, max(vals) * 1.08))
     plot_px = max(height - 70, 60)
-    last["ypos"] = [v - dy / plot_px * (hi - lo) for v, dy in zip(vals, nudge(vals, lo, hi, plot_px))]   # moved down in data units
+    if fill:                                   # the plot height is not known here: the labels keep their true position and are moved apart by a fixed number of pixels
+        order = sorted(range(len(vals)), key=lambda i: -vals[i])
+        pix = {i: (-8 if rank == 0 else 8) for rank, i in enumerate(order)} if len(vals) == 2 else {i: 0 for i in range(len(vals))}
+        last["ypos"] = vals
+    else:
+        last["ypos"] = [v - dy / plot_px * (hi - lo) for v, dy in zip(vals, nudge(vals, lo, hi, plot_px))]   # moved down in data units
     texts = [(labels or {}).get(s, direct).format(s=s, v=v).split("\n") for s, v in zip(last["series"], last["value"])]
     last["label"] = [t[0] for t in texts]
     last["label2"] = [t[1] if len(t) > 1 else "" for t in texts]
-    enc_t = dict(x=alt.X("year:N", sort=years), y=alt.Y("ypos:Q", scale=yscale), color=alt.Color("series:N", scale=alt.Scale(domain=domain, range=colors), legend=None))
-    txt = alt.Chart(last).mark_text(align="left", dx=10, fontSize=fs, fontWeight="bold").encode(text="label:N", **enc_t)
-    layers = [base, *extras, txt]
+    enc_t = dict(x=alt.X("year:N", **xorder), y=alt.Y("ypos:Q", scale=yscale), color=alt.Color("series:N", scale=alt.Scale(domain=domain, range=colors), legend=None))
+    if fill:
+        txts = [alt.Chart(last.iloc[[i]]).mark_text(align="left", dx=10, dy=pix[i], fontSize=fs, fontWeight="bold").encode(text="label:N", **enc_t) for i in range(len(last))]
+    else:
+        txts = [alt.Chart(last).mark_text(align="left", dx=10, fontSize=fs, fontWeight="bold").encode(text="label:N", **enc_t)]
+    layers = [base, *extras, *txts]
     if (last["label2"] != "").any():
         layers.append(alt.Chart(last[last["label2"] != ""]).mark_text(align="left", dx=10, dy=18, fontSize=fs, fontWeight="bold").encode(text="label2:N", **enc_t))
     return style(alt.layer(*layers).properties(padding={"left": 8, "right": right_pad, "top": 12, "bottom": 8}, **props), "bottom", fs)
@@ -128,7 +139,7 @@ def chart20(long, height=200):
 XS = alt.Scale(domain=[0.8, 1.3], zero=False)
 
 
-def chart21(f, height=300, compact=False, fs=FS):
+def chart21(f, height=300, compact=False, fs=FS, fill=False):
     """Forest plot of the main test. compact: no y label, no axis titles, ticks 0.90 to 1.20 (the Overview page)."""
     if compact:
         x = alt.X("low:Q", title=None, scale=XS, axis=alt.Axis(values=[0.9, 1.0, 1.1, 1.2], format=".2f", grid=True))
@@ -141,7 +152,7 @@ def chart21(f, height=300, compact=False, fs=FS):
     ref = pd.DataFrame({"x": [1.0], "t": ["1 = no association"]})
     line = alt.Chart(ref).mark_rule(strokeDash=[6, 4], color=SECOND, strokeWidth=2).encode(x=alt.X("x:Q", scale=XS))
     txt = alt.Chart(ref).mark_text(align="right", baseline="top", dx=-6, color=SECOND, fontSize=fs).encode(x=alt.X("x:Q", scale=XS), y=alt.value(2), text="t:N")
-    return style(alt.layer(line, txt, rule, point).properties(width="container", height=height), "bottom", fs)
+    return style(alt.layer(line, txt, rule, point).properties(width="container", height="container" if fill else height), "bottom", fs)
 
 
 def chart22(long, height=440):
