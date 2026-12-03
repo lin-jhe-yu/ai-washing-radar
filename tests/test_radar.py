@@ -1,0 +1,108 @@
+"""Tests for app/radar.py: positions of the 13 context cards on the radar and the toggle helpers. No Streamlit, no network.
+Run from the repo root: python tests/test_radar.py (or pytest)."""
+import itertools
+import math
+import re
+import sys
+
+sys.path.insert(0, "app")
+import radar as R
+
+DOC = R.load()
+POS = R.positions(DOC)
+RECIPE_IDS = {"sentences_total", "main_population", "concrete_share", "p0_2024", "business_2026", "generative"}
+PAGE_ORDER = ["home", "data", "trends", "gap", "sent", "qa"]
+
+
+def test_thirteen_unique_ids_in_file_order():
+    ids = [p["id"] for p in POS]
+    assert len(ids) == 13 and len(set(ids)) == 13 and ids == [c["id"] for c in DOC["cards"]]
+
+
+def test_all_positions_are_inside_the_circle_and_on_the_two_rings():
+    for p in POS:
+        assert math.hypot(p["x"], p["y"]) <= 0.88 + 1e-9, p["id"]
+        assert abs(math.hypot(p["x"], p["y"]) - p["radius"]) < 1e-9
+        base = R.INNER if p["has_recipe"] else R.OUTER
+        assert abs(p["radius"] - base) <= R.STAGGER + 1e-9
+
+
+def test_the_inner_ring_is_for_exactly_the_six_cards_with_a_recipe():
+    inner = {p["id"] for p in POS if p["has_recipe"]}
+    assert inner == RECIPE_IDS and len(inner) == 6
+    assert all(p["radius"] < 0.6 for p in POS if p["has_recipe"]) and all(p["radius"] > 0.7 for p in POS if not p["has_recipe"])
+
+
+def test_sectors_follow_the_stated_order_clockwise_from_the_top():
+    assert [p["id"] for p in DOC["pages"]] == PAGE_ORDER
+    for si, pid in enumerate(PAGE_ORDER):
+        for p in POS:
+            if p["page_id"] == pid:
+                assert si * 60 <= p["angle"] <= (si + 1) * 60
+    first = [p for p in POS if p["page_id"] == "home"][0]
+    assert first["x"] > 0 and first["y"] > 0                  # clockwise from the top: the first sector is at the upper right
+    one = [p for p in POS if p["page_id"] == "trends"][0]
+    assert abs(one["angle"] - 150) < 1e-9                       # one card sits at 50 percent of the arc
+
+
+def test_fractions_inside_a_sector():
+    for pid, fr in (("home", [0.2, 0.8]), ("data", [0.15, 0.5, 0.85]), ("trends", [0.5]), ("gap", [0.15, 0.5, 0.85])):
+        si = PAGE_ORDER.index(pid)
+        angles = [p["angle"] for p in POS if p["page_id"] == pid]
+        assert all(abs(a - (si * 60 + f * 60)) < 1e-9 for a, f in zip(angles, fr))
+
+
+def test_the_stagger_applies_to_two_cards_of_the_same_ring():
+    home = [p for p in POS if p["page_id"] == "home"]
+    assert [p["radius"] for p in home] == [round(R.INNER - R.STAGGER, 4), round(R.INNER + R.STAGGER, 4)]
+    qa = [p for p in POS if p["page_id"] == "qa"]
+    assert [p["radius"] for p in qa] == [round(R.OUTER - R.STAGGER, 4), round(R.OUTER + R.STAGGER, 4)]
+    data = [p for p in POS if p["page_id"] == "data"]
+    assert [p["radius"] for p in data] == [R.OUTER] * 3          # three on one ring: no stagger
+
+
+def test_no_two_dots_are_closer_than_the_minimum_in_pixels():
+    for radius_px, minimum in ((176, 50), (236, 65)):
+        for a, b in itertools.combinations(POS, 2):
+            d = math.hypot(a["x"] - b["x"], a["y"] - b["y"]) * radius_px
+            assert d >= minimum, (a["id"], b["id"], round(d, 1), radius_px)
+
+
+def test_toggle_card_adds_removes_and_respects_the_limit():
+    assert R.toggle_card([], "rho") == ["rho"] and R.toggle_card(["rho"], "rho") == []
+    six = ["sentences_total", "main_population", "ai_per_10k", "rd_coverage", "rd_ratio", "concrete_share"]
+    assert R.toggle_card(six, "rho") == six and R.toggle_card(six, "rd_ratio") == [i for i in six if i != "rd_ratio"]
+
+
+def test_toggle_sector_adds_up_to_six_and_removes_when_all_are_selected():
+    data = ["ai_per_10k", "rd_coverage", "rd_ratio"]
+    assert R.toggle_sector([], data) == data
+    assert R.toggle_sector(data, data) == []
+    assert R.toggle_sector(["rho"] + data, data) == ["rho"]
+    assert R.toggle_sector(["ai_per_10k"], data) == ["ai_per_10k", "rd_coverage", "rd_ratio"]
+    five = ["sentences_total", "main_population", "concrete_share", "rho", "p0_2024"]
+    assert R.toggle_sector(five, data) == five + ["ai_per_10k"]            # only one place left
+    assert R.toggle_sector([], []) == []
+
+
+def test_apply_event_reads_both_selection_names():
+    sel, changed = R.apply_event([], {"dot": [{"card_id": "rho"}], "name": []}, DOC)
+    assert sel == ["rho"] and changed is True
+    sel, changed = R.apply_event(sel, {"dot": [], "name": [{"page_id": "data"}]}, DOC)
+    assert sel == ["rho", "ai_per_10k", "rd_coverage", "rd_ratio"] and changed is True
+    assert R.apply_event(sel, {"dot": [], "name": []}, DOC) == (sel, False) and R.apply_event(sel, None, DOC) == (sel, False)
+    assert R.fake_verify(["rho", "sentences_total"], DOC) == {"rho": "no_recipe", "sentences_total": "match"}
+
+
+def test_the_module_is_ascii_without_streamlit_or_network_code():
+    for path in ("app/radar.py", "app/radar_probe.py", "app/dock_probe.py"):
+        assert open(path, encoding="utf-8").read().isascii(), path
+    src = open("app/radar.py", encoding="utf-8").read()
+    assert not re.search(r"^\s*(import|from)\s+(streamlit|requests|urllib|socket|pymongo)", src, re.M)
+
+
+if __name__ == "__main__":
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+    for t in tests:
+        t()
+    print(f"{len(tests)} tests passed")
