@@ -35,7 +35,7 @@ FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Aria
 TAGS = {"M": "measured", "E": "estimated", "A": "assumed"}
 
 
-DOCK_ITEMS = [("Overview", "home"), ("Data", "database"), ("Trends", "trending_up"), ("The gap", "scatter_plot"), ("Sentences", "manage_search"), ("Evidence", "verified"), ("Ask", "auto_awesome")]
+DOCK_ITEMS = [("Overview", "home"), ("Data", "database"), ("Trends", "trending_up"), ("The gap", "scatter_plot"), ("Sentences", "manage_search"), ("Evidence", "verified"), ("Ask", "forum")]
 
 
 def slug(name):
@@ -145,10 +145,18 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [da
 .st-key-dock > [data-testid="stLayoutWrapper"]:has(.st-key-dock_ask, .st-key-dock_on_ask) {width: 61px;}
 [class*="st-key-dock_"] {box-sizing: content-box; width: 48px !important; min-width: 48px; height: 44px; flex: none; padding: 0; margin: 0; gap: 0;}
 .st-key-dock_ask, .st-key-dock_on_ask {margin-left: 6px; padding-left: 6px; border-left: 1px solid #D5DAE0;}
-.st-key-dock a[data-testid="stPageLink-NavLink"] {display: flex; width: 48px; height: 44px; padding: 0; margin: 0; gap: 0; justify-content: center; align-items: center; border-radius: 12px; box-sizing: border-box; background: rgba(255,255,255,0.7); color: #3E4C59; text-decoration: none;}
+.st-key-dock a[data-testid="stPageLink-NavLink"] {display: flex; width: 48px; height: 44px; padding: 0; margin: 0; gap: 0; justify-content: center; align-items: center; border-radius: 12px; box-sizing: border-box; background: transparent; color: #3E4C59; text-decoration: none; transition: color 0.3s;}
 .st-key-dock a [data-testid="stMarkdownContainer"], .st-key-dock a p {display: none;}
 .st-key-dock a [data-testid="stIconMaterial"] {font-size: 22px; margin: 0; color: inherit;}
-.st-key-dock [class*="st-key-dock_on_"] a[data-testid="stPageLink-NavLink"] {background: #1F5F86 !important; color: #FFFFFF !important;}
+.st-key-dock [class*="st-key-dock_on_"] a[data-testid="stPageLink-NavLink"] {background: transparent !important; color: #1F5F86 !important;}
+.st-key-dock [class*="st-key-dock_"]:not(.st-key-dock_ind) {position: relative; z-index: 1;}
+.st-key-dock > [data-testid="stLayoutWrapper"]:has(.st-key-dock_ind) {position: absolute; top: 7px; left: 10px; width: 48px; height: 44px; z-index: 0; pointer-events: none;
+              transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;}
+.st-key-dock .st-key-dock_ind {box-sizing: border-box; width: 48px !important; height: 44px; border-radius: 13px; background: rgba(79,140,176,0.20); border: 1px solid rgba(31,95,134,0.28);
+              box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 2px 8px rgba(31,95,134,0.12); backdrop-filter: blur(6px); animation: indfade 0.3s ease-out;}
+@keyframes indfade {from {opacity: 0;} to {opacity: 1;}}
+.st-key-dockslot {gap: 0; height: 0; min-height: 0;}
+[data-testid="stElementContainer"]:has(> [data-testid="stMarkdownContainer"] > style) {display: none;}
 </style>""".replace("FONTSTACK", FONT)
 
 
@@ -239,9 +247,27 @@ def numbers(items):
     md('<div class="numbers">' + "".join(f'<div class="n"><div class="v">{esc(v)}</div><div class="c">{esc(c)}</div></div>' for v, c in items) + "</div>")
 
 
+DOCK_PAD, DOCK_STEP, DOCK_ASK_EXTRA = 10, 54, 13        # padding, item width plus gap, and the Ask item's margin, border and padding (the separator)
+
+
+def dock_left(current):
+    """The left value (px) of the highlight for the current page, or None when the page is not in the dock."""
+    names = [n for n, _ in DOCK_ITEMS]
+    if current not in names:
+        return None
+    i = names.index(current)
+    return DOCK_PAD + i * DOCK_STEP + (DOCK_ASK_EXTRA if current == "Ask" else 0)
+
+
 def dock(current):
-    """The floating dock: one page link per item (icon only, the name is the tooltip). The separator before Ask is the left border of the Ask item in CSS."""
+    """The floating dock, written once in the entry file after the page has run: one persistent highlight element (dock_ind) whose left value is set in an
+    injected style block, and one page link per item (icon only, the name is the tooltip). The separator before Ask is the left border of the Ask item in CSS."""
+    left = dock_left(current)
+    st.markdown(f'<style>.st-key-dock > [data-testid="stLayoutWrapper"]:has(.st-key-dock_ind) {{left: {DOCK_PAD if left is None else left}px; opacity: {0 if left is None else 1};}}</style>',
+                unsafe_allow_html=True)
     with st.container(horizontal=True, key="dock"):
+        with st.container(key="dock_ind"):
+            st.markdown("<span></span>", unsafe_allow_html=True)
         for name, icon in DOCK_ITEMS:
             with st.container(key=f"dock_on_{slug(name)}" if name == current else f"dock_{slug(name)}"):
                 if name in PAGE_OBJS:
@@ -457,14 +483,6 @@ def page_ask():
     AP.render(SimpleNamespace(header=header, md=md, banner=banner, bullets=bullets, row=row, esc=esc, link=link, stage_head=stage_head))
 
 
-def with_dock(fn, name):
-    """The page function followed by the dock; the dock is drawn at the end of every page."""
-    def run():
-        fn()
-        dock(name)
-    return run
-
-
 # (title, function, url path); Overview is the default page and has an empty url path. The last two are not in the dock.
 PAGE_DEFS = [("Overview", overview, ""), ("Data", page_data, "data"), ("Trends", page_trends, "trends"), ("The gap", page_the_gap, "the-gap"),
              ("Sentences", page_sentences, "sentences"), ("Evidence", page_evidence, "evidence"), ("Ask", page_ask, "ask"),
@@ -479,9 +497,13 @@ def main():
     except D.DashboardDataError as e:
         st.error(f"Dashboard data problem: {e}")
         st.stop()
-    pages = [st.Page(with_dock(fn, t), title=t, default=True) if path == "" else st.Page(with_dock(fn, t), title=t, url_path=path) for t, fn, path in PAGE_DEFS]
+    pages = [st.Page(fn, title=t, default=True) if path == "" else st.Page(fn, title=t, url_path=path) for t, fn, path in PAGE_DEFS]
     PAGE_OBJS.update({t: pg for (t, _, _), pg in zip(PAGE_DEFS, pages)})
-    st.navigation(pages, position="hidden").run()
+    slot = st.container(key="dockslot")                      # created before the page so that the dock keeps the same position in the element tree on every page (the highlight element stays mounted)
+    pg = st.navigation(pages, position="hidden")
+    pg.run()
+    with slot:
+        dock(pg.title)
 
 
 main()

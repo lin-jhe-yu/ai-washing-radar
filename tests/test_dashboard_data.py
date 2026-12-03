@@ -429,8 +429,61 @@ def test_the_dock_has_seven_items_and_the_old_pages_are_not_in_it():
     items = re.search(r"DOCK_ITEMS = \[(.*?)\]\n", src, re.S).group(1)
     names = re.findall(r'\("([^"]+)", "([a-z_]+)"\)', items)
     assert [n for n, _ in names] == ["Overview", "Data", "Trends", "The gap", "Sentences", "Evidence", "Ask"]
-    assert [i for _, i in names] == ["home", "database", "trending_up", "scatter_plot", "manage_search", "verified", "auto_awesome"]
+    assert [i for _, i in names] == ["home", "database", "trending_up", "scatter_plot", "manage_search", "verified", "forum"]
     assert "position=\"hidden\"" in src and "initial_sidebar_state=\"collapsed\"" in src
+
+
+def test_the_dock_is_written_once_in_the_entry_file_with_one_persistent_highlight():
+    import glob
+    import re
+    for path in glob.glob("app/*.py"):
+        assert "with_dock" not in open(path, encoding="utf-8").read(), path
+    src = open("app/streamlit_app.py", encoding="utf-8").read()
+    assert len(re.findall(r"\bdock\(", src)) == 2 and "dock(pg.title)" in src and src.index("pg.run()") < src.index("dock(pg.title)")     # the definition and one call after the page
+    assert src.count('st.container(key="dock_ind")') == 1 and "transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1)" in src
+    assert "rgba(79,140,176,0.20)" in src and "border: 1px solid rgba(31,95,134,0.28)" in src and "blur(6px)" in src and "animation: indfade 0.3s ease-out" in src
+    assert "color: #1F5F86 !important" in src and "color: #3E4C59" in src and "transition: color 0.3s" in src
+    assert "background: #1F5F86" not in src and "color: #FFFFFF !important" not in src.split(".st-key-dock a [data-testid=\"stIconMaterial\"]")[1].split("</style>")[0]
+
+
+def test_the_highlight_position_follows_the_dock_index_and_the_ask_separator():
+    import ast
+    src = open("app/streamlit_app.py", encoding="utf-8").read()
+    ns = {}
+    wanted = ("DOCK_ITEMS", "DOCK_PAD", "DOCK_STEP", "DOCK_ASK_EXTRA")
+    tree = ast.parse(src)
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) in wanted or (isinstance(t, ast.Tuple) and any(getattr(e, "id", None) in wanted for e in t.elts)) for t in node.targets):
+            exec(compile(ast.Module([node], []), "x", "exec"), ns)
+        if isinstance(node, ast.FunctionDef) and node.name == "dock_left":
+            exec(compile(ast.Module([node], []), "x", "exec"), ns)
+    f = ns["dock_left"]
+    assert [f(n) for n, _ in ns["DOCK_ITEMS"]] == [10, 64, 118, 172, 226, 280, 347]
+    assert f("The test") is None and f("Gap and events") is None
+
+
+def test_every_page_has_seven_dock_links_and_ask_is_last():
+    if not streamlit_available():
+        print("SKIP test_every_page_has_seven_dock_links_and_ask_is_last: streamlit is not installed")
+        return
+    from streamlit.testing.v1 import AppTest
+    from streamlit.util import calc_hash
+    saved_var = os.environ.pop("MDB_MCP_CONNECTION_STRING", None)
+    saved_key = os.environ.pop("GEMINI_API_KEY", None)
+    try:
+        at = AppTest.from_file(APP_PATH, default_timeout=60).run()
+        for path in ("", "data", "trends", "the-gap", "sentences", "evidence", "ask", "the-test", "gap-and-events"):
+            at._page_hash = calc_hash(path)
+            at.run()
+            assert not at.exception, (path, [e.value for e in at.exception])
+            dock_links = [(p.proto.label, p.proto.icon) for p in at.get("page_link") if p.proto.icon.startswith(":material/")]
+            assert [n for n, _ in dock_links] == ["Overview", "Data", "Trends", "The gap", "Sentences", "Evidence", "Ask"], path
+            assert dock_links[-1] == ("Ask", ":material/forum:"), path
+    finally:
+        if saved_var is not None:
+            os.environ["MDB_MCP_CONNECTION_STRING"] = saved_var
+        if saved_key is not None:
+            os.environ["GEMINI_API_KEY"] = saved_key
 
 
 if __name__ == "__main__":
