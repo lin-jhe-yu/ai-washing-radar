@@ -118,16 +118,17 @@ def test_streamlit_app_runs_without_an_exception():
     assert not at.exception, [e.value for e in at.exception]
     # st.navigation pages: AppTest has no public call for them; the page hash is the hash of the url path (streamlit.navigation.page).
     paths = {"Home": "", "Data": "data", "Trends": "trends", "Gap and events": "gap-and-events", "The gap": "the-gap", "Sentences": "sentences",
-             "The test": "the-test", "Q&A": "qa"}
-    assert list(paths) == D.PAGES == ["Home", "Data", "Trends", "Gap and events", "The gap", "Sentences", "The test", "Q&A"]
+             "The test": "the-test", "Q&A": "qa", "Ask": "ask"}
+    assert list(paths) == D.PAGES == ["Home", "Data", "Trends", "Gap and events", "The gap", "Sentences", "The test", "Q&A", "Ask"]
     saved_var = os.environ.pop("MDB_MCP_CONNECTION_STRING", None)          # the pages are checked in the "Not enabled" state
+    saved_key = os.environ.pop("GEMINI_API_KEY", None)
     seen = {}
     for page, path in paths.items():
         at._page_hash = calc_hash(path)
         at.run()
         assert not at.exception, (page, [e.value for e in at.exception])
         seen[page] = " ".join(m.value for m in at.markdown)
-        assert 'class="pt"' in seen[page] and (page == "Sentences" or 'class="bd bd-M"' in seen[page]), page      # the Sentences page shows no figure
+        assert 'class="pt"' in seen[page] and (page in ("Sentences", "Ask") or 'class="bd bd-M"' in seen[page]), page      # these pages show no figure
     assert 'class="pt">Overview<' in seen["Home"] and 'class="pt">The test<' in seen["The test"]
     assert "No association detected; only large associations could have been detected." in seen["The test"]
     assert "No association detected; only large associations could have been detected." in seen["Home"]
@@ -141,6 +142,10 @@ def test_streamlit_app_runs_without_an_exception():
     assert "Figures 14, 17, 18<span" in seen["Data"] and "Figures 15, 16<span" in seen["Trends"]
     if saved_var is not None:
         os.environ["MDB_MCP_CONNECTION_STRING"] = saved_var
+    if saved_key is not None:
+        os.environ["GEMINI_API_KEY"] = saved_key
+    assert 'class="pt">Ask the data<' in seen["Ask"] and "What this page does" in seen["Ask"] and "Not enabled: missing the environment variable GEMINI_API_KEY" in seen["Ask"]
+    assert "The rest of the dashboard works without it." in seen["Ask"] and "Not enabled:" not in seen["Q&A"]
     for word in ('class="pt">Sentences<', "What this page does", "One search on the Atlas Search index text_idx with the chosen filters, at most 5 results, read-only user.",
                  "Labels describe how specific a sentence is, not whether it is true. No company names appear here.",
                  "Not enabled: needs the read-only connection string in the environment. The rest of the dashboard works without it.", "Search is not enabled."):

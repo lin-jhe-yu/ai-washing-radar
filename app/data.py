@@ -168,7 +168,7 @@ def qa_totals(df):
 
 # ------------------------------------------------------------------------------------------------------------------- redesign: pages, long tables
 
-PAGES = ["Home", "Data", "Trends", "Gap and events", "The gap", "Sentences", "The test", "Q&A"]
+PAGES = ["Home", "Data", "Trends", "Gap and events", "The gap", "Sentences", "The test", "Q&A", "Ask"]
 # Page headline (numbers must appear in the finding text of the listed figures; tests check this) and the figures each page uses.
 HEADLINES = {
     "Home": ("No association detected between the gap and a later Item 4.02 filing; the test has low power.", [21]),

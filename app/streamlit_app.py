@@ -1,8 +1,8 @@
-"""Dashboard, visual style "B": eight pages, one screen each, page #F5F5F7, soft white cards, a pale blue pill for the active navigation item.
+"""Dashboard, visual style "B": nine pages, one screen each, page #F5F5F7, soft white cards, a pale blue pill for the active navigation item.
 Reads only the CSV files in docs/figures/data and docs/results/eda_findings.md; needs no credentials and no network.
 
 Run from the repository root:  streamlit run app/streamlit_app.py
-Pages (st.navigation, sidebar): Home (Overview), Data (figures 14, 17, 18), Trends (15, 16), Gap and events (19, 20), The gap (24, one dot per 10-K), Sentences (optional search page), The test (21), Q&A (22).
+Pages (st.navigation, sidebar): Home (Overview), Data (figures 14, 17, 18), Trends (15, 16), Gap and events (19, 20), The gap (24, one dot per 10-K), Sentences (optional search page), The test (21), Q&A (22), Ask (optional chat page).
 Each page: a title, a subtitle that states the finding (numbers checked against docs/results/eda_findings.md by the tests), a large chart in the left
 card, a takeaway card on the right (2:1 row, equal heights), an optional caution banner, and status badges at the bottom of the right card.
 The dashboard describes how specific AI claims are; it never says that a company is washing or committing fraud.
@@ -12,10 +12,12 @@ import html
 import os
 import re
 import sys
+from types import SimpleNamespace
 
 import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ask_page as AP
 import atlas_search as A
 import charts as C
 import data as D
@@ -81,6 +83,8 @@ section[data-testid="stSidebar"] > div {width: 248px !important;}
 .tbl.res td.s {text-align: left;}
 .tbl.res th.s {text-align: left;}
 .tbl.res .clamp {display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 18px; max-height: 36px;}
+.st-key-chips {gap: 4px;}
+.st-key-chips button {min-height: 32px; padding: 2px 12px; font-size: 13px; width: 100%; justify-content: flex-start; text-align: left;}
 .kpi {background: #FFFFFF; border-radius: 20px; box-shadow: var(--shadow); padding: 24px; height: 136px; box-sizing: border-box; margin-bottom: 16px;}
 .kpi .v {font-size: 32px; line-height: 40px; font-weight: 700; color: var(--text);}
 .kpi .l {font-size: 15px; line-height: 20px; color: var(--text);}
@@ -367,10 +371,14 @@ def page_qa():
     row(left, right)
 
 
+def page_ask():
+    AP.render(SimpleNamespace(header=header, md=md, banner=banner, bullets=bullets, row=row, esc=esc))
+
+
 # (title, function, material icon, url path); Home is the default page and has an empty url path.
 PAGE_DEFS = [("Home", home, ":material/home:", ""), ("Data", page_data, ":material/database:", "data"), ("Trends", page_trends, ":material/trending_up:", "trends"),
              ("Gap and events", page_gap, ":material/compare_arrows:", "gap-and-events"), ("The gap", page_the_gap, ":material/scatter_plot:", "the-gap"), ("Sentences", page_sentences, ":material/search:", "sentences"), ("The test", page_test, ":material/science:", "the-test"),
-             ("Q&A", page_qa, ":material/forum:", "qa")]
+             ("Q&A", page_qa, ":material/forum:", "qa"), ("Ask", page_ask, ":material/chat:", "ask")]
 
 
 def main():
