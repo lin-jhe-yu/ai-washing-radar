@@ -121,3 +121,26 @@ def fake_verify(selected, doc=None):
     doc = doc or load()
     has = {c["id"]: c["recipe"] is not None for c in doc["cards"]}
     return {i: ("match" if has.get(i) else "no_recipe") for i in selected}
+
+
+# badge look per Verify result: (symbol, circle fill, symbol colour); amber and blue only, no red or green
+BADGE_STYLES = {"match": ("\u2713", "#FFFFFF", "#1F5F86"), "no_recipe": ("-", "#E3E7EB", "#52606D"),
+                "differs": ("!", "#E9C46A", "#7A5200"), "error": ("?", "#E3E7EB", "#52606D")}
+BADGE_OFFSET = 0.07
+
+
+def badge_rows(badges, doc=None):
+    """One row per card that has a known Verify result: x and y at the upper right of the dot, the result, the symbol and its colours."""
+    pos = {p["id"]: p for p in positions(doc)}
+    rows = []
+    for cid, result in (badges or {}).items():
+        if cid in pos and result in BADGE_STYLES:
+            sym, fill, mark = BADGE_STYLES[result]
+            rows.append({"card_id": cid, "x": pos[cid]["x"] + BADGE_OFFSET, "y": pos[cid]["y"] + BADGE_OFFSET, "result": result, "symbol": sym, "fill": fill, "mark": mark})
+    return rows
+
+
+def beam_rows(selected, doc=None):
+    """One segment from the centre to every selected dot (and only to selected dots), in the order of the file."""
+    chosen = set(selected)
+    return [{"card_id": p["id"], "x0": 0.0, "y0": 0.0, "x": p["x"], "y": p["y"]} for p in positions(doc) if p["id"] in chosen]

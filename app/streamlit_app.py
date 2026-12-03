@@ -126,8 +126,8 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [da
 .headline {font-size: 44px; line-height: 52px; font-weight: 700; letter-spacing: -0.6px; color: #1F2933; text-align: center; margin-top: var(--sp-1);}
 .lede {font-size: 16px; line-height: 23px; color: #3E4C59; text-align: center; max-width: 980px; margin: var(--sp-1) auto var(--sp-5) auto;}
 @media (max-height: 700px) {.lede {margin-bottom: var(--sp-4);}
-  [data-testid="stMainBlockContainer"]:has(.st-key-panel_ask) {padding-top: 18px;}
-  [data-testid="stMainBlockContainer"]:has(.st-key-panel_ask) .lede {margin-bottom: var(--sp-1);}}
+  [data-testid="stMainBlockContainer"]:has(.st-key-askcols) {padding-top: 18px;}
+  [data-testid="stMainBlockContainer"]:has(.st-key-askcols) .lede {margin-bottom: var(--sp-1);}}
 [class*="st-key-panel_"] {background: rgba(255,255,255,0.84); border: 1px solid rgba(255,255,255,0.95); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.11); padding: 20px 24px; box-sizing: border-box;}
 .ptitle {font-size: 17px; line-height: 24px; font-weight: 700; color: #1F2933; margin: 0;}
 .numbers {display: flex; background: rgba(255,255,255,0.84); border: 1px solid rgba(255,255,255,0.95); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.11); padding: 0 20px; box-sizing: border-box; margin-top: var(--sp-4); height: 80px; align-items: center;}
@@ -137,7 +137,7 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [da
 .numbers .c {font-size: 12px; line-height: 16px; color: #52606D;}
 .src {font-size: 11px; line-height: 14px; color: #52606D; text-align: center; margin-top: var(--sp-1);}
 .banner {font-size: 13px; line-height: 19px; border-radius: 16px; padding: 9px 20px; margin: var(--sp-1) 0;}
-[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-ovrow), [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-panel_ask) {gap: 0;}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-ovrow), [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-askcols) {gap: 0;}
 .st-key-ovrow {flex: 0 0 auto;}
 .st-key-ovrow [data-testid="stHorizontalBlock"] {align-items: stretch; gap: var(--sp-4);}
 .st-key-ovrow [data-testid="stColumn"] > [data-testid="stVerticalBlock"], .st-key-ovrow [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {flex: 1 1 auto; display: flex; flex-direction: column; height: 100%;}

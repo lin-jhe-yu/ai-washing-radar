@@ -58,24 +58,6 @@ def test_summarize_all_of_a_page_mixed_and_more_than_four():
     assert len(six) == 5 and six[-1] == "+2 more"
 
 
-def test_select_all_sets_dirty_and_respects_the_cap():
-    ids, dirty = AC.select_all([], "Data")
-    assert ids == ids_of("Data") and dirty is True
-    ids, dirty = AC.select_all(["sentences_total", "main_population", "rho", "p0_2024", "odds_ratio"], "Data")
-    assert len(ids) == 6 and dirty is True and ids[:5] == ["sentences_total", "main_population", "rho", "p0_2024", "odds_ratio"]
-    assert AC.select_all(["rho"], "The gap")[0] == ["rho", "p0_2024", "odds_ratio"]
-    assert AC.preselect("Overview", ids, "Data", dirty)[0] == ids                    # dirty blocks the next preselect
-
-
-def test_toggle_ok_at_five_and_six():
-    five = ["sentences_total", "main_population", "ai_per_10k", "rd_coverage", "rd_ratio"]
-    assert AC.toggle_ok(five, "rho") is True
-    six = five + ["rho"]
-    assert AC.toggle_ok(six, "odds_ratio") is False
-    assert AC.toggle_ok(six, "rho") is True            # a card that is already in stays allowed
-    assert AC.toggle_ok([], "rho") is True
-
-
 GOOD = {"status": "ok", "observation": "There are 145,414 AI sentences.", "interpretation": "That is a count of sentences.", "limits": "It does not show quality.",
         "next_look": "Data", "warnings": []}
 

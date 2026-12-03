@@ -94,6 +94,40 @@ def test_apply_event_reads_both_selection_names():
     assert R.fake_verify(["rho", "sentences_total"], DOC) == {"rho": "no_recipe", "sentences_total": "match"}
 
 
+def test_a_click_on_a_page_name_toggles_the_whole_sector_and_sets_the_change_flag():
+    sel, changed = R.apply_event(["rho"], {"name": [{"page_id": "data"}]}, DOC)
+    assert sel == ["rho", "ai_per_10k", "rd_coverage", "rd_ratio"] and changed
+    sel, changed = R.apply_event(sel, {"name": [{"page_id": "data"}]}, DOC)
+    assert sel == ["rho"] and changed                                          # all three were selected: the sector is removed
+    sel, changed = R.apply_event(["sentences_total", "main_population", "concrete_share", "rho", "p0_2024"], {"name": [{"page_id": "data"}]}, DOC)
+    assert len(sel) == 6 and sel[-1] == "ai_per_10k"                           # up to the limit only
+
+
+def test_badge_data_for_the_four_results_uses_amber_and_blue_only():
+    rows = R.badge_rows({"sentences_total": "match", "rho": "no_recipe", "p0_2024": "differs", "qa_run2": "error", "unknown": "match", "ask_twice": "bogus"}, DOC)
+    by = {r["card_id"]: r for r in rows}
+    assert set(by) == {"sentences_total", "rho", "p0_2024", "qa_run2"}           # unknown ids and unknown results are dropped
+    assert by["sentences_total"]["symbol"] == "\u2713" and by["rho"]["symbol"] == "-" and by["p0_2024"]["symbol"] == "!" and by["qa_run2"]["symbol"] == "?"
+    assert by["p0_2024"]["fill"] == "#E9C46A" and by["p0_2024"]["mark"] == "#7A5200"
+    pos = {p["id"]: p for p in POS}
+    for cid, r in by.items():
+        assert abs(r["x"] - (pos[cid]["x"] + R.BADGE_OFFSET)) < 1e-9 and abs(r["y"] - (pos[cid]["y"] + R.BADGE_OFFSET)) < 1e-9
+    for fill, mark in ((v[1], v[2]) for v in R.BADGE_STYLES.values()):
+        for colour in (fill, mark):
+            r_, g_, b_ = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
+            assert not (g_ > r_ + 40 and g_ > b_ + 40) and not (r_ > g_ + 90 and r_ > b_ + 90), colour       # neither green nor red
+    assert R.badge_rows({}, DOC) == [] and R.badge_rows(None, DOC) == []
+
+
+def test_beams_exist_only_for_selected_ids_and_start_at_the_centre():
+    assert R.beam_rows([], DOC) == []
+    rows = R.beam_rows(["rho", "sentences_total", "nonsense"], DOC)
+    assert [r["card_id"] for r in rows] == ["sentences_total", "rho"]            # file order, unknown ids ignored
+    pos = {p["id"]: p for p in POS}
+    for r in rows:
+        assert (r["x0"], r["y0"]) == (0.0, 0.0) and (r["x"], r["y"]) == (pos[r["card_id"]]["x"], pos[r["card_id"]]["y"])
+
+
 def test_the_module_is_ascii_without_streamlit_or_network_code():
     for path in ("app/radar.py", "app/radar_probe.py", "app/dock_probe.py"):
         assert open(path, encoding="utf-8").read().isascii(), path

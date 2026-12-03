@@ -5,6 +5,8 @@ line ends instead of a legend; the labels are nudged apart when they are closer 
 import altair as alt
 import pandas as pd
 
+import radar as R
+
 BLUE, GREY, YELLOW, BROWN = "#2B6F97", "#8A8F98", "#E9C46A", "#B5651D"
 TEXT, SECOND, BORDER, GRID = "#1F2933", "#52606D", "#E3E7EB", "#EEF1F4"
 FS = 14
@@ -183,3 +185,42 @@ def chart24(g, height=330):
     diag = alt.Chart(pd.DataFrame({"a": [0.0, 1.0], "b": [0.0, 1.0]})).mark_line(strokeDash=[6, 4], color=SECOND, strokeWidth=1.5).encode(
         x=alt.X("a:Q", scale=rank), y=alt.Y("b:Q", scale=rank))
     return style(alt.layer(pts, diag).properties(width="container", height=height), "top")
+
+
+RADAR_DOMAIN = 1.32
+
+
+def radar_chart(selected_ids, badges=None, size=400, doc=None):
+    """The context radar of the Ask page: a fixed square (show it with width="content"; the axes must stay equal). Layers: base circle, three rings
+    (the inner two dashed), six sector separators, page names (field page_id, a selection named "name"), beams to the selected dots, dots (field card_id,
+    a selection named "dot"), value labels and badges. The selected look comes from the data, not from the Vega selection. No card names (they touch)."""
+    blue, outline = "#1F5F86", "#4F8CB0"
+    rpx = size / 2 / RADAR_DOMAIN
+    ax = dict(axis=None, scale=alt.Scale(domain=[-RADAR_DOMAIN, RADAR_DOMAIN]))
+    X, Y = alt.X("x:Q", **ax), alt.Y("y:Q", **ax)
+    sel = set(selected_ids)
+    pos = R.positions(doc)
+    dots = pd.DataFrame([{"x": p["x"], "y": p["y"], "card_id": p["id"], "short": p["v"], "title": p["title"], "value": p["value"],
+                          "kind": "can be recomputed" if p["has_recipe"] else "recorded result", "fill": blue if p["id"] in sel else "#FFFFFF"} for p in pos])
+    layers = [alt.Chart(pd.DataFrame([{"x": 0.0, "y": 0.0}])).mark_circle(size=(2 * rpx) ** 2, color="#EAF1F6", opacity=0.55).encode(X, Y)]
+    for ring in R.RINGS:
+        layers.append(alt.Chart(pd.DataFrame(R.ring_points(ring))).mark_line(color="#9DB5C6", strokeWidth=1, strokeDash=[] if ring == 1.0 else [4, 4])
+                      .encode(X, Y, order=alt.Order("i:Q")))
+    layers.append(alt.Chart(pd.DataFrame(R.sector_lines())).mark_rule(color="#C5D3DD", strokeWidth=1).encode(X, Y, x2="x2:Q", y2="y2:Q"))
+    beams = pd.DataFrame(R.beam_rows(selected_ids, doc))
+    if len(beams):
+        layers.append(alt.Chart(beams).mark_rule(color="rgba(31,95,134,0.40)", strokeWidth=1.5, strokeDash=[5, 4])
+                      .encode(x=alt.X("x0:Q", **ax), y=alt.Y("y0:Q", **ax), x2="x:Q", y2="y:Q"))
+    name_sel = alt.selection_point(name="name", fields=["page_id"], on="click", clear=False)
+    layers.append(alt.Chart(pd.DataFrame(R.page_label_positions(doc))).mark_text(fontSize=12, fontWeight="bold", color="#35566B", cursor="pointer")
+                  .encode(X, Y, text="name:N", tooltip=alt.value(None)).add_params(name_sel))
+    dot_sel = alt.selection_point(name="dot", fields=["card_id"], on="click", clear=False)
+    layers.append(alt.Chart(dots).mark_circle(size=330, stroke=outline, strokeWidth=2, opacity=1, cursor="pointer")
+                  .encode(X, Y, fill=alt.Fill("fill:N", scale=None), tooltip=["title:N", "value:N", "kind:N"]).add_params(dot_sel))
+    layers.append(alt.Chart(dots).mark_text(fontSize=11, dy=19, color=TEXT).encode(X, Y, text="short:N"))
+    rows = R.badge_rows(badges, doc)
+    if rows:
+        b = pd.DataFrame(rows)
+        layers.append(alt.Chart(b).mark_circle(size=170, stroke="#FFFFFF", strokeWidth=1).encode(X, Y, fill=alt.Fill("fill:N", scale=None), tooltip=alt.value(None)))
+        layers.append(alt.Chart(b).mark_text(fontSize=11, fontWeight="bold").encode(X, Y, text="symbol:N", color=alt.Color("mark:N", scale=None), tooltip=alt.value(None)))
+    return alt.layer(*layers).properties(width=size, height=size).configure_view(stroke=None).configure(background="transparent")

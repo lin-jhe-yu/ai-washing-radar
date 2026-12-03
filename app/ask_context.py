@@ -53,20 +53,6 @@ def summarize(ids):
     return labels
 
 
-def toggle_ok(ids, card_id):
-    """False when adding the card would exceed the cap of six; a card that is already selected can always be kept."""
-    return card_id in ids or len(ids) < FC.MAX_SELECTED
-
-
-def select_all(ids, page):
-    """(ids, dirty) after "Select all on this page": the page's cards are added up to the cap of six, and the selection counts as changed by the user."""
-    ids = list(ids)
-    for cid in page_card_ids(page):
-        if cid not in ids and toggle_ok(ids, cid):
-            ids.append(cid)
-    return ids, True
-
-
 def _page_name(text):
     name = str(text).strip().rstrip(".").strip().casefold()
     for n in FC.PAGE_NAMES:

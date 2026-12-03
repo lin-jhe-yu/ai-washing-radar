@@ -2,6 +2,7 @@
 no network, no database. Run from the repo root: python tests/test_dashboard_data.py (or pytest)."""
 import importlib.util
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -150,7 +151,7 @@ def test_streamlit_app_runs_without_an_exception():
     if saved_key is not None:
         os.environ["GEMINI_API_KEY"] = saved_key
     ask = seen["Ask"]
-    assert 'class="headline">Ask about what you see.<' in ask and "The model never sees sentence text." in ask and "Conversation" in ask and "Experimental" in ask
+    assert 'class="headline">Ask about what you see.<' in ask and "The model never sees sentence text." in ask and "Experimental" in ask
     assert "Not enabled: missing the environment variable GEMINI_API_KEY" in ask and "The rest of the dashboard works without it." in ask
     assert "Not enabled:" not in seen["Evidence"] and "Not enabled:" not in seen["Overview"] and "Not enabled:" not in seen["The gap"]
     for word in ('class="pt">Sentences<', "What this page does", "One search on the Atlas Search index text_idx with the chosen filters, at most 5 results, read-only user.",
@@ -158,11 +159,12 @@ def test_streamlit_app_runs_without_an_exception():
                  "Not enabled: needs the read-only connection string in the environment. The rest of the dashboard works without it.", "Search is not enabled."):
         assert word in seen["Sentences"], word
     assert "No company names appear here" not in seen["Sentences"] and "No company names appear here" not in ask
-    assert 'class="ctxl">Context<' in ask and "no cards selected" in ask or "cards: " in ask
+    assert 'class="ctxl">Context<' in ask and ("no dots selected" in ask or 'class="ctxchip"' in ask)      # the loop arrives from Evidence: its dots are preselected
     labels = [b.label for b in at.button]
     actions = [x for x in labels if x in ("Explain", "Insight", "Limits", "Verify")]
-    assert actions == ["Explain", "Insight", "Limits", "Verify"] and "Clear chat" in labels and "Reset connection" in labels and "Show" in labels
-    assert "Select all on this page" not in labels and len(at.checkbox) == 0                  # the context section is closed by default
+    assert actions == ["Explain", "Insight", "Limits", "Verify"] and "Clear chat" in labels and "Reset connection" in labels and "Clear dots" in labels
+    assert "Show" not in labels and "Hide" not in labels and "Select all on this page" not in labels and "+ Add" not in labels and len(at.checkbox) == 0     # no Show/Hide section, no picker
+    assert len(at.get("vega_lite_chart")) == 1                                                 # the radar is the only chart on the page
     mcp_here = importlib.util.find_spec("mcp") is not None
     assert all(b.disabled for b in at.button if b.label in ("Explain", "Insight", "Limits"))  # the model actions need the key
     assert all(b.disabled == (not mcp_here) for b in at.button if b.label == "Verify")       # Verify needs the mcp package and the launcher, not the key
@@ -171,14 +173,15 @@ def test_streamlit_app_runs_without_an_exception():
     import ask_page as AP
     for q in AP.EXAMPLES:                                                                      # the empty state shows the three example questions and the caption
         assert q in labels, q
-    assert len(AP.EXAMPLES) == 3 and AP.EMPTY_CAPTION in ask and AP.EMPTY_CAPTION == "Open Context to choose cards, then press an action. Or type a question."
-    assert "Explain, Insight and Limits send only the selected cards" not in ask                # moved into the What the model receives block
-    at.button(key="ctx_toggle").click().run()                                                  # open the context section
-    assert not at.exception, [e.value for e in at.exception]
-    labels = [b.label for b in at.button]
-    assert "Hide" in labels and "Select all on this page" in labels and "Clear all" in labels and len(at.checkbox) >= 1
-    at.button(key="ctx_toggle").click().run()                                                  # closed again
-    assert len(at.checkbox) == 0 and "Show" in [b.label for b in at.button]
+    assert len(AP.EXAMPLES) == 3 and AP.EMPTY_CAPTION in ask and AP.EMPTY_CAPTION == "Click dots on the radar, then press an action. Or type a question."
+    assert AP.LEDE == "Click a dot, or a page name for its whole sector, then press an action. The model never sees sentence text." and AP.LEDE in ask
+    assert "Sector = page. Inner ring: the number can be recomputed (Verify). Outer ring: recorded result. A dot is a card, never a company." in ask
+    assert "Experimental. Not evaluated like the main Q&amp;A. Session cost 0.0000 of 0.50 USD." in ask
+    code = (ask + open(os.path.join(os.path.dirname(APP_PATH), "ask_page.py"), encoding="utf-8").read()).lower()
+    assert not re.search(r"#d62728|#2ca02c|\bred\b|\bgreen\b", code), "no red or green on the Ask page"
+    import hashlib
+    import ask_engine as AE
+    assert hashlib.sha256(AE.SYSTEM_PROMPT.encode("utf-8")).hexdigest() == "4e857f96756dd18de5669c88d3346de071a3360ec42edc006f2b441bc163cd39"
     assert "Not enabled:" not in seen["The gap"]
     assert 'class="pt">The gap<' in seen["The gap"] and "Figure 24<span" in seen["The gap"]
     for word in ("No company names appear on this page.", "A high gap is not evidence that a claim is false: R&amp;D may be booked elsewhere and many points rest on few AI sentences.",
@@ -379,7 +382,7 @@ def test_the_ask_page_preselects_the_cards_of_the_page_the_user_came_from():
         fresh.run()
         assert not fresh.exception, [e.value for e in fresh.exception]
         text = " ".join(m.value for m in fresh.markdown)
-        assert "no cards selected" in text and "preselected from" not in text
+        assert "no dots selected" in text and "preselected from" not in text
         at = AppTest.from_file(APP_PATH, default_timeout=60).run()               # Overview
         at._page_hash = calc_hash("the-gap")
         at.run()
@@ -395,7 +398,7 @@ def test_the_ask_page_preselects_the_cards_of_the_page_the_user_came_from():
         at._page_hash = calc_hash("ask")
         at.run()
         text = " ".join(m.value for m in at.markdown)
-        assert "The gap, all 3" in text and "Preselected from The gap." in text and "3 cards:" in text
+        assert "Preselected from The gap." in text and text.count('class="ctxchip"') == 3
         assert [b.label for b in at.button if b.label in ("Explain", "Insight", "Limits", "Verify")] == ["Explain", "Insight", "Limits", "Verify"]
     finally:
         if saved_key is not None:
