@@ -1,7 +1,10 @@
-"""MongoDB MCP server probe: start the server over stdio, list the tools, run one read-only count and print the count and the time.
+"""MongoDB MCP server probe: start the server over stdio, list the tools, run one read-only call and print the count and the time.
 
 Run from the repository root with the environment that has the package mcp (the dashboard environment):
-  ~/.venvs/dash/bin/python src/serve/mcp_probe.py
+  ~/.venvs/dash/bin/python src/serve/mcp_probe.py                  # the aggregate call (default tool)
+  ~/.venvs/dash/bin/python src/serve/mcp_probe.py --schema         # input schema of the aggregate tool (list_tools only, no call)
+  ~/.venvs/dash/bin/python src/serve/mcp_probe.py --schema --tool count
+  ~/.venvs/dash/bin/python src/serve/mcp_probe.py --tool count     # the count call
 
 The server is started by running the launcher script named in the environment variable AIWR_MCP_LAUNCHER (default ~/.aiwr/run-mongodb-mcp, with
 ~ expanded). The launcher reads the read-only connection string from a file outside the repository and starts the server with --readOnly; this
@@ -10,17 +13,26 @@ sends the server's stderr to the null device.
 
 What the probe does (nothing else):
   1. lists the tools and prints their names only;
-  2. finds the tool "aggregate" and checks that its input schema has the properties database, collection and pipeline (an ASSUMPTION about the
-     argument names: if one is missing, the probe prints the property names and types of that schema and stops);
-  3. calls it once: database aiwr, collection sentences, pipeline [{"$match": {"section": "Business", "year": 2026}}, {"$count": "n"}], and prints
-     the count n (expected 18470) and the elapsed seconds; nothing else of the result is printed;
-  4. closes the session and checks, with os and subprocess only, that the probe has no child process left;
-  5. gives up after 90 seconds in total.
-A tool whose name contains none of find, aggregate, count or list is never called (the refusal is printed). Error output is reduced to the
-exception class: no environment, no connection string and no result text is printed. Nothing is written to a file.
-Exit code: 0 count equals the expected value, 1 count differs or the tool reported an error, 2 argument names differ, 3 setup or other failure,
-4 timeout, 5 a child process was left.
+  2. --schema: prints, for the chosen tool, its input schema (property names, JSON types, the required list and the first 80 characters of each
+     description, scrubbed) and stops; it needs only list_tools;
+  3. otherwise finds the chosen tool and checks that its input schema has the property names the call needs (an ASSUMPTION about the argument names:
+     if one is missing, the probe prints the property names and types of that schema and stops without a call);
+       aggregate: database aiwr, collection sentences, pipeline [{"$match": {"section": "Business", "year": 2026}}, {"$count": "n"}];
+       count:     database aiwr, collection sentences, query {"section": "Business", "year": 2026};
+     and prints the count (expected 18470) and the elapsed seconds; nothing else of a successful result is printed. The count of the count tool is
+     read from the text "Found N documents" or from a field "count" (ASSUMPTION about the result format);
+  4. when the tool reports an error, prints the line "tool error (scrubbed):" and the error text after the scrub below;
+  5. closes the session and checks, with os and subprocess only, that the probe has no child process left;
+  6. gives up after 90 seconds in total.
+Scrub of an error text: every mongodb:// or mongodb+srv:// URI, anything between "://" and "@", every host name ending in mongodb.net, every run of
+30 or more base64-like characters (letters, digits, + / = _ -) is replaced; whitespace is collapsed; the text is cut to 400 characters. The
+environment, the launcher arguments and the result text of a successful call are never printed.
+A tool whose name contains none of find, aggregate, count or list is never called (the refusal is printed). Other error output is reduced to the
+exception class. Nothing is written to a file.
+Exit code: 0 count equals the expected value (or the schema was printed), 1 count differs or the tool reported an error, 2 tool or argument names
+differ, 3 setup or other failure, 4 timeout, 5 a child process was left.
 """
+import argparse
 import asyncio
 import json
 import os
@@ -33,11 +45,16 @@ LAUNCHER_ENV = "AIWR_MCP_LAUNCHER"
 DEFAULT_LAUNCHER = "~/.aiwr/run-mongodb-mcp"
 TOTAL_TIMEOUT_S = 90
 DATABASE, COLLECTION = "aiwr", "sentences"
-PIPELINE = [{"$match": {"section": "Business", "year": 2026}}, {"$count": "n"}]
+FILTER = {"section": "Business", "year": 2026}
+PIPELINE = [{"$match": dict(FILTER)}, {"$count": "n"}]
 EXPECTED_COUNT = 18470
 TOOL_NAME = "aggregate"
-NEEDED_ARGS = ("database", "collection", "pipeline")
+NEEDED_ARGS = ("database", "collection", "pipeline")          # of the aggregate tool
+CALL_ARGS = {"aggregate": NEEDED_ARGS, "count": ("database", "collection", "query")}
 ALLOWED_WORDS = ("find", "aggregate", "count", "list")
+ERROR_LIMIT = 400
+DESCRIPTION_LIMIT = 80
+TOOL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 
 
 class Refused(Exception):
@@ -62,6 +79,29 @@ def tool_allowed(name):
     return any(w in str(name).lower() for w in ALLOWED_WORDS)
 
 
+# ------------------------------------------------------------------------------------------------------------------------ scrub
+
+URI_RE = re.compile(r"mongodb(?:\+srv)?://\S*", re.I)
+CRED_RE = re.compile(r"://[^\s@]*@")
+HOST_RE = re.compile(r"(?:[A-Za-z0-9-]+\.)*mongodb\.net", re.I)
+LONG_RE = re.compile(r"[A-Za-z0-9+/=_-]{30,}")
+
+
+def scrub_text(text, limit=ERROR_LIMIT):
+    """Text that is safe to print: URIs, credentials in front of an @, mongodb.net host names and long key-like runs are replaced, whitespace is
+    collapsed, non-ASCII characters become ?, and the result is cut to limit characters."""
+    t = str(text)
+    t = URI_RE.sub("<uri>", t)
+    t = CRED_RE.sub("://<redacted>@", t)
+    t = HOST_RE.sub("<host>", t)
+    t = LONG_RE.sub("<key-like>", t)
+    t = " ".join(t.split())
+    t = t.encode("ascii", "replace").decode("ascii")
+    return t[:limit]
+
+
+# ------------------------------------------------------------------------------------------------------------------------ calls
+
 async def checked_call(session, name, arguments, out=print):
     """The only way this probe calls a tool: refuses (and prints that) when the name contains none of the allowed words."""
     if not tool_allowed(name):
@@ -79,52 +119,105 @@ def result_texts(res):
 
 
 COUNT_RES = (re.compile(r'"n"\s*:\s*(\d+)'), re.compile(r'"n"\s*:\s*\{\s*"\$number(?:Int|Long)"\s*:\s*"(\d+)"'))
+FOUND_RES = (re.compile(r"Found\s+(\d[\d,]*)\s+documents?", re.I), re.compile(r'"count"\s*:\s*(\d+)'),
+             re.compile(r'"count"\s*:\s*\{\s*"\$number(?:Int|Long)"\s*:\s*"(\d+)"'))
 
 
-def count_from_result(res):
-    """The integer n of the $count stage, or None. Only this number is taken from the result; the text itself is never printed."""
+def count_from_result(res, patterns=COUNT_RES):
+    """The integer count of the result, or None. Only this number is taken from the result; the text itself is never printed."""
     for t in result_texts(res):
-        for rx in COUNT_RES:
+        for rx in patterns:
             m = rx.search(t)
             if m:
-                return int(m.group(1))
+                return int(m.group(1).replace(",", ""))
     return None
 
 
-def schema_summary(tool):
+def count_of_count_tool(res):
+    return count_from_result(res, FOUND_RES)
+
+
+READERS = {"aggregate": count_from_result, "count": count_of_count_tool}
+
+
+def call_arguments(tool_name):
+    if tool_name == "aggregate":
+        return {"database": DATABASE, "collection": COLLECTION, "pipeline": PIPELINE}
+    return {"database": DATABASE, "collection": COLLECTION, "query": dict(FILTER)}
+
+
+def json_type(spec):
+    if not isinstance(spec, dict):
+        return "?"
+    t = spec.get("type")
+    if isinstance(t, list):
+        return "|".join(str(x) for x in t)
+    if t:
+        return str(t)
+    alts = [a.get("type") for a in spec.get("anyOf", []) if isinstance(a, dict) and a.get("type")]
+    return "|".join(str(x) for x in alts) if alts else "?"
+
+
+def input_schema(tool):
     schema = pick(tool, "input_schema", "inputSchema", default={}) or {}
-    props = schema.get("properties", {}) if isinstance(schema, dict) else {}
-    return {k: (v.get("type", "?") if isinstance(v, dict) else "?") for k, v in props.items()}
+    return schema if isinstance(schema, dict) else {}
 
 
-async def probe(session, out=print, clock=time.monotonic):
-    """Steps 1 to 3 on an open session (a fake in the tests). Returns the exit code."""
+def schema_summary(tool):
+    props = input_schema(tool).get("properties", {})
+    return {k: json_type(v) for k, v in props.items()} if isinstance(props, dict) else {}
+
+
+def print_schema(tool, out=print):
+    """Property names, JSON types, the required list and the first 80 characters of each description (scrubbed) of one tool."""
+    schema = input_schema(tool)
+    props = schema.get("properties", {}) if isinstance(schema.get("properties", {}), dict) else {}
+    out(f"input schema of {pick(tool, 'name', default='?')} ({len(props)} properties):")
+    for k, v in props.items():
+        desc = scrub_text(v.get("description", ""), DESCRIPTION_LIMIT) if isinstance(v, dict) else ""
+        out(f"  {k}: {json_type(v)}" + (f" - {desc}" if desc else ""))
+    req = schema.get("required", [])
+    out("  required: " + (", ".join(str(r) for r in req) if isinstance(req, list) and req else "(none)"))
+
+
+async def probe(session, out=print, clock=time.monotonic, tool=TOOL_NAME, schema_only=False):
+    """Steps 1 to 4 on an open session (a fake in the tests). Returns the exit code."""
     listing = await session.list_tools()
     tools = list(pick(listing, "tools", default=[]) or [])
     names = [str(pick(t, "name", default="?")) for t in tools]
     out("tools (" + str(len(names)) + "): " + ", ".join(names))
-    tool = next((t for t in tools if pick(t, "name") == TOOL_NAME), None)
-    if tool is None:
-        out(f"the tool {TOOL_NAME!r} is not in the list; nothing was called")
+    chosen = next((t for t in tools if pick(t, "name") == tool), None)
+    if chosen is None:
+        out(f"the tool {tool!r} is not in the list; nothing was called")
         return 2
-    props = schema_summary(tool)
-    if not all(a in props for a in NEEDED_ARGS):
-        out(f"the argument names {list(NEEDED_ARGS)} are an assumption and do not all exist; input schema of {TOOL_NAME} (property: type): {props}")
+    if schema_only:
+        print_schema(chosen, out)
+        return 0
+    if tool not in CALL_ARGS:
+        out(f"no call is defined for the tool {tool!r} (only {', '.join(CALL_ARGS)}); use --schema to see its input schema")
+        return 2
+    props = schema_summary(chosen)
+    if not all(a in props for a in CALL_ARGS[tool]):
+        out(f"the argument names {list(CALL_ARGS[tool])} are an assumption and do not all exist; input schema of {tool} (property: type): {props}")
         return 2
     t0 = clock()
-    res = await checked_call(session, TOOL_NAME, {"database": DATABASE, "collection": COLLECTION, "pipeline": PIPELINE}, out)
+    res = await checked_call(session, tool, call_arguments(tool), out)
     elapsed = clock() - t0
     if pick(res, "is_error", "isError", default=False):
-        out(f"the tool reported an error (text not shown); elapsed {elapsed:.2f} s")
+        out(f"the tool reported an error; elapsed {elapsed:.2f} s")
+        out("tool error (scrubbed):")
+        out(scrub_text(" ".join(result_texts(res))) or "(no text)")
         return 1
-    n = count_from_result(res)
+    n = READERS[tool](res)
     if n is None:
-        out(f"no count n could be read from the result (text not shown); elapsed {elapsed:.2f} s")
+        out(f"no count could be read from the result (text not shown); elapsed {elapsed:.2f} s")
         return 1
     verdict = "equals" if n == EXPECTED_COUNT else "DIFFERS from"
     out(f"count n = {n} ({verdict} the expected {EXPECTED_COUNT}); elapsed {elapsed:.2f} s")
     return 0 if n == EXPECTED_COUNT else 1
 
+
+# ------------------------------------------------------------------------------------------------------------------------ process check and main
 
 def list_processes():
     """[(pid, ppid)] of all processes, from ps (subprocess only; no third-party package)."""
@@ -156,8 +249,8 @@ def launcher_path(env):
     return os.path.expanduser(env.get(LAUNCHER_ENV) or DEFAULT_LAUNCHER)
 
 
-async def real_run(launcher, out=print):
-    """Steps 1 to 4 against the real server (needs the package mcp and the launcher). Not used by the tests."""
+async def real_run(launcher, out=print, tool=TOOL_NAME, schema_only=False):
+    """Steps 1 to 5 against the real server (needs the package mcp and the launcher). Not used by the tests."""
     try:
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client
@@ -170,15 +263,26 @@ async def real_run(launcher, out=print):
         async with stdio_client(params, errlog=errlog) as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
-                return await probe(session, out)
+                return await probe(session, out, tool=tool, schema_only=schema_only)
 
 
-def main(env=None, runner=real_run, procs=list_processes, timeout=TOTAL_TIMEOUT_S, out=print):
+def parse_args(argv):
+    ap = argparse.ArgumentParser(description="MongoDB MCP server probe (read-only).")
+    ap.add_argument("--schema", action="store_true", help="print the input schema of the chosen tool and stop (list_tools only)")
+    ap.add_argument("--tool", default=TOOL_NAME, help="tool to use: aggregate (default) or count; with --schema any tool name")
+    args = ap.parse_args(argv)
+    if not TOOL_RE.fullmatch(args.tool):
+        ap.error("--tool has characters that are not allowed in a tool name")
+    return args
+
+
+def main(env=None, runner=real_run, procs=list_processes, timeout=TOTAL_TIMEOUT_S, out=print, argv=None):
     env = os.environ if env is None else env
+    args = parse_args([] if argv is None else argv)
     launcher = launcher_path(env)
     code = 3
     try:
-        code = asyncio.run(asyncio.wait_for(runner(launcher, out), timeout))
+        code = asyncio.run(asyncio.wait_for(runner(launcher, out, tool=args.tool, schema_only=args.schema), timeout))
     except asyncio.TimeoutError:
         out(f"TIMEOUT: no result after {timeout} s; the session was cancelled")
         code = 4
@@ -197,4 +301,4 @@ def main(env=None, runner=real_run, procs=list_processes, timeout=TOTAL_TIMEOUT_
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(argv=sys.argv[1:]))
