@@ -1,8 +1,8 @@
-"""Dashboard, visual style "B": seven pages, one screen each, page #F5F5F7, soft white cards, a pale blue pill for the active navigation item.
+"""Dashboard, visual style "B": eight pages, one screen each, page #F5F5F7, soft white cards, a pale blue pill for the active navigation item.
 Reads only the CSV files in docs/figures/data and docs/results/eda_findings.md; needs no credentials and no network.
 
 Run from the repository root:  streamlit run app/streamlit_app.py
-Pages (st.navigation, sidebar): Home (Overview), Data (figures 14, 17, 18), Trends (15, 16), Gap and events (19, 20), The gap (24, one dot per 10-K), The test (21), Q&A (22).
+Pages (st.navigation, sidebar): Home (Overview), Data (figures 14, 17, 18), Trends (15, 16), Gap and events (19, 20), The gap (24, one dot per 10-K), Sentences (optional search page), The test (21), Q&A (22).
 Each page: a title, a subtitle that states the finding (numbers checked against docs/results/eda_findings.md by the tests), a large chart in the left
 card, a takeaway card on the right (2:1 row, equal heights), an optional caution banner, and status badges at the bottom of the right card.
 The dashboard describes how specific AI claims are; it never says that a company is washing or committing fraud.
@@ -16,6 +16,7 @@ import sys
 import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import atlas_search as A
 import charts as C
 import data as D
 
@@ -75,6 +76,11 @@ section[data-testid="stSidebar"] > div {width: 248px !important;}
 .tbl td {text-align: right; padding: 2px 8px; color: var(--text);}
 .tbl th:first-child, .tbl td:first-child {text-align: left;}
 [data-testid="stLayoutWrapper"]:has(> .st-key-row), .st-key-row > [data-testid="stLayoutWrapper"], .st-key-row [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {flex: 1 1 auto; display: flex; flex-direction: column;}
+.tbl.res {table-layout: fixed; font-size: 13px;}
+.tbl.res th, .tbl.res td {padding: 4px 6px; vertical-align: top;}
+.tbl.res td.s {text-align: left;}
+.tbl.res th.s {text-align: left;}
+.tbl.res .clamp {display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 18px; max-height: 36px;}
 .kpi {background: #FFFFFF; border-radius: 20px; box-shadow: var(--shadow); padding: 24px; height: 136px; box-sizing: border-box; margin-bottom: 16px;}
 .kpi .v {font-size: 32px; line-height: 40px; font-weight: 700; color: var(--text);}
 .kpi .l {font-size: 15px; line-height: 20px; color: var(--text);}
@@ -276,6 +282,53 @@ def page_the_gap():
     row(left, right)
 
 
+SENT_YEARS = [A.ALL, 2022, 2023, 2024, 2025, 2026]
+SENT_SECTIONS = [A.ALL, "Business", "MD&A", "Risk Factors"]
+SENT_LABELS = [A.ALL, "concrete", "vague", "risk"]
+
+
+def results_table(rows):
+    body = "".join(f'<tr><td>{esc(str(r["accession"]))}</td><td>{esc(str(r["year"]))}</td><td>{esc(str(r["section"]))}</td><td>{esc(str(r["final_label"]))}</td>'
+                   f'<td class="s"><div class="clamp" title="{html.escape(str(r["snippet"]), quote=True)}">{esc(str(r["snippet"]))}</div></td></tr>' for r in rows)
+    return ('<table class="tbl res"><colgroup><col style="width:25%"><col style="width:8%"><col style="width:15%"><col style="width:10%"><col style="width:42%"></colgroup>'
+            f'<tr><th>Accession</th><th>Year</th><th>Section</th><th>Label</th><th class="s">Sentence</th></tr>{body}</table>')
+
+
+def page_sentences():
+    header("Sentences", "Search the AI sentences by year, section, label and word; one search, at most 5 results.")
+    on = A.enabled()
+
+    def left():
+        with st.form("sentences_form", border=False):
+            c1, c2, c3 = st.columns(3, gap="small")
+            year = c1.selectbox("Year", SENT_YEARS)
+            section = c2.selectbox("Section", SENT_SECTIONS)
+            label = c3.selectbox("Label", SENT_LABELS)
+            c4, c5 = st.columns([3, 1], gap="small", vertical_alignment="bottom")
+            word = c4.text_input("Search word", max_chars=A.MAX_WORD)
+            go = c5.form_submit_button("Search", disabled=not on)
+        if go and on:
+            total, rows = A.search_sentences(A.default_client_factory, year, section, label, word)
+            st.session_state["sentences_result"] = {"total": total, "rows": rows, "word": bool(A.clean_word(word))}
+        res = st.session_state.get("sentences_result") if on else None
+        if res is None:
+            md('<div class="note">' + ("Choose the filters and press Search." if on else "Search is not enabled.") + "</div>")
+        elif res["total"] == "error":
+            md(f'<div class="note">The search failed ({esc(str(res["rows"]))}).</div>')
+        else:
+            md(f'<div class="k">{res["total"]:,} {"matches" if res["word"] else "sentences"}</div>')
+            if res["rows"]:
+                md(results_table(res["rows"]))
+
+    def right():
+        md('<div class="ct">What this page does</div>')
+        bullets(["One search on the Atlas Search index text_idx with the chosen filters, at most 5 results, read-only user."])
+        md('<div class="note">Labels describe how specific a sentence is, not whether it is true. No company names appear here.</div>')
+        if not on:
+            banner("Not enabled: needs the read-only connection string in the environment. The rest of the dashboard works without it.", "caution")
+    row(left, right)
+
+
 def page_test():
     fr, findings = load_all()
     m = D.main21(fr[21])
@@ -316,7 +369,7 @@ def page_qa():
 
 # (title, function, material icon, url path); Home is the default page and has an empty url path.
 PAGE_DEFS = [("Home", home, ":material/home:", ""), ("Data", page_data, ":material/database:", "data"), ("Trends", page_trends, ":material/trending_up:", "trends"),
-             ("Gap and events", page_gap, ":material/compare_arrows:", "gap-and-events"), ("The gap", page_the_gap, ":material/scatter_plot:", "the-gap"), ("The test", page_test, ":material/science:", "the-test"),
+             ("Gap and events", page_gap, ":material/compare_arrows:", "gap-and-events"), ("The gap", page_the_gap, ":material/scatter_plot:", "the-gap"), ("Sentences", page_sentences, ":material/search:", "sentences"), ("The test", page_test, ":material/science:", "the-test"),
              ("Q&A", page_qa, ":material/forum:", "qa")]
 
 

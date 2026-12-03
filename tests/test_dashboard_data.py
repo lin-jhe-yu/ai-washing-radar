@@ -93,7 +93,8 @@ def test_chart_tables_have_the_expected_shapes():
 def test_the_app_and_data_modules_have_no_network_or_database_code():
     for p in ("app/data.py", "app/streamlit_app.py", "app/charts.py"):
         src = open(p, encoding="utf-8").read().lower()
-        for word in ("pymongo", "requests", "urllib", "socket", "mongodb+srv", "environ", "getenv"):
+        # "os.environ" instead of "environ": the banner of the Sentences page says "in the environment" (the page reads the variable in app/atlas_search.py)
+        for word in ("pymongo", "requests", "urllib", "socket", "mongodb+srv", "os.environ", "getenv", "mdb_mcp_connection_string"):
             assert word not in src, (p, word)
         assert src.isascii()
 
@@ -116,15 +117,17 @@ def test_streamlit_app_runs_without_an_exception():
     at = AppTest.from_file(APP_PATH, default_timeout=60).run()
     assert not at.exception, [e.value for e in at.exception]
     # st.navigation pages: AppTest has no public call for them; the page hash is the hash of the url path (streamlit.navigation.page).
-    paths = {"Home": "", "Data": "data", "Trends": "trends", "Gap and events": "gap-and-events", "The gap": "the-gap", "The test": "the-test", "Q&A": "qa"}
-    assert list(paths) == D.PAGES == ["Home", "Data", "Trends", "Gap and events", "The gap", "The test", "Q&A"]
+    paths = {"Home": "", "Data": "data", "Trends": "trends", "Gap and events": "gap-and-events", "The gap": "the-gap", "Sentences": "sentences",
+             "The test": "the-test", "Q&A": "qa"}
+    assert list(paths) == D.PAGES == ["Home", "Data", "Trends", "Gap and events", "The gap", "Sentences", "The test", "Q&A"]
+    saved_var = os.environ.pop("MDB_MCP_CONNECTION_STRING", None)          # the pages are checked in the "Not enabled" state
     seen = {}
     for page, path in paths.items():
         at._page_hash = calc_hash(path)
         at.run()
         assert not at.exception, (page, [e.value for e in at.exception])
         seen[page] = " ".join(m.value for m in at.markdown)
-        assert 'class="pt"' in seen[page] and 'class="bd bd-M"' in seen[page], page
+        assert 'class="pt"' in seen[page] and (page == "Sentences" or 'class="bd bd-M"' in seen[page]), page      # the Sentences page shows no figure
     assert 'class="pt">Overview<' in seen["Home"] and 'class="pt">The test<' in seen["The test"]
     assert "No association detected; only large associations could have been detected." in seen["The test"]
     assert "No association detected; only large associations could have been detected." in seen["Home"]
@@ -136,6 +139,13 @@ def test_streamlit_app_runs_without_an_exception():
     assert "does not start at zero" in seen["Trends"] and "from 30 to 65 percent" in seen["Trends"]
     assert ">Figure 21<" in seen["The test"].replace("</span>", "<") or "Figure 21<span" in seen["The test"]
     assert "Figures 14, 17, 18<span" in seen["Data"] and "Figures 15, 16<span" in seen["Trends"]
+    if saved_var is not None:
+        os.environ["MDB_MCP_CONNECTION_STRING"] = saved_var
+    for word in ('class="pt">Sentences<', "What this page does", "One search on the Atlas Search index text_idx with the chosen filters, at most 5 results, read-only user.",
+                 "Labels describe how specific a sentence is, not whether it is true. No company names appear here.",
+                 "Not enabled: needs the read-only connection string in the environment. The rest of the dashboard works without it.", "Search is not enabled."):
+        assert word in seen["Sentences"], word
+    assert "Not enabled:" not in seen["The gap"] and "Not enabled:" not in seen["Home"]
     assert 'class="pt">The gap<' in seen["The gap"] and "Figure 24<span" in seen["The gap"]
     for word in ("No company names appear on this page.", "A high gap is not evidence that a claim is false: R&amp;D may be booked elsewhere and many points rest on few AI sentences.",
                  "3,622 points; median 4 AI sentences per 10-K.", "Above the dashed diagonal the claims rank higher than the R&amp;D intensity"):

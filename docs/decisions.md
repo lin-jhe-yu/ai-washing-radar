@@ -809,3 +809,12 @@ Docs only. M unless marked.
 - The dashboard stays usable without credentials: the pages that need keys show "Not enabled" when the keys are missing.
 - Stop point for Ask: 2026-12-06 evening; after that the branch is dropped and main is used.
 - Streamlit 1.67.0 resolves a relative AppTest path against the test file, Streamlit 1.58.0 against the working directory, so the dashboard tests now build the path from __file__ and pass in both environments (anaconda 1.58.0 and ~/.venvs/dash 1.67.0); the dashboard itself runs with ~/.venvs/dash.
+
+## 2026-12-02: Sentences page
+
+- What it does: a new optional dashboard page "Sentences" (eighth page, after "The gap") with a form (Year, Section, Label, Search word). One search runs on the Atlas Search index text_idx and returns at most 5 rows (accession, year, section, label and the first 300 characters of the sentence) and the number of matches; with no word it counts and lists with the same filters. Code: app/atlas_search.py (no Streamlit import) and the page in app/streamlit_app.py; tests in tests/test_atlas_search.py and tests/test_dashboard_data.py.
+- Access: pymongo with the read-only database user; the connection string is read only from the environment variable MDB_MCP_CONNECTION_STRING inside the client factory and is never printed, logged or returned. serverSelectionTimeoutMS 5000, maxTimeMS 8000. No cik and no company name is returned, and the full sentence text is not returned (300-character snippet).
+- Optional: without the variable (or without pymongo) the page shows "Not enabled" and the submit button is disabled; the rest of the dashboard works without credentials. pymongo is imported lazily, only when the page is used.
+- The filters (year, section, label) are applied in a $match stage after $search, because the field mapping of text_idx for filtering was not checked; with a word the total counts all matches of the search before the limit.
+- Tests: the existing check that app code has no environment access was narrowed from "environ" to "os.environ" because the banner text of this page says "in the environment"; the AppTest loop now covers eight pages and the Sentences page has no figure badge.
+- Not checked by the assistant: the enabled state (a real search against Atlas). The assistant checked only the Not enabled state in the browser at 1280 x 720; the height of five result rows in the enabled state is an estimate (E, about 480 px of a card that can use about 580 px), not a measurement. The owner checks the enabled state.

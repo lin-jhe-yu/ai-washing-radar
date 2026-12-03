@@ -134,13 +134,14 @@ On this workload the cluster was slower than one machine at equal task slots, an
 
 ## Dashboard
 
-A minimal Streamlit dashboard shows figures 14 to 22 and 24 as charts on seven pages, one screen each, with a light grey sidebar for navigation (st.navigation; the active page is a pale blue pill) and soft white cards on a light page:
+A minimal Streamlit dashboard shows figures 14 to 22 and 24 as charts on eight pages, one screen each, with a light grey sidebar for navigation (st.navigation; the active page is a pale blue pill) and soft white cards on a light page:
 
 - Home (Overview): five headline numbers, the key finding (forest plot) and what the project is and is not (not a fraud detector, not sentiment analysis, not a check of whether a claim is true).
 - Data: AI sentences per 10-K, XBRL coverage and R&D over revenue (figures 14, 17, 18).
 - Trends: labels by section and year, concrete share by year (figures 15, 16).
 - Gap and events: the gap by year, events after the 10-K (figures 19, 20).
 - The gap: one dot per 10-K of the main population, rank of R&D over revenue against rank of specificity, with a year filter (figure 24; no company names).
+- Sentences (optional): a search page over the Atlas Search index text_idx with filters for year, section and label and a search word; at most 5 results, read-only user, no company names. It shows "Not enabled" until the read-only connection string is in the environment; to enable it, run `set -a; source ~/.aiwr/mongodb-mcp.env; set +a` in the terminal before starting streamlit (it needs the package pymongo; the rest of the dashboard works without both).
 - The test: the registered main test as a forest plot (figure 21).
 - Q&A: correct answers in two runs (figure 22).
 
