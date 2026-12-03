@@ -1,6 +1,7 @@
 """Tests for src/serve/mcp_probe.py: a fake session and a fake process table; no network, no server, the package mcp is not needed.
 Run from the repo root: python tests/test_mcp_probe.py (or pytest)."""
 import asyncio
+import json
 import os
 import sys
 from types import SimpleNamespace as NS
@@ -22,8 +23,9 @@ def result(text, is_error=False):
 
 
 class FakeSession:
-    def __init__(self, tools, res=None, delay=0.0, boom=None):
+    def __init__(self, tools, res=None, delay=0.0, boom=None, by_tool=None):
         self.tools, self.res, self.delay, self.boom, self.calls = tools, res, delay, boom, []
+        self.by_tool = by_tool or {}
 
     async def list_tools(self):
         return NS(tools=self.tools)
@@ -34,7 +36,7 @@ class FakeSession:
             raise self.boom
         if self.delay:
             await asyncio.sleep(self.delay)
-        return self.res
+        return self.by_tool.get(name, self.res)
 
 
 def run(session):
@@ -317,6 +319,162 @@ def test_mongodb_names_never_appear_in_any_output_of_the_new_paths():
         asyncio.run(P.probe(s, lines.append, **kw))
         outputs += lines
     text = "\n".join(outputs)
+    assert "mongodb+srv" not in text and ("mongo" + "db.net") not in text and "Sup3rSecretPw" not in text and "cluster-zz9" not in text
+
+
+# ------------------------------------------------------------------------------------------------ connection id (MongoDB MCP server 3.4.0)
+
+ID1 = "".join(["conn", "-", "7f3a", "9c21", "-", "b4e5", "-", "d00d"])         # fake ids built from pieces; they contain digits and hyphens
+ID2 = "".join(["conn", "-", "1b2c", "3d4e", "-", "f5a6", "-", "c0de"])
+CONN_PROPS = {"database": {"type": "string"}, "collection": {"type": "string"}, "connectionId": {"type": "string", "description": "Connection id"}}
+
+
+def agg_schema(required=True):
+    props = dict(CONN_PROPS, pipeline={"type": "array"})
+    return {"type": "object", "properties": props, "required": (["connectionId"] if required else []) + ["database", "collection", "pipeline"]}
+
+
+def cnt_schema():
+    props = dict(CONN_PROPS, query={"type": "object"})
+    return {"type": "object", "properties": props, "required": ["connectionId", "database", "collection"]}
+
+
+LC_TOOL = lambda: tool("list-connections", {"type": "object", "properties": {}})                                   # noqa: E731
+CONNECT_TOOL = lambda: NS(name="connect", description="x", input_schema={                                          # noqa: E731
+    "type": "object", "properties": {"connectionString": {"type": "string", "description": "Connection details " + SECRET}, "connectionType": {"type": "string"}},
+    "required": ["connectionString"]})
+
+
+def conn_session(lc_result, which="aggregate", final=None):
+    tools = [tool("aggregate", agg_schema()), tool("count", cnt_schema()), LC_TOOL(), CONNECT_TOOL(), tool("disconnect", {"type": "object", "properties": {}})]
+    return FakeSession(tools, by_tool={"list-connections": lc_result, which: final or result(GOOD if which == "aggregate" else "Found 18470 documents")})
+
+
+def conn_run(session, tool_name="aggregate"):
+    lines = []
+    code = asyncio.run(P.probe(session, lines.append, tool=tool_name))
+    return code, lines
+
+
+def test_json_objects_reads_the_whole_text_or_the_embedded_json():
+    assert P.json_objects('[{"id": "a"}]') == [[{"id": "a"}]]
+    assert P.json_objects('Connections: {"a": [1, 2]} and [{"b": 3}] done') == [{"a": [1, 2]}, [{"b": 3}]]
+    assert P.json_objects("no json [here and { broken") == []
+    assert P.json_objects('prose [note] {"ok": true}') == [{"ok": True}]
+
+
+def test_the_id_from_a_json_list_goes_to_aggregate_and_to_count_and_is_never_printed():
+    listing = json.dumps([{"id": ID1, "name": "main", "state": "connected", "detail": "value-that-must-not-print"}])
+    for tool_name, want_args in (("aggregate", {"database": "aiwr", "collection": "sentences", "connectionId": ID1,
+                                                 "pipeline": [{"$match": {"section": "Business", "year": 2026}}, {"$count": "n"}]}),
+                                 ("count", {"database": "aiwr", "collection": "sentences", "connectionId": ID1, "query": {"section": "Business", "year": 2026}})):
+        s = conn_session(result(listing), which=tool_name)
+        code, lines = conn_run(s, tool_name)
+        text = "\n".join(lines)
+        assert code == 0, tool_name
+        assert s.calls == [("list-connections", {}), (tool_name, want_args)]
+        assert "connections found: 1" in lines and "result structure:" in lines
+        assert lines[lines.index("result structure:") + 1] == "  detail, id, name, state"                       # key names only
+        assert ID1 not in text and "value-that-must-not-print" not in text and "main" not in text and "connected" not in text
+        assert any("n = 18470" in ln for ln in lines)
+
+
+
+def test_the_id_is_found_in_embedded_json_and_a_repeated_id_counts_once():
+    text = "You have 1 connection:\n[note]\n" + json.dumps({"connections": [{"connectionId": ID1, "state": "connected"}]}) + "\nUse it."
+    s = conn_session(result(text))
+    code, lines = conn_run(s)
+    assert code == 0 and "connections found: 1" in lines and s.calls[1][1]["connectionId"] == ID1
+    both = NS(content=[NS(text=json.dumps([{"id": ID1}]))], is_error=False, structured_content=[{"id": ID1}])      # text and structured content
+    s = conn_session(both)
+    code, lines = conn_run(s)
+    assert code == 0 and "connections found: 1" in lines
+    snake = conn_session(result(json.dumps({"items": [{"connection_id": ID2}]})))
+    assert conn_run(snake)[0] == 0 and snake.calls[1][1]["connectionId"] == ID2
+
+
+def test_no_connection_stops_without_a_call_and_prints_the_schema_of_connect():
+    for empty in ("[]", "You have no connections.", "{}"):
+        s = conn_session(result(empty))
+        code, lines = conn_run(s)
+        text = "\n".join(lines)
+        assert code == 2 and "connections found: 0" in lines
+        assert "no connection is listed; connect needs a decision by the owner" in lines
+        assert "input schema of connect (2 properties):" in text and "  connectionString: string - Connection details" in text
+        assert "  required: connectionString" in text
+        assert [c[0] for c in s.calls] == ["list-connections"]                                                    # no aggregate call, no connect call
+        assert "Sup3rSecretPw" not in text and "mongo" + "db" not in text.lower()
+
+
+def test_two_connections_stop_without_a_call():
+    s = conn_session(result(json.dumps([{"id": ID1}, {"id": ID2}])))
+    code, lines = conn_run(s)
+    text = "\n".join(lines)
+    assert code == 2 and "connections found: 2" in lines and "several connections are listed" in text
+    assert [c[0] for c in s.calls] == ["list-connections"] and ID1 not in text and ID2 not in text
+
+
+def test_list_connections_with_required_properties_or_missing_stops():
+    needs = NS(name="list-connections", description="x", input_schema={"type": "object", "properties": {"scope": {"type": "string"}}, "required": ["scope"]})
+    s = FakeSession([tool("aggregate", agg_schema()), needs])
+    code, lines = conn_run(s)
+    assert code == 2 and s.calls == [] and any("required properties (scope)" in ln for ln in lines)
+    s = FakeSession([tool("aggregate", agg_schema())])
+    code, lines = conn_run(s)
+    assert code == 2 and s.calls == [] and any("not in the list" in ln for ln in lines)
+
+
+def test_without_a_required_connection_id_the_call_is_made_as_before():
+    s = FakeSession([tool("aggregate", agg_schema(required=False)), LC_TOOL()], result(GOOD))
+    code, lines = conn_run(s)
+    assert code == 0 and [c[0] for c in s.calls] == ["aggregate"] and "connectionId" not in s.calls[0][1]
+    assert not any(ln.startswith("connections found") for ln in lines)
+
+
+def test_connect_and_disconnect_are_never_called_and_other_names_are_still_refused():
+    assert P.tool_allowed("list-connections") and not P.tool_allowed("connect") and not P.tool_allowed("disconnect")
+    s = FakeSession([tool("x")], result(GOOD))
+    for name in ("connect", "disconnect", "insert-many"):
+        lines = []
+        try:
+            asyncio.run(P.checked_call(s, name, {"connectionString": "x"}, lines.append))
+        except P.Refused:
+            assert lines and lines[0].startswith("REFUSED")
+        else:
+            raise AssertionError(name)
+    assert s.calls == []
+    src = open("src/serve/mcp_probe.py", encoding="utf-8").read()
+    assert "call_tool(CONNECT" not in src and "checked_call(session, CONNECT" not in src and "connectionString" not in src
+
+
+def test_schema_only_works_for_connect_and_list_connections_without_a_call():
+    s = conn_session(result("[]"))
+    for name, want in (("connect", "input schema of connect (2 properties):"), ("list-connections", "input schema of list-connections (0 properties):")):
+        lines = []
+        assert asyncio.run(P.probe(s, lines.append, tool=name, schema_only=True)) == 0
+        assert want in "\n".join(lines)
+    assert s.calls == []
+
+
+def test_ids_and_values_are_hidden_in_every_output_including_errors_and_id_keyed_results():
+    outputs = []
+    keyed = json.dumps({ID1: {"id": ID1, "connectionString": SECRET, "host": "h"}})
+    s = conn_session(result(keyed))
+    code, lines = conn_run(s)
+    outputs += lines
+    assert code == 0 and "connections found: 1" in lines and any("not shown" in ln for ln in lines)               # the id-keyed key is not shown
+    err = conn_session(result(json.dumps([{"id": ID1}])), final=result("failed for connection " + ID1 + " at " + SECRET, is_error=True))
+    code, lines = conn_run(err)
+    outputs += lines
+    assert code == 1 and lines[lines.index("tool error (scrubbed):") + 1] == "failed for connection <id> at <uri>"
+    lc_err = conn_session(result("denied " + SECRET, is_error=True))
+    code, lines = conn_run(lc_err)
+    outputs += lines
+    assert code == 1 and [c[0] for c in lc_err.calls] == ["list-connections"]
+    for st in (conn_session(result(json.dumps([{"id": ID1, "u": SECRET}]))), conn_session(result("[]"))):
+        outputs += conn_run(st)[1]
+    text = "\n".join(outputs)
+    assert ID1 not in text and ID2 not in text
     assert "mongodb+srv" not in text and ("mongo" + "db.net") not in text and "Sup3rSecretPw" not in text and "cluster-zz9" not in text
 
 

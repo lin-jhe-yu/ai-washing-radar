@@ -17,6 +17,11 @@ What the probe does (nothing else):
      description, scrubbed) and stops; it needs only list_tools;
   3. otherwise finds the chosen tool and checks that its input schema has the property names the call needs (an ASSUMPTION about the argument names:
      if one is missing, the probe prints the property names and types of that schema and stops without a call);
+     connection id: if the schema lists connectionId among its required properties (MongoDB MCP server 3.4.0 does for aggregate and count), the probe
+     first calls list-connections (no arguments; if that tool has required properties the probe prints their names and stops), prints "connections
+     found: N" and "result structure:" with key names only, and passes the id as connectionId when exactly one id was found. With no connection it
+     prints "no connection is listed; connect needs a decision by the owner" and the schema of connect and stops; with several it stops. The probe
+     never calls connect and never passes a connection string; an id is kept in memory only and is never printed;
        aggregate: database aiwr, collection sentences, pipeline [{"$match": {"section": "Business", "year": 2026}}, {"$count": "n"}];
        count:     database aiwr, collection sentences, query {"section": "Business", "year": 2026};
      and prints the count (expected 18470) and the elapsed seconds; nothing else of a successful result is printed. The count of the count tool is
@@ -29,8 +34,8 @@ Scrub of an error text: every mongodb:// or mongodb+srv:// URI, anything between
 environment, the launcher arguments and the result text of a successful call are never printed.
 A tool whose name contains none of find, aggregate, count or list is never called (the refusal is printed). Other error output is reduced to the
 exception class. Nothing is written to a file.
-Exit code: 0 count equals the expected value (or the schema was printed), 1 count differs or the tool reported an error, 2 tool or argument names
-differ, 3 setup or other failure, 4 timeout, 5 a child process was left.
+Exit code: 0 count equals the expected value (or the schema was printed), 1 count differs or the tool reported an error, 2 the probe cannot go on
+without a call (tool or argument names differ, no unique connection), 3 setup or other failure, 4 timeout, 5 a child process was left.
 """
 import argparse
 import asyncio
@@ -87,10 +92,12 @@ HOST_RE = re.compile(r"(?:[A-Za-z0-9-]+\.)*mongodb\.net", re.I)
 LONG_RE = re.compile(r"[A-Za-z0-9+/=_-]{30,}")
 
 
-def scrub_text(text, limit=ERROR_LIMIT):
+def scrub_text(text, limit=ERROR_LIMIT, hide=()):
     """Text that is safe to print: URIs, credentials in front of an @, mongodb.net host names and long key-like runs are replaced, whitespace is
-    collapsed, non-ASCII characters become ?, and the result is cut to limit characters."""
+    collapsed, non-ASCII characters become ?, and the result is cut to limit characters. Every string in hide (connection ids) becomes <id>."""
     t = str(text)
+    for h in sorted((str(x) for x in hide if x), key=len, reverse=True):
+        t = t.replace(h, "<id>")
     t = URI_RE.sub("<uri>", t)
     t = CRED_RE.sub("://<redacted>@", t)
     t = HOST_RE.sub("<host>", t)
@@ -180,6 +187,98 @@ def print_schema(tool, out=print):
     out("  required: " + (", ".join(str(r) for r in req) if isinstance(req, list) and req else "(none)"))
 
 
+ID_KEYS = ("connectionId", "id", "connection_id")
+SAFE_KEY_RE = re.compile(r"[A-Za-z][A-Za-z_]{0,39}")      # letters and underscores only: a key that holds digits or hyphens could be an id
+LIST_CONNECTIONS = "list-connections"
+CONNECT = "connect"
+
+
+def json_objects(text):
+    """All JSON objects and arrays in text: the whole text if it is JSON, otherwise every object or array found by scanning (first to last)."""
+    try:
+        whole = json.loads(text.strip())
+        if isinstance(whole, (dict, list)):
+            return [whole]
+    except ValueError:
+        pass
+    found, dec, i = [], json.JSONDecoder(), 0
+    while i < len(text):
+        if text[i] in "{[":
+            try:
+                obj, end = dec.raw_decode(text, i)
+            except ValueError:
+                i += 1
+                continue
+            if isinstance(obj, (dict, list)):
+                found.append(obj)
+            i = end
+        else:
+            i += 1
+    return found
+
+
+def collect(obj, ids, keys):
+    """Candidate ids (values of the keys in ID_KEYS, any depth) into ids and every key name into keys."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            keys.add(str(k))
+            if k in ID_KEYS and isinstance(v, (str, int)) and not isinstance(v, bool) and str(v):
+                ids.append(str(v))
+            collect(v, ids, keys)
+    elif isinstance(obj, list):
+        for v in obj:
+            collect(v, ids, keys)
+
+
+def parse_connections(res):
+    """(distinct ids in order of appearance, key names that are safe to print, number of key names not shown) from a list-connections result."""
+    ids, keys = [], set()
+    for t in result_texts(res):
+        for obj in json_objects(t):
+            collect(obj, ids, keys)
+    ids = list(dict.fromkeys(ids))
+    safe = sorted(k for k in keys if SAFE_KEY_RE.fullmatch(k) and k not in ids)
+    return ids, safe, len(keys) - len(safe)
+
+
+def find_tool(tools, name):
+    return next((t for t in tools if pick(t, "name") == name), None)
+
+
+async def connection_id(session, tools, out):
+    """Step connections. Returns (id or None, exit code or None): an id when exactly one connection is listed, otherwise a code and a stop."""
+    lc = find_tool(tools, LIST_CONNECTIONS)
+    if lc is None:
+        out(f"the tool {LIST_CONNECTIONS} is not in the list, so no connection id can be obtained; nothing was called")
+        return None, 2
+    required = input_schema(lc).get("required", [])
+    if isinstance(required, list) and required:
+        out(f"{LIST_CONNECTIONS} has required properties ({', '.join(scrub_text(r, 40) for r in required)}); stopped without a call")
+        return None, 2
+    res = await checked_call(session, LIST_CONNECTIONS, {}, out)
+    if pick(res, "is_error", "isError", default=False):
+        out(f"{LIST_CONNECTIONS} reported an error")
+        out("tool error (scrubbed):")
+        out(scrub_text(" ".join(result_texts(res))) or "(no text)")
+        return None, 1
+    ids, safe, hidden = parse_connections(res)
+    out(f"connections found: {len(ids)}")
+    out("result structure:")
+    out("  " + (", ".join(safe) if safe else "(no key names)") + (f" (+{hidden} key names not shown)" if hidden else ""))
+    if not ids:
+        out("no connection is listed; connect needs a decision by the owner")
+        c = find_tool(tools, CONNECT)
+        if c is None:
+            out(f"the tool {CONNECT} is not in the list")
+        else:
+            print_schema(c, out)
+        return None, 2
+    if len(ids) > 1:
+        out("several connections are listed; the probe does not choose one and stops without a call")
+        return None, 2
+    return ids[0], None
+
+
 async def probe(session, out=print, clock=time.monotonic, tool=TOOL_NAME, schema_only=False):
     """Steps 1 to 4 on an open session (a fake in the tests). Returns the exit code."""
     listing = await session.list_tools()
@@ -200,13 +299,21 @@ async def probe(session, out=print, clock=time.monotonic, tool=TOOL_NAME, schema
     if not all(a in props for a in CALL_ARGS[tool]):
         out(f"the argument names {list(CALL_ARGS[tool])} are an assumption and do not all exist; input schema of {tool} (property: type): {props}")
         return 2
+    arguments, cid = call_arguments(tool), None
+    required = input_schema(chosen).get("required", [])
+    if isinstance(required, list) and "connectionId" in required:
+        cid, code = await connection_id(session, tools, out)
+        if cid is None:
+            return code
+        arguments["connectionId"] = cid                       # kept in memory only; never printed
+    hide = [cid] if cid else []
     t0 = clock()
-    res = await checked_call(session, tool, call_arguments(tool), out)
+    res = await checked_call(session, tool, arguments, out)
     elapsed = clock() - t0
     if pick(res, "is_error", "isError", default=False):
         out(f"the tool reported an error; elapsed {elapsed:.2f} s")
         out("tool error (scrubbed):")
-        out(scrub_text(" ".join(result_texts(res))) or "(no text)")
+        out(scrub_text(" ".join(result_texts(res)), hide=hide) or "(no text)")
         return 1
     n = READERS[tool](res)
     if n is None:
