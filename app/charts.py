@@ -147,3 +147,22 @@ def chart22(long, height=440):
         color=alt.Color("series:N", scale=alt.Scale(domain=dom, range=[GREY, BLUE]), title=None, sort=dom),
         tooltip=["type", "series", "value"]).properties(width="container", height=height)
     return style(ch)
+
+
+YEAR_BLUES = ["#9ECAE1", "#6BAED6", "#3182BD", "#08519C", "#08306B"]   # light to dark, 2022 to 2026
+YEAR_DOMAIN = ["2022", "2023", "2024", "2025", "2026 (partial)"]
+
+
+def chart24(g, height=330):
+    """Figure 24: one dot per 10-K, x rank of R&D over revenue, y rank of specificity, ranks within the filing year; dashed diagonal where the ranks are equal."""
+    rank = alt.Scale(domain=[0, 1], nice=False)
+    ax = alt.Axis(values=[0, 0.25, 0.5, 0.75, 1], format=".2f", grid=True)
+    pts = alt.Chart(g).mark_circle(size=16, opacity=0.35).encode(
+        x=alt.X("rank_rd_over_revenue:Q", scale=rank, axis=ax, title="Rank of R&D over revenue within the filing year (0 = lowest, 1 = highest)"),
+        y=alt.Y("rank_specificity:Q", scale=rank, axis=ax, title="Rank of specificity of AI claims (0 to 1)"),
+        color=alt.Color("year:N", scale=alt.Scale(domain=YEAR_DOMAIN, range=YEAR_BLUES), title=None, sort=YEAR_DOMAIN,
+                        legend=alt.Legend(orient="top", title=None, symbolOpacity=1, symbolSize=90)),
+        tooltip=[alt.Tooltip("year:N", title="Filing year"), alt.Tooltip("n:Q", title="AI sentences (n)"), alt.Tooltip("gap:Q", title="Gap", format=".2f")])
+    diag = alt.Chart(pd.DataFrame({"a": [0.0, 1.0], "b": [0.0, 1.0]})).mark_line(strokeDash=[6, 4], color=SECOND, strokeWidth=1.5).encode(
+        x=alt.X("a:Q", scale=rank), y=alt.Y("b:Q", scale=rank))
+    return style(alt.layer(pts, diag).properties(width="container", height=height), "top")

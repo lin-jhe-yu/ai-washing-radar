@@ -67,9 +67,9 @@ def test_no_csv_has_sentence_text_company_name_or_cik():
     assert set(D.forbidden_columns(bad)) == {"text", "cik", "company_name"}
 
 
-def test_findings_parse_for_all_nine_figures_with_a_tag():
+def test_findings_parse_for_all_ten_figures_with_a_tag():
     f = D.load_findings()
-    assert sorted(f) == list(range(14, 23))
+    assert sorted(f) == list(range(14, 23)) + [24]
     for fig, (text, tag) in f.items():
         assert text and tag == "M", (fig, tag)
 
@@ -116,8 +116,8 @@ def test_streamlit_app_runs_without_an_exception():
     at = AppTest.from_file(APP_PATH, default_timeout=60).run()
     assert not at.exception, [e.value for e in at.exception]
     # st.navigation pages: AppTest has no public call for them; the page hash is the hash of the url path (streamlit.navigation.page).
-    paths = {"Home": "", "Data": "data", "Trends": "trends", "Gap and events": "gap-and-events", "The test": "the-test", "Q&A": "qa"}
-    assert list(paths) == D.PAGES == ["Home", "Data", "Trends", "Gap and events", "The test", "Q&A"]
+    paths = {"Home": "", "Data": "data", "Trends": "trends", "Gap and events": "gap-and-events", "The gap": "the-gap", "The test": "the-test", "Q&A": "qa"}
+    assert list(paths) == D.PAGES == ["Home", "Data", "Trends", "Gap and events", "The gap", "The test", "Q&A"]
     seen = {}
     for page, path in paths.items():
         at._page_hash = calc_hash(path)
@@ -136,6 +136,11 @@ def test_streamlit_app_runs_without_an_exception():
     assert "does not start at zero" in seen["Trends"] and "from 30 to 65 percent" in seen["Trends"]
     assert ">Figure 21<" in seen["The test"].replace("</span>", "<") or "Figure 21<span" in seen["The test"]
     assert "Figures 14, 17, 18<span" in seen["Data"] and "Figures 15, 16<span" in seen["Trends"]
+    assert 'class="pt">The gap<' in seen["The gap"] and "Figure 24<span" in seen["The gap"]
+    for word in ("No company names appear on this page.", "A high gap is not evidence that a claim is false: R&amp;D may be booked elsewhere and many points rest on few AI sentences.",
+                 "3,622 points; median 4 AI sentences per 10-K.", "Above the dashed diagonal the claims rank higher than the R&amp;D intensity"):
+        assert word in seen["The gap"], word
+    assert "No company names appear on this page." not in seen["The test"]
     for word in ("The dot is the estimate; the line is the 95 percent interval.", "The dashed line at 1 means no association.",
                  "The interval includes 1, so no association was detected.", "<td>2025</td><td>750</td><td>12</td>"):
         assert word in seen["The test"], word
@@ -188,7 +193,7 @@ def test_no_colour_in_the_css_or_in_the_chart_specs_is_red_or_green():
     src = open("app/streamlit_app.py", encoding="utf-8").read()
     colours = set(re.findall(r"#[0-9A-Fa-f]{6}\b", src))
     specs = [C.chart14(D.long14(D.load(14))), C.chart15(D.long15(D.load(15), "Business")), C.chart16(D.long16(D.load(16))), C.chart17(D.long17(D.load(17))),
-             C.chart19(D.long19(D.load(19))), C.chart20(D.long20(D.load(20), 12)), C.chart21(D.forest21(D.load(21))), C.chart22(D.long22(D.load(22)))]
+             C.chart19(D.long19(D.load(19))), C.chart20(D.long20(D.load(20), 12)), C.chart21(D.forest21(D.load(21))), C.chart22(D.long22(D.load(22))), C.chart24(D.scatter24(D.load(24)))]
     for ch in specs:
         colours |= set(re.findall(r"#[0-9A-Fa-f]{6}\b", json.dumps(ch.to_dict())))
     assert len(colours) > 15
@@ -199,7 +204,7 @@ def test_no_colour_in_the_css_or_in_the_chart_specs_is_red_or_green():
 def all_chart_specs():
     import charts as C
     return [C.chart14(D.long14(D.load(14))), C.chart15(D.long15(D.load(15), "Business")), C.chart16(D.long16(D.load(16))), C.chart17(D.long17(D.load(17))),
-            C.chart19(D.long19(D.load(19))), C.chart20(D.long20(D.load(20), 12)), C.chart21(D.forest21(D.load(21))), C.chart22(D.long22(D.load(22)))]
+            C.chart19(D.long19(D.load(19))), C.chart20(D.long20(D.load(20), 12)), C.chart21(D.forest21(D.load(21))), C.chart22(D.long22(D.load(22))), C.chart24(D.scatter24(D.load(24)))]
 
 
 def test_grey_is_only_used_for_no_ai_sentences_and_run_1():
@@ -254,8 +259,48 @@ def test_main_test_table_by_filing_year_equals_the_results_file():
 def test_every_chart_builds_a_vega_spec():
     import charts as C
     for ch in (C.chart14(D.long14(D.load(14))), C.chart15(D.long15(D.load(15), "MD&A")), C.chart16(D.long16(D.load(16))), C.chart17(D.long17(D.load(17))),
-               C.chart19(D.long19(D.load(19))), C.chart20(D.long20(D.load(20), 24)), C.chart21(D.forest21(D.load(21))), C.chart22(D.long22(D.load(22)))):
+               C.chart19(D.long19(D.load(19))), C.chart20(D.long20(D.load(20), 24)), C.chart21(D.forest21(D.load(21))), C.chart22(D.long22(D.load(22))), C.chart24(D.scatter24(D.load(24)))):
         assert ch.to_dict()["$schema"]
+
+
+def test_gap_scatter_csv_has_3622_points_and_no_identifying_columns():
+    df = D.load(24)
+    assert len(df) == 3622 and "3,622" in FACTS_TEXT
+    assert list(df.columns) == ["filing_year", "rank_specificity", "rank_rd_over_revenue", "gap", "n"]
+    for bad in ("accession", "cik", "name", "text", "sentence"):
+        assert not any(bad in str(c).lower() for c in df.columns), bad
+    assert D.forbidden_columns(df) == [] and D.long_text_columns(df) == []
+    assert df.notna().all().all()
+    assert sorted(df["filing_year"].unique()) == [2022, 2023, 2024, 2025, 2026]
+    assert df.groupby("filing_year").size().tolist() == [590, 647, 713, 795, 877]
+
+
+def test_gap_scatter_gap_identity_and_rank_ranges():
+    df = D.load(24)
+    assert (df["gap"] - (df["rank_specificity"] - df["rank_rd_over_revenue"])).abs().max() < 1e-9
+    for col in ("rank_specificity", "rank_rd_over_revenue"):
+        assert df[col].between(0, 1).all(), col
+    assert (df["n"] >= 1).all()
+
+
+def test_gap_scatter_tables_filter_by_year_and_report_counts():
+    df = D.load(24)
+    allp = D.scatter24(df)
+    assert len(allp) == 3622 and set(allp["year"]) == {"2022", "2023", "2024", "2025", "2026 (partial)"}
+    st = D.stats24(allp)
+    assert st["points"] == 3622 and st["median_n"] == 4.0 and round(st["above_pct"], 1) == 50.7
+    two = D.scatter24(df, [2022, 2023])
+    assert len(two) == 590 + 647 and D.stats24(two)["points"] == 1237
+    assert D.stats24(D.scatter24(df, [])) == {"points": 0, "median_n": None, "above_pct": None}
+    assert D.years24(df) == [2022, 2023, 2024, 2025, 2026]
+
+
+def test_gap_scatter_chart_has_a_dashed_diagonal_and_five_blue_years():
+    import json
+    import charts as C
+    spec = json.dumps(C.chart24(D.scatter24(D.load(24))).to_dict())
+    assert "strokeDash" in spec and "[6, 4]" in spec.replace("[6,4]", "[6, 4]")
+    assert len(C.YEAR_BLUES) == len(C.YEAR_DOMAIN) == 5 and "0.35" in spec
 
 
 def test_logo_files_are_plain_svg_without_external_references_or_scripts():

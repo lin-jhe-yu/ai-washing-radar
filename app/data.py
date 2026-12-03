@@ -16,7 +16,7 @@ PARTIAL_YEAR = 2026
 
 CSV_FILES = {14: "14_ai_sentences_per_10k.csv", 15: "15_labels_by_section_year.csv", 16: "16_concrete_share_by_year.csv",
              17: "17_xbrl_coverage.csv", 18: "18_rd_over_revenue.csv", 19: "19_gap_by_year.csv", 20: "20_events_after_10k.csv",
-             21: "21_main_test_odds_ratio.csv", 22: "22_qa_run1_run2.csv"}
+             21: "21_main_test_odds_ratio.csv", 22: "22_qa_run1_run2.csv", 24: "24_gap_scatter.csv"}
 # Columns each chart needs; a missing one stops the dashboard with a message.
 REQUIRED = {14: ["filing_year", "ten_ks_with_ai", "total_sentences", "p25", "median", "p75", "p95", "max"],
             15: ["section", "filing_year", "sentences", "concrete_share_pct", "vague_share_pct", "risk_share_pct"],
@@ -26,7 +26,8 @@ REQUIRED = {14: ["filing_year", "ten_ks_with_ai", "total_sentences", "p25", "med
             19: ["filing_year", "ten_ks", "gap_p25", "gap_median", "gap_p75", "spearman_rho"],
             20: ["group", "window_months", "filing_year", "eligible_10ks", "event", "events", "share_pct"],
             21: ["odds_ratio_per_0_1_gap", "ci_low", "ci_high", "ten_ks", "events"],
-            22: ["run", "type", "type_code", "questions", "correct", "wrong", "other"]}
+            22: ["run", "type", "type_code", "questions", "correct", "wrong", "other"],
+            24: ["filing_year", "rank_specificity", "rank_rd_over_revenue", "gap", "n"]}
 FORBIDDEN_NAMES = {"text", "sentence", "name", "cik", "company", "company_name", "title", "url", "accession"}
 
 
@@ -167,13 +168,14 @@ def qa_totals(df):
 
 # ------------------------------------------------------------------------------------------------------------------- redesign: pages, long tables
 
-PAGES = ["Home", "Data", "Trends", "Gap and events", "The test", "Q&A"]
+PAGES = ["Home", "Data", "Trends", "Gap and events", "The gap", "The test", "Q&A"]
 # Page headline (numbers must appear in the finding text of the listed figures; tests check this) and the figures each page uses.
 HEADLINES = {
     "Home": ("No association detected between the gap and a later Item 4.02 filing; the test has low power.", [21]),
     "Data": ("AI sentences per 10-K with at least one: median 2 (2022) to 9 (2026); 10-Ks with AI text 1308 (2022) to 3840 (2026).", [14, 17, 18]),
     "Trends": ("Concrete share in Business and MD&A after routing: all companies 57.0% (2022) to 48.4% (2026); the cause is not separated.", [15, 16]),
     "Gap and events": ("The gap is centred on zero by construction; event rates are similar for Item 4.02 and lower for NT 10-K and 10-K/A.", [19, 20]),
+    "The gap": ("One dot per 10-K: the rank of specificity against the rank of R&D over revenue; the two ranks are barely correlated (Spearman rho 0.087).", [24]),
     "The test": ("Odds ratio per 0.1 of gap 1.0507 [0.9612, 1.1458]; the interval includes 1.", [21]),
     "Q&A": ("Correct answers of 25: run 1 18, run 2 23.", [22]),
 }
@@ -229,6 +231,25 @@ def long22(df):
     g["type"] = [f"{t} (n={int(q)})" for t, q in zip(g["type"], g["questions"])]
     g["series"] = g["run"].map({"run 1": "Run 1", "run 2": "Run 2"})
     return g[["type", "series", "correct"]].rename(columns={"correct": "value"}).reset_index(drop=True)
+
+
+def scatter24(df, years=None):
+    """The points of figure 24 (one row per 10-K) for the chosen filing years (all years if None), with a text column 'year' for the colour."""
+    g = df if years is None else df[df["filing_year"].isin(list(years))]
+    g = g.copy()
+    g["year"] = g["filing_year"].map(year_label)
+    return g[["year", "filing_year", "rank_specificity", "rank_rd_over_revenue", "gap", "n"]].reset_index(drop=True)
+
+
+def years24(df):
+    return sorted(int(y) for y in df["filing_year"].unique())
+
+
+def stats24(g):
+    """Number of points, median number of AI sentences and share of points with gap above 0 for a filtered table (None values if it is empty)."""
+    if len(g) == 0:
+        return {"points": 0, "median_n": None, "above_pct": None}
+    return {"points": int(len(g)), "median_n": float(g["n"].median()), "above_pct": 100.0 * float((g["gap"] > 0).mean())}
 
 
 def forest21(df):

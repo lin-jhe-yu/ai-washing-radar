@@ -41,7 +41,7 @@ Other measured results: the concrete share among concrete and vague sentences in
 | `sample/gate2/` | two small Parquet files (about 54 KB, public SEC text) of the Gate 2 slice for the level 2 query below |
 | `docs/` | STATUS, FACTS (verified numbers), decisions (dated entries), RUNBOOK, ARCHITECTURE, LESSONS, labeling guideline and labels |
 | `docs/results/` | result files (floors, baselines, gap score, main test, ask it twice, Q&A and more) |
-| `docs/figures/` | figures 01 to 23 and `data/` with the CSV behind each of figures 14 to 22 |
+| `docs/figures/` | figures 01 to 24 and `data/` with the CSV behind each of figures 14 to 22 and 24 |
 | `data/` | git-ignored local data; not in the repository |
 
 `app/`, `dags/`, `infra/` and `notebooks/` hold only a placeholder file.
@@ -134,12 +134,13 @@ On this workload the cluster was slower than one machine at equal task slots, an
 
 ## Dashboard
 
-A minimal Streamlit dashboard shows figures 14 to 22 as charts on six pages, one screen each, with a light grey sidebar for navigation (st.navigation; the active page is a pale blue pill) and soft white cards on a light page:
+A minimal Streamlit dashboard shows figures 14 to 22 and 24 as charts on seven pages, one screen each, with a light grey sidebar for navigation (st.navigation; the active page is a pale blue pill) and soft white cards on a light page:
 
 - Home (Overview): five headline numbers, the key finding (forest plot) and what the project is and is not (not a fraud detector, not sentiment analysis, not a check of whether a claim is true).
 - Data: AI sentences per 10-K, XBRL coverage and R&D over revenue (figures 14, 17, 18).
 - Trends: labels by section and year, concrete share by year (figures 15, 16).
 - Gap and events: the gap by year, events after the 10-K (figures 19, 20).
+- The gap: one dot per 10-K of the main population, rank of R&D over revenue against rank of specificity, with a year filter (figure 24; no company names).
 - The test: the registered main test as a forest plot (figure 21).
 - Q&A: correct answers in two runs (figure 22).
 
@@ -155,7 +156,7 @@ The data loading is in `app/data.py` (no Streamlit import) and is tested by `tes
 ## Where the results are
 
 - `docs/results/*.md`: floors and baselines, LLM and student classifier, the claim-gap score (`gap_score.md`), the single main test (`gap_main_test.md`), the DuckDB check, `ask_it_twice.md`, `eda_findings.md`.
-- `docs/figures/`: figures 01 to 23; the CSV behind figures 14 to 22 is in `docs/figures/data/`.
+- `docs/figures/`: figures 01 to 24; the CSV behind figures 14 to 22 and 24 is in `docs/figures/data/`.
 - `docs/decisions.md`: dated entries with the reasoning and the pre-registrations (append only). `docs/FACTS.md`: every verified number with its status.
 
 ## Limits

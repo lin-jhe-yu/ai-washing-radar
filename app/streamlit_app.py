@@ -1,8 +1,8 @@
-"""Dashboard, visual style "B": six pages, one screen each, page #F5F5F7, soft white cards, a pale blue pill for the active navigation item.
+"""Dashboard, visual style "B": seven pages, one screen each, page #F5F5F7, soft white cards, a pale blue pill for the active navigation item.
 Reads only the CSV files in docs/figures/data and docs/results/eda_findings.md; needs no credentials and no network.
 
 Run from the repository root:  streamlit run app/streamlit_app.py
-Pages (st.navigation, sidebar): Home (Overview), Data (figures 14, 17, 18), Trends (15, 16), Gap and events (19, 20), The test (21), Q&A (22).
+Pages (st.navigation, sidebar): Home (Overview), Data (figures 14, 17, 18), Trends (15, 16), Gap and events (19, 20), The gap (24, one dot per 10-K), The test (21), Q&A (22).
 Each page: a title, a subtitle that states the finding (numbers checked against docs/results/eda_findings.md by the tests), a large chart in the left
 card, a takeaway card on the right (2:1 row, equal heights), an optional caution banner, and status badges at the bottom of the right card.
 The dashboard describes how specific AI claims are; it never says that a company is washing or committing fraud.
@@ -249,6 +249,33 @@ def page_gap():
     row(left, right)
 
 
+def page_the_gap():
+    fr, findings = load_all()
+    page_header("The gap")
+    years = D.years24(fr[24])
+
+    def left():
+        chosen = st.multiselect("Filing years", years, default=years, format_func=D.year_label, key="gap_years", label_visibility="collapsed")
+        g = D.scatter24(fr[24], chosen)
+        if len(g):
+            chart(C.chart24(g, height=360))
+        else:
+            md('<div class="note">Select at least one filing year.</div>')
+
+    def right():
+        g = D.scatter24(fr[24], st.session_state.get("gap_years", years))
+        stat = D.stats24(g)
+        md('<div class="ct">How to read</div>')
+        pts = f"{stat['points']:,} points; median {stat['median_n']:.0f} AI sentences per 10-K." if stat["points"] else "No points selected."
+        bullets(["A dot is one 10-K: the rank of R&D over revenue (x) against the rank of how specific its AI claims are (y), both within the filing year.",
+                 "Above the dashed diagonal the claims rank higher than the R&D intensity; below it the R&D intensity ranks higher.",
+                 pts])
+        banner("A high gap is not evidence that a claim is false: R&D may be booked elsewhere and many points rest on few AI sentences.", "caution")
+        md('<div class="note">No company names appear on this page.</div>')
+        badges("The gap", findings)
+    row(left, right)
+
+
 def page_test():
     fr, findings = load_all()
     m = D.main21(fr[21])
@@ -289,7 +316,7 @@ def page_qa():
 
 # (title, function, material icon, url path); Home is the default page and has an empty url path.
 PAGE_DEFS = [("Home", home, ":material/home:", ""), ("Data", page_data, ":material/database:", "data"), ("Trends", page_trends, ":material/trending_up:", "trends"),
-             ("Gap and events", page_gap, ":material/compare_arrows:", "gap-and-events"), ("The test", page_test, ":material/science:", "the-test"),
+             ("Gap and events", page_gap, ":material/compare_arrows:", "gap-and-events"), ("The gap", page_the_gap, ":material/scatter_plot:", "the-gap"), ("The test", page_test, ":material/science:", "the-test"),
              ("Q&A", page_qa, ":material/forum:", "qa")]
 
 
