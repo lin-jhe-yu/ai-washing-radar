@@ -95,8 +95,21 @@ STYLE = """<style>
 .st-key-astack button:disabled {opacity: 0.42;}
 .hint {font-size: 12px; line-height: 16px; color: #52606D; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
 .st-key-actions > [data-testid="stElementContainer"]:has(.hint) {flex: 1 1 0; min-width: 0; width: auto;}
-.st-key-askright > [data-testid="stLayoutWrapper"]:has(.st-key-askbox) {flex: 1 1 0; min-height: 0;}
-.st-key-askbox {height: 100%; overflow-y: auto; border: none; padding: 22px 0 22px 0; background: transparent; box-sizing: border-box; gap: 8px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);}
+.st-key-askright > [data-testid="stLayoutWrapper"]:has([class*="st-key-ask_msgs"]), .st-key-askright > [data-testid="stElementContainer"]:has([class*="st-key-ask_msgs"]) {flex: 1 1 0; min-height: 0;}
+.st-key-askright > [data-testid="stElementContainer"]:has([class*="st-key-ask_msgs"]) > div {height: 100%;}
+[class*="st-key-ask_msgs"] {height: 100%; overflow-y: auto; border: none; padding: 22px 0 22px 0; background: transparent; box-sizing: border-box; gap: 8px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);}
+.st-key-ask_earlier_row {align-items: center; flex-wrap: nowrap; gap: 8px; min-height: 24px; flex: none;}
+.st-key-ask_earlier_row [data-testid="stElementContainer"] {width: auto; flex: none;}
+.st-key-ask_earlier_toggle button {border: none; background: transparent; padding: 0; min-height: 22px; height: 22px; width: auto; font-size: 12px; color: #52606D; box-shadow: none;}
+.st-key-ask_earlier_toggle button:hover {color: #1F5F86; background: transparent;}
+.earliern {font-size: 11px; line-height: 16px; color: #6B7783; margin: 0;}
+.thinkcard {width: calc(100% - 64px); box-sizing: border-box; background: rgba(255,255,255,0.78); border: 1px solid rgba(255,255,255,0.95); border-left: 4px solid #9FB3C4; border-radius: 16px; box-shadow: 0 6px 20px rgba(31,45,61,0.08); padding: 10px 14px; font-size: 13px; line-height: 19px; color: #6B7783; display: flex; align-items: center; gap: 10px;}
+.thinkdots {display: inline-flex; gap: 4px;}
+.thinkdots i {width: 6px; height: 6px; border-radius: 50%; background: #9FB3C4; animation: thinkpulse 1.2s ease-in-out infinite;}
+.thinkdots i:nth-child(2) {animation-delay: 0.2s;}
+.thinkdots i:nth-child(3) {animation-delay: 0.4s;}
+@keyframes thinkpulse {0%, 80%, 100% {opacity: 0.25;} 40% {opacity: 1;}}
+@media (prefers-reduced-motion: reduce) {.thinkdots i {animation: none; opacity: 0.6;}}
 .urow {display: flex; justify-content: flex-end;}
 .upill {max-width: 90%; background: #DCEAF4; color: #1F5F86; border-radius: 16px; padding: 4px 14px; font-size: 12px; line-height: 18px; font-weight: 600;}
 [class*="st-key-msg_"] {width: calc(100% - 64px) !important; background: rgba(255,255,255,0.78); border: 1px solid rgba(255,255,255,0.95); border-left: 4px solid #9FB3C4; border-radius: 16px; box-shadow: 0 6px 20px rgba(31,45,61,0.08); padding: 10px 14px; gap: 6px;}
@@ -329,6 +342,11 @@ def on_example(question):
 def on_clear_chat():
     st.session_state["ask_messages"] = []
     st.session_state["open_boxes"] = {}
+    st.session_state["ask_show_earlier"] = False
+
+
+def toggle_earlier():
+    st.session_state["ask_show_earlier"] = not st.session_state.get("ask_show_earlier", False)
 
 
 def arrive():
@@ -449,12 +467,32 @@ def cost_html(cost):
     return f'<div class="menucost">Session cost {cost:.4f} of {E.SESSION_CAP_USD:.2f} USD</div>'
 
 
+THINKING_HTML = '<div class="thinkcard"><span class="thinkdots"><i></i><i></i><i></i></span><span>Thinking...</span></div>'
+
+
+def write_exchange(user_msg, compute, ui, idx):
+    """Writes the pill of a new exchange and a Thinking card at once, runs compute() and replaces the card by the answer (or by the error display when
+    compute raises). Returns [user message, assistant message]."""
+    show_message(user_msg, ui, idx)
+    slot = st.empty()
+    slot.markdown(THINKING_HTML, unsafe_allow_html=True)
+    try:
+        answer = compute()
+    except Exception as e:                                                       # never stay in the Thinking state; the type only, never the text
+        answer = {"role": "assistant", "kind": "text", "text": f"The answer could not be produced ({type(e).__name__}).", "elapsed": None}
+    slot.empty()
+    with slot.container():
+        show_message(answer, ui, idx + 1)
+    return [user_msg, answer]
+
+
 def render(ui):
     ss = st.session_state
     ss.setdefault("ask_messages", [])
     ss.setdefault("ask_cost", 0.0)
     ss.setdefault("last_action", "explain")
     ss.setdefault("open_boxes", {})
+    ss.setdefault("ask_show_earlier", False)
     arrive()
     st.markdown(STYLE, unsafe_allow_html=True)
     stt = E.status(session_cost=ss["ask_cost"])
@@ -502,27 +540,41 @@ def render(ui):
                     + ([f"Verify: {why['verify']}"] if why["verify"] else [])
                 ui.md(f'<div class="hint">{ui.esc(" ".join(hints)) if hints else "&nbsp;"}</div>')
                 st.button("Clear chat", key="ask_clear", on_click=on_clear_chat)
-            box = st.container(key="askbox")
+            slot = st.empty()                                                   # the message area is written later, with a key that holds the exchange count
             with st.container(key="askfoot"):
                 typed = st.chat_input("Ask a question about the selected dots", disabled=not on, key="ask_input")
     question = (typed or pending) if on else None
-    with box:
-        for i, m in enumerate(ss["ask_messages"]):
-            show_message(m, ui, i)
-        new = []
-        if chosen["action"]:
-            n = len(ids)
-            new.append({"role": "user", "text": f"{ACTION_LABELS[chosen['action']]} ({n} card{'s' if n != 1 else ''})"})
-            with st.spinner("Working..."):
-                new.append(run_action(chosen["action"], ids))
-        elif question:
-            new.append({"role": "user", "text": question})
-            with st.spinner("Asking..."):
-                new.append(run_question(question, ids))
-        for m in new:
-            show_message(m, ui, len(ss["ask_messages"]))
-            ss["ask_messages"].append(m)
-        if not ss["ask_messages"]:
+    msgs = ss["ask_messages"]
+    n_before = len(msgs) // 2
+    new_user = None
+    if chosen["action"]:
+        n = len(ids)
+        new_user = {"role": "user", "text": f"{ACTION_LABELS[chosen['action']]} ({n} card{'s' if n != 1 else ''})"}
+        compute = lambda: run_action(chosen["action"], ids)
+    elif question:
+        new_user = {"role": "user", "text": question}
+        compute = lambda: run_question(question, ids)
+    if new_user:
+        ss["ask_show_earlier"] = False                                          # every new exchange closes the fold
+    earlier_n = n_before if new_user else max(n_before - 1, 0)
+    new = []
+    with slot.container(key=f"ask_msgs_{n_before + (1 if new_user else 0)}"):
+        if earlier_n >= 1:
+            opened = bool(ss.get("ask_show_earlier"))
+            with st.container(horizontal=True, key="ask_earlier_row"):
+                st.button("Earlier", key="ask_earlier_toggle", on_click=toggle_earlier)
+                ui.md(f'<div class="earliern">{"hide" if opened else earlier_n}</div>')
+            if opened:
+                upto = len(msgs) if new_user else len(msgs) - 2
+                for i in range(upto):
+                    show_message(msgs[i], ui, i)
+        if new_user:
+            new = write_exchange(new_user, compute, ui, len(msgs))
+            msgs.extend(new)
+        elif msgs:
+            for i in (len(msgs) - 2, len(msgs) - 1):
+                show_message(msgs[i], ui, i)
+        else:
             ui.md(f'<div class="emptycap">{ui.esc(EMPTY_CAPTION)}</div>')
             with st.container(horizontal=True, key="chips"):
                 for i, q in enumerate(EXAMPLES):

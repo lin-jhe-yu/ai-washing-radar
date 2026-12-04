@@ -191,7 +191,7 @@ def test_streamlit_app_runs_without_an_exception():
     assert "height: 32px" in abtn and "min-width: 32px" in abtn and "padding: 0 8px" in abtn and "border-radius: 16px" in abtn                         # round 32 px action buttons
     assert ap.count("flex: 1 1 0; min-width: 0; height: var(--askh);") == 2 and "flex: 3 1 0" not in ap and "flex: 2 1 0" not in ap                   # the two columns have equal weight
     assert not hasattr(AP2, "reset_connection") and "st-key-more" not in ap
-    box = ap.split(".st-key-askbox {")[1].split("}")[0]
+    box = ap.split('[class*="st-key-ask_msgs"] {')[1].split("}")[0]
     assert "mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%)" in box and "-webkit-mask-image" in box and "padding: 22px 0 22px 0" in box   # fade at the top and the bottom
     blue = [l for l in ap.split("\n") if "st-key-astack" in l and ("#4F8CB0" in l or "#1F5F86" in l)]
     assert not [l for l in blue if "border" in l.split("{")[1] and "#1F5F86" in l.split("{")[1].split("border")[1].split(";")[0]]       # no blue outline rule at rest
@@ -658,6 +658,121 @@ def test_format_explain_text_splits_the_three_labels_and_leaves_other_text_uncha
     partial = "Title: Status: M Explanation: only these two labels."
     assert AP.format_explain_text(partial) == [partial]
     assert AP.format_explain_text("Title: Explanation: x Caveats: y Status: M") == ["Title: Explanation: x Caveats: y Status: M"]
+
+
+def _seed_exchanges(n):
+    msgs = []
+    for k in range(n):
+        msgs += [{"role": "user", "text": f"Question {k}"}, {"role": "assistant", "kind": "text", "text": f"Answer {k}", "steps": [{"function": "f", "arguments": {}, "mcp_tool": None, "elapsed": None}], "elapsed": 0.5}]
+    return msgs
+
+
+def _pills(at):
+    return [m.value for m in at.markdown if 'class="upill"' in m.value]
+
+
+def _fake_enabled(AP, AE, run_action=None, show_message=None):
+    saved = (AP.abilities, AE.status, AP.run_action, AP.show_message)
+    AP.abilities = lambda cost: (True, True, {"model": None, "verify": None})
+    AE.status = lambda session_cost=0.0: {"enabled": True, "reason": ""}
+    if run_action:
+        AP.run_action = run_action
+    if show_message:
+        AP.show_message = show_message
+    return saved
+
+
+def test_the_conversation_shows_only_the_latest_exchange_and_folds_the_earlier_ones():
+    if not streamlit_available():
+        print("SKIP test_the_conversation_shows_only_the_latest_exchange_and_folds_the_earlier_ones: streamlit is not installed")
+        return
+    saved = _without_keys()
+    try:
+        for n in (0, 1):
+            at = _ask_test({"ask_messages": _seed_exchanges(n)})
+            assert not [b for b in at.button if b.key == "ask_earlier_toggle"], n
+        at = _ask_test({"ask_messages": _seed_exchanges(3)})
+        ctl = [b for b in at.button if b.key == "ask_earlier_toggle"]
+        assert len(ctl) == 1 and ctl[0].label == "Earlier"
+        assert len(_pills(at)) == 1 and "Question 2" in _pills(at)[0]
+        assert any('class="earliern">2<' in m.value for m in at.markdown)
+        assert not at.session_state["ask_show_earlier"]
+        at.button(key="ask_earlier_toggle").click().run()
+        assert at.session_state["ask_show_earlier"] is True
+        ctl = [b for b in at.button if b.key == "ask_earlier_toggle"]
+        assert len(ctl) == 1 and ctl[0].label == "Earlier"                                        # constant label and key
+        pills = _pills(at)
+        assert [("Question %d" % k) in pills[k] for k in range(3)] == [True] * 3 and len(pills) == 3        # time order, the latest last
+        at.button(key="ran_1").click().run()                                                      # What it ran keeps the fold state
+        assert at.session_state["ask_show_earlier"] is True and len(_pills(at)) == 3
+        at.button(key="ask_earlier_toggle").click().run()
+        assert at.session_state["ask_show_earlier"] is False and len(_pills(at)) == 1 and len(at.session_state["ask_messages"]) == 6
+        at.button(key="ask_earlier_toggle").click().run()
+        at.button(key="ask_clear").click().run()                                                  # Clear chat: no exchange, closed fold
+        assert at.session_state["ask_messages"] == [] and at.session_state["ask_show_earlier"] is False and not [b for b in at.button if b.key == "ask_earlier_toggle"]
+    finally:
+        _restore(saved)
+
+
+def test_a_new_exchange_closes_the_fold_writes_the_pill_first_and_survives_a_failing_action():
+    if not streamlit_available():
+        print("SKIP test_a_new_exchange_closes_the_fold_writes_the_pill_first_and_survives_a_failing_action: streamlit is not installed")
+        return
+    from streamlit.testing.v1 import AppTest
+    from streamlit.util import calc_hash
+    import ask_engine as AE
+    import ask_page as AP
+    saved = _without_keys()
+    events = []
+    orig_show = AP.show_message
+
+    def spy_show(m, ui, idx):
+        events.append(("show", m["role"], idx))
+        return orig_show(m, ui, idx)
+
+    def fake_action(action, ids):
+        events.append(("answer",))
+        import streamlit as st
+        st.session_state["ask_cost"] = st.session_state["ask_cost"] + 0.0013
+        return {"role": "assistant", "kind": "explain", "text": "ok", "cost": 0.0013, "elapsed": 0.5}
+    orig = _fake_enabled(AP, AE, fake_action, spy_show)
+    try:
+        at = AppTest.from_file(APP_PATH, default_timeout=60)
+        at._page_hash = calc_hash("ask")
+        at.run()
+        at.session_state["ctx_ids"] = ["sentences_total"]
+        at.session_state["ctx_dirty"] = True
+        at.session_state["ask_messages"] = _seed_exchanges(2)
+        at.session_state["ask_show_earlier"] = True
+        at.run()
+        assert len(_pills(at)) == 2                                                                 # open: both shown
+        events.clear()
+        at.button(key="act_explain").click().run()
+        assert not at.exception, [e.value for e in at.exception]
+        assert at.session_state["ask_show_earlier"] is False and len(at.session_state["ask_messages"]) == 6   # a new exchange closes the fold
+        i_pill, i_ans = events.index(("show", "user", 4)), events.index(("answer",))
+        i_card = events.index(("show", "assistant", 5))
+        assert i_pill < i_ans < i_card, events                                                      # the pill is written before the answer is computed
+        assert len(_pills(at)) == 1 and "Explain (1 card)" in _pills(at)[0]
+        assert "Session cost 0.0013 of 0.50 USD" in " ".join(m.value for m in at.markdown)         # the cost of the same run is unchanged
+        assert "Thinking..." not in " ".join(m.value for m in at.markdown)                         # the placeholder is gone
+        def boom(action, ids):
+            raise RuntimeError("secret detail")
+        AP.run_action = boom
+        at.button(key="act_explain").click().run()
+        assert not at.exception, [e.value for e in at.exception]
+        msgs = at.session_state["ask_messages"]
+        assert len(msgs) == 8 and msgs[-1]["text"] == "The answer could not be produced (RuntimeError)." and "secret" not in msgs[-1]["text"]
+        assert "Thinking..." not in " ".join(m.value for m in at.markdown)
+    finally:
+        AP.abilities, AE.status, AP.run_action, AP.show_message = orig
+        _restore(saved)
+    src = open(os.path.join(os.path.dirname(APP_PATH), "ask_page.py"), encoding="utf-8").read()
+    assert 'key=f"ask_msgs_{' in src and '[class*="st-key-ask_msgs"]' in src and "st-key-askbox" not in src and "st.expander" not in src
+    ap = AP.STYLE
+    assert "prefers-reduced-motion: reduce) {.thinkdots i {animation: none" in ap and "@keyframes thinkpulse" in ap
+    box = ap.split('[class*="st-key-ask_msgs"] {')[1].split("}")[0]
+    assert "transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%" in box and "padding: 22px 0 22px 0" in box
 
 
 def test_the_cost_in_the_info_popover_includes_the_answer_of_the_same_run():
