@@ -131,12 +131,13 @@ def test_streamlit_app_runs_without_an_exception():
         assert not at.exception, (page, [e.value for e in at.exception])
         seen[page] = " ".join(m.value for m in at.markdown)
         assert not at.sidebar.markdown, page                                   # no sidebar content: the dock replaces it
+        assert "eyebrow" not in seen[page].replace(".eyebrow", ""), page        # no small label above the headline on any page
         assert ".st-key-dock" in seen[page] and (page in ("Overview", "Sentences", "Ask") or 'class="pt"' in seen[page]), page
         assert page in ("Overview", "Sentences", "Ask") or 'class="bd bd-M"' in seen[page], page      # these pages show no figure badge
     at._page_hash = calc_hash("ask")                                           # back on Ask (the loop ended on another page) for the widget checks below
     at.run()
     assert "A higher claim gap shows no association with later Item 4.02 filings. 145,414 sentences, 12,342 10-Ks, one registered test." in seen["Overview"]
-    assert 'class="headline">AI claims are getting less concrete.<' in seen["Overview"] and 'class="eyebrow">Overview<' in seen["Overview"]
+    assert 'class="headline">AI claims are getting less concrete.<' in seen["Overview"]
     for word in ("145,414", "12,342", "3,622", "19.3% to 72.3%", "Concrete share (percent): 57.0% to 48.4%", "No association detected: 1.05 [0.96, 1.15]",
                  "only large associations could have been detected", "fixed panel of 654 companies", "source: docs/FACTS.md and docs/decisions.md",
                  "one registered test"):
@@ -173,8 +174,8 @@ def test_streamlit_app_runs_without_an_exception():
     import ask_page as AP
     for q in AP.EXAMPLES:                                                                      # the empty state shows the three example questions and the caption
         assert q in labels, q
-    assert len(AP.EXAMPLES) == 3 and AP.EMPTY_CAPTION in ask and AP.EMPTY_CAPTION == "Click dots on the radar, then press an action. Or type a question."
-    assert AP.LEDE == "Click a dot, or a page name for its whole sector, then press an action. The model never sees sentence text." and AP.LEDE in ask
+    assert len(AP.EXAMPLES) == 3 and AP.EMPTY_CAPTION in ask and AP.EMPTY_CAPTION == "Click dots on the radar, or a page name for the whole sector, then use an action. Or type a question."
+    assert not hasattr(AP, "LEDE") and 'class="lede"' not in ask                                 # no muted line under the Ask headline
     assert "Sector = page. Inner ring: the number can be recomputed (Verify). Outer ring: recorded result. A dot is a card, never a company." in ask
     assert "Experimental. Not evaluated like the main Q&amp;A. Session cost 0.0000 of 0.50 USD." in ask
     code = (ask + open(os.path.join(os.path.dirname(APP_PATH), "ask_page.py"), encoding="utf-8").read()).lower()
@@ -494,7 +495,7 @@ def test_the_css_has_the_five_spacing_tokens_and_the_stage_spacing_rules():
     for token in ("--sp-1: 8px", "--sp-2: 12px", "--sp-3: 16px", "--sp-4: 24px", "--sp-5: 32px"):
         assert token in src, token
     assert "clamp(0px, calc((100vh - 700px) / 4), 56px)" in src and "@media (max-height: 700px)" in src
-    assert "padding: 20px 24px" in src and "clamp(250px, calc(75vh - 226px), 460px)" in src and "height: 80px" in src
+    assert "padding: 20px 24px" in src and "clamp(250px, calc(75vh - 202px), 460px)" in src and "height: 80px" in src
     assert "margin: var(--sp-1) auto var(--sp-5) auto" in src          # eyebrow to headline and headline to lede 8 px, lede to the first panel 32 px
 
 
@@ -507,6 +508,181 @@ def test_the_overview_has_no_hard_coded_chart_width_and_fills_its_panels():
     assert body.count("fill=True") >= 4 and "height=\"stretch\"" in src
     charts = open("app/charts.py", encoding="utf-8").read()
     assert 'height="container" if fill else height' in charts and 'width="container"' in charts
+
+
+def _ask_test(extra_state=None):
+    """An AppTest on the Ask page in the Not enabled state (no key, no connection string); extra_state is set after the first run."""
+    from streamlit.testing.v1 import AppTest
+    from streamlit.util import calc_hash
+    at = AppTest.from_file(APP_PATH, default_timeout=60)
+    at._page_hash = calc_hash("ask")
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    for k, v in (extra_state or {}).items():
+        at.session_state[k] = v
+    if extra_state:
+        at.run()
+        assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+def _without_keys():
+    saved = {k: os.environ.pop(k, None) for k in ("GEMINI_API_KEY", "MDB_MCP_CONNECTION_STRING")}
+    return saved
+
+
+def _restore(saved):
+    for k, v in saved.items():
+        if v is not None:
+            os.environ[k] = v
+
+
+def test_the_ask_actions_have_constant_keys_and_labels_and_the_right_disabled_state():
+    if not streamlit_available():
+        print("SKIP test_the_ask_actions_have_constant_keys_and_labels_and_the_right_disabled_state: streamlit is not installed")
+        return
+    import ask_engine as AE
+    import ask_page as AP
+    saved = _without_keys()
+    try:
+        keys = ["act_explain", "act_insight", "act_limits", "act_verify"]
+        labels = ["Explain", "Insight", "Limits", "Verify"]
+
+        def acts(at):
+            return [(b.key, b.label, b.disabled) for b in at.button if b.key in keys]
+        at = _ask_test({"ctx_ids": [], "ctx_dirty": True})
+        a = acts(at)
+        assert [k for k, _, _ in a] == keys and [l for _, l, _ in a] == labels
+        assert all(d for _, _, d in a)                                                      # no dot selected: all four disabled
+        at = _ask_test({"ctx_ids": ["sentences_total", "main_population", "concrete_share", "p0_2024"], "ctx_dirty": True})
+        a = {k: d for k, _, d in acts(at)}
+        assert a["act_insight"] is True                                                      # 4 dots: Insight takes up to 3
+        assert AE.INSIGHT_LIMIT_TEXT in " ".join(m.value for m in at.markdown) or a["act_insight"]
+        assert a["act_explain"] and a["act_limits"]                                          # Not enabled: the model actions are disabled
+        mcp_here = importlib.util.find_spec("mcp") is not None
+        assert a["act_verify"] == (not mcp_here)                                             # Verify stays active (when mcp and the launcher exist)
+        before = acts(at)
+        at.session_state["last_action"] = "limits"
+        at.run()
+        assert [(k, l) for k, l, _ in acts(at)] == [(k, l) for k, l, _ in before]           # an action used does not change keys or labels
+        assert at.session_state["last_action"] == "limits"
+        assert AP.ACTION_ICONS == {"explain": ":material/info:", "insight": ":material/lightbulb:", "limits": ":material/warning:", "verify": ":material/check_circle:"}
+    finally:
+        _restore(saved)
+
+
+def test_the_last_used_action_is_in_front_and_explain_is_the_default():
+    if not streamlit_available():
+        print("SKIP test_the_last_used_action_is_in_front_and_explain_is_the_default: streamlit is not installed")
+        return
+    import ask_page as AP
+    saved = _without_keys()
+    try:
+        at = _ask_test()
+        text = " ".join(m.value for m in at.markdown)
+        assert "st-key-act_explain {z-index: 4;}" in text and "st-key-act_verify {z-index: 4;}" not in text
+        assert at.session_state["last_action"] == "explain"
+        at = _ask_test({"last_action": "verify"})
+        text = " ".join(m.value for m in at.markdown)
+        assert "st-key-act_verify {z-index: 4;}" in text and "st-key-act_explain {z-index: 4;}" not in text
+        assert AP.last_action_style("nonsense") == AP.last_action_style("explain")
+        css = AP.last_action_style("insight")
+        assert "#4F8CB0" in css and "box-shadow" in css and css.count("st-key-act_insight") == 2
+    finally:
+        _restore(saved)
+
+
+def test_what_it_ran_is_a_session_toggle_and_there_is_no_expander_on_the_ask_page():
+    if not streamlit_available():
+        print("SKIP test_what_it_ran_is_a_session_toggle_and_there_is_no_expander_on_the_ask_page: streamlit is not installed")
+        return
+    saved = _without_keys()
+    try:
+        msgs = [{"role": "user", "text": "Verify (1 card)"},
+                {"role": "assistant", "kind": "verify", "rows": [{"card": "Sentences", "shown": "145,414", "recomputed": "145,414", "result": "Match"}],
+                 "ran": [("Sentences", [{"fn": "count_sentences", "args": {"year": 2026}, "seconds": 0.5}])], "statuses": {}, "elapsed": 1.2}]
+        at = _ask_test({"ask_messages": msgs})
+        assert not at.get("expander"), "no st.expander on the Ask page"
+        assert [b.label for b in at.button if b.key == "ran_1"] == ["What it ran"]
+        assert not at.session_state["open_boxes"].get("ran_1")
+        text = " ".join(m.value for m in at.markdown)
+        assert 'class="ranbox"' not in text and 'class="upill"' in text and "1.2 s" in text and " - 1.2 s" in text
+        at.button(key="ran_1").click().run()
+        assert at.session_state["open_boxes"]["ran_1"] is True
+        text = " ".join(m.value for m in at.markdown)
+        assert 'class="ranbox"' in text and "count_sentences" in text
+        assert not at.get("expander")
+        at.button(key="ran_1").click().run()
+        assert at.session_state["open_boxes"]["ran_1"] is False
+    finally:
+        _restore(saved)
+    src = open(os.path.join(os.path.dirname(APP_PATH), "ask_page.py"), encoding="utf-8").read()
+    assert "st.expander" not in src and ".expander(" not in src
+
+
+def test_the_cost_in_the_footer_includes_the_answer_of_the_same_run():
+    if not streamlit_available():
+        print("SKIP test_the_cost_in_the_footer_includes_the_answer_of_the_same_run: streamlit is not installed")
+        return
+    from streamlit.testing.v1 import AppTest
+    from streamlit.util import calc_hash
+    import ask_engine as AE
+    import ask_page as AP
+    saved = _without_keys()
+    orig = (AP.abilities, AE.status, AP.run_action)
+
+    def fake_action(action, ids):
+        import streamlit as st
+        st.session_state["ask_cost"] = st.session_state["ask_cost"] + 0.0013
+        return {"role": "assistant", "kind": "explain", "text": "ok", "cost": 0.0013, "elapsed": 0.5}
+    try:
+        AP.abilities = lambda cost: (True, True, {"model": None, "verify": None})
+        AE.status = lambda session_cost=0.0: {"enabled": True, "reason": ""}
+        AP.run_action = fake_action
+        at = AppTest.from_file(APP_PATH, default_timeout=60)
+        at._page_hash = calc_hash("ask")
+        at.run()
+        at.session_state["ctx_ids"] = ["sentences_total"]
+        at.session_state["ctx_dirty"] = True
+        at.run()
+        assert "Session cost 0.0000 of 0.50 USD." in " ".join(m.value for m in at.markdown)
+        at.button(key="act_explain").click().run()
+        assert not at.exception, [e.value for e in at.exception]
+        text = " ".join(m.value for m in at.markdown)
+        assert "0.0013 USD" in text and "Session cost 0.0013 of 0.50 USD." in text          # the card and the footer show the same, in the same run
+        assert at.session_state["last_action"] == "explain"
+        assert [b.label for b in at.button if b.key.startswith("act_")] == ["Explain", "Insight", "Limits", "Verify"]
+    finally:
+        AP.abilities, AE.status, AP.run_action = orig
+        _restore(saved)
+
+
+def test_the_dock_shows_the_page_name_inside_the_highlight_for_the_active_item_only():
+    if not streamlit_available():
+        print("SKIP test_the_dock_shows_the_page_name_inside_the_highlight_for_the_active_item_only: streamlit is not installed")
+        return
+    from streamlit.testing.v1 import AppTest
+    from streamlit.util import calc_hash
+    import re
+    src = open("app/streamlit_app.py", encoding="utf-8").read()
+    widths = dict(re.findall(r'"([A-Za-z ]+)": (\d+)', re.search(r"DOCK_W = \{(.*?)\}", src).group(1)))
+    assert set(widths) == {"Overview", "Data", "Trends", "The gap", "Sentences", "Evidence", "Ask"}
+    assert 'padding: 0 14px 0 12px; gap: 8px' in src and "font-size: 13px; line-height: 18px; font-weight: 600" in src
+    saved = _without_keys()
+    try:
+        at = AppTest.from_file(APP_PATH, default_timeout=60).run()
+        for name, path in (("Overview", ""), ("Data", "data"), ("The gap", "the-gap"), ("Ask", "ask")):
+            at._page_hash = calc_hash(path)
+            at.run()
+            text = " ".join(m.value for m in at.markdown)
+            assert f"--hw: {widths[name]}px" in text, name                                  # the highlight is as wide as the active item with its name
+            on = [p for p in at.get("page_link") if p.proto.icon.startswith(":material/") and p.proto.label == name]
+            assert len(on) == 1
+        at._page_hash = calc_hash("the-test")
+        at.run()
+        assert "--hw: 48px" in " ".join(m.value for m in at.markdown)                       # a page that is not in the dock: no wide highlight
+    finally:
+        _restore(saved)
 
 
 if __name__ == "__main__":

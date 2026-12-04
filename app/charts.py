@@ -190,7 +190,7 @@ def chart24(g, height=330):
 RADAR_DOMAIN = 1.32
 
 
-def radar_chart(selected_ids, badges=None, size=400, doc=None):
+def radar_chart(selected_ids, badges=None, size=330, doc=None):
     """The context radar of the Ask page: a fixed square (show it with width="content"; the axes must stay equal). Layers: base circle, three rings
     (the inner two dashed), six sector separators, page names (field page_id, a selection named "name"), beams to the selected dots, dots (field card_id,
     a selection named "dot"), value labels and badges. The selected look comes from the data, not from the Vega selection. No card names (they touch)."""

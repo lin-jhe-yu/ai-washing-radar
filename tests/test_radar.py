@@ -128,6 +128,21 @@ def test_beams_exist_only_for_selected_ids_and_start_at_the_centre():
         assert (r["x0"], r["y0"]) == (0.0, 0.0) and (r["x"], r["y"]) == (pos[r["card_id"]]["x"], pos[r["card_id"]]["y"])
 
 
+def test_the_radar_default_size_is_330_and_the_marks_are_plain():
+    import inspect
+    sys.path.insert(0, "app")
+    import charts as C
+    assert inspect.signature(C.radar_chart).parameters["size"].default == 330
+    spec = C.radar_chart(["rho"], {"rho": "match"}).to_dict()
+    assert spec["width"] == 330 and spec["height"] == 330
+    marks = set()
+    for layer in spec["layer"]:
+        m = layer["mark"]
+        marks.add(m["type"] if isinstance(m, dict) else m)
+    assert marks <= {"circle", "line", "rule", "text"}, marks                    # no icons, images or other decoration on the radar
+    assert not re.search(r"red|green|#d62728|#2ca02c", str(spec).lower().replace("recomputed", "").replace("registered", ""))
+
+
 def test_the_module_is_ascii_without_streamlit_or_network_code():
     for path in ("app/radar.py", "app/radar_probe.py", "app/dock_probe.py"):
         assert open(path, encoding="utf-8").read().isascii(), path

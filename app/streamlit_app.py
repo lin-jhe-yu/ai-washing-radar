@@ -122,8 +122,7 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [da
 [data-testid="stMainBlockContainer"] {padding: 28px 50px 90px 50px; max-width: 1280px;}
 .st-key-logo {position: fixed; top: 20px; left: 24px; z-index: 50; width: auto !important; height: 32px;}
 .st-key-logo img {display: block; width: 32px; height: 32px;}
-.eyebrow {font-size: 12px; line-height: 16px; letter-spacing: 3px; text-transform: uppercase; color: #52606D; font-weight: 600; text-align: center; margin-top: clamp(0px, calc((100vh - 700px) / 4), 56px);}
-.headline {font-size: 44px; line-height: 52px; font-weight: 700; letter-spacing: -0.6px; color: #1F2933; text-align: center; margin-top: var(--sp-1);}
+.headline {font-size: 44px; line-height: 52px; font-weight: 700; letter-spacing: -0.6px; color: #1F2933; text-align: center; margin-top: clamp(0px, calc((100vh - 700px) / 4), 56px);}
 .lede {font-size: 16px; line-height: 23px; color: #3E4C59; text-align: center; max-width: 980px; margin: var(--sp-1) auto var(--sp-5) auto;}
 @media (max-height: 700px) {.lede {margin-bottom: var(--sp-4);}
   [data-testid="stMainBlockContainer"]:has(.st-key-askcols) {padding-top: 18px;}
@@ -141,10 +140,10 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [da
 .st-key-ovrow {flex: 0 0 auto;}
 .st-key-ovrow [data-testid="stHorizontalBlock"] {align-items: stretch; gap: var(--sp-4);}
 .st-key-ovrow [data-testid="stColumn"] > [data-testid="stVerticalBlock"], .st-key-ovrow [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {flex: 1 1 auto; display: flex; flex-direction: column; height: 100%;}
-.st-key-ovrow [class*="st-key-panel_"] {flex: 1 1 auto; height: clamp(250px, calc(75vh - 226px), 460px); gap: var(--sp-2); display: flex; flex-direction: column;}
+.st-key-ovrow [class*="st-key-panel_"] {flex: 1 1 auto; height: clamp(250px, calc(75vh - 202px), 460px); gap: var(--sp-2); display: flex; flex-direction: column;}
 .st-key-ovrow [class*="st-key-panel_"] [data-testid="stMarkdownContainer"] {margin-bottom: 0 !important;}
 .st-key-ovrow [class*="st-key-panel_"] .note {margin: 0;}
-@media (max-height: 700px) {.st-key-ovrow [class*="st-key-panel_"] {height: max(250px, calc(100vh - 389px));}}
+@media (max-height: 700px) {.st-key-ovrow [class*="st-key-panel_"] {height: max(250px, calc(100vh - 365px));}}
 [data-testid="stMarkdownContainer"]:has(> .lede), [data-testid="stMarkdownContainer"]:has(> .numbers), [data-testid="stMarkdownContainer"]:has(> .src) {margin-bottom: 0 !important;}
 .st-key-ovrow [class*="st-key-panel_"] > [data-testid="stElementContainer"]:has([data-testid="stVegaLiteChart"]) {flex: 1 1 0; min-height: 0; height: auto; display: flex; flex-direction: column;}
 .st-key-ovrow [class*="st-key-panel_"] [data-testid="stFullScreenFrame"], .st-key-ovrow [class*="st-key-panel_"] [data-testid="stFullScreenFrame"] > div {flex: 1 1 auto; min-height: 0; height: 100%; width: 100%;}
@@ -152,17 +151,24 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [da
 .st-key-dock {position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); width: auto !important; height: 60px; padding: 0 10px; gap: 6px; align-items: center; justify-content: center; flex-wrap: nowrap; flex-direction: row; box-sizing: border-box; z-index: 100;
               background: rgba(255,255,255,0.74); border: 1px solid rgba(255,255,255,0.9); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.16), 0 1px 3px rgba(0,0,0,0.08); backdrop-filter: blur(14px);}
 .st-key-dock > [data-testid="stLayoutWrapper"], .st-key-dock [data-testid="stElementContainer"], .st-key-dock [data-testid="stPageLink"] {margin: 0; padding: 0; width: 48px; flex: none;}
+.st-key-dock {--hw: 48px; --hx: 0px;}
 .st-key-dock > [data-testid="stLayoutWrapper"]:has(.st-key-dock_ask, .st-key-dock_on_ask) {width: 61px;}
+.st-key-dock > [data-testid="stLayoutWrapper"]:has([class*="st-key-dock_on_"]) {width: calc(var(--hw) + var(--hx)) !important;}
+.st-key-dock > [data-testid="stLayoutWrapper"] {transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);}
+[class*="st-key-dock_"]:not(.st-key-dock_ind) {transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);}
 [class*="st-key-dock_"] {box-sizing: content-box; width: 48px !important; min-width: 48px; height: 44px; flex: none; padding: 0; margin: 0; gap: 0;}
 .st-key-dock_ask, .st-key-dock_on_ask {margin-left: 6px; padding-left: 6px; border-left: 1px solid #D5DAE0;}
 .st-key-dock a[data-testid="stPageLink-NavLink"] {display: flex; width: 48px; height: 44px; padding: 0; margin: 0; gap: 0; justify-content: center; align-items: center; border-radius: 12px; box-sizing: border-box; background: transparent; color: #3E4C59; text-decoration: none; transition: color 0.3s;}
 .st-key-dock a [data-testid="stMarkdownContainer"], .st-key-dock a p {display: none;}
-.st-key-dock a [data-testid="stIconMaterial"] {font-size: 22px; margin: 0; color: inherit;}
+.st-key-dock a [data-testid="stIconMaterial"] {font-size: 22px; margin: 0; color: inherit; flex: none;}
+.st-key-dock [class*="st-key-dock_on_"] {width: var(--hw) !important;}
+.st-key-dock [class*="st-key-dock_on_"] a[data-testid="stPageLink-NavLink"] {width: var(--hw); padding: 0 14px 0 12px; gap: 8px; justify-content: flex-start; overflow: hidden;}
+.st-key-dock [class*="st-key-dock_on_"] a [data-testid="stMarkdownContainer"], .st-key-dock [class*="st-key-dock_on_"] a p {display: block; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; margin: 0; color: inherit;}
 .st-key-dock [class*="st-key-dock_on_"] a[data-testid="stPageLink-NavLink"] {background: transparent !important; color: #1F5F86 !important;}
 .st-key-dock [class*="st-key-dock_"]:not(.st-key-dock_ind) {position: relative; z-index: 1;}
-.st-key-dock > [data-testid="stLayoutWrapper"]:has(.st-key-dock_ind) {position: absolute; top: 7px; left: 10px; width: 48px; height: 44px; z-index: 0; pointer-events: none;
+.st-key-dock > [data-testid="stLayoutWrapper"]:has(.st-key-dock_ind) {position: absolute; top: 7px; left: 10px; width: var(--hw); height: 44px; z-index: 0; pointer-events: none;
               transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;}
-.st-key-dock .st-key-dock_ind {box-sizing: border-box; width: 48px !important; height: 44px; border-radius: 13px; background: rgba(79,140,176,0.20); border: 1px solid rgba(31,95,134,0.28);
+.st-key-dock .st-key-dock_ind {box-sizing: border-box; width: 100% !important; height: 44px; border-radius: 13px; background: rgba(79,140,176,0.20); border: 1px solid rgba(31,95,134,0.28);
               box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 2px 8px rgba(31,95,134,0.12); backdrop-filter: blur(6px); animation: indfade 0.3s ease-out;}
 @keyframes indfade {from {opacity: 0;} to {opacity: 1;}}
 .st-key-dockslot {gap: 0; height: 0; min-height: 0;}
@@ -252,8 +258,9 @@ def link(name):
         st.page_link(PAGE_OBJS[name], label=name)
 
 
-def stage_head(eyebrow, headline, lede):
-    md(f'<div class="eyebrow">{esc(eyebrow)}</div><div class="headline">{esc(headline)}</div><div class="lede">{esc(lede)}</div>')
+def stage_head(headline, lede=""):
+    """The headline of a Stage page and, when given, one muted line under it (no small label above the headline)."""
+    md(f'<div class="headline">{esc(headline)}</div>' + (f'<div class="lede">{esc(lede)}</div>' if lede else ""))
 
 
 def numbers(items):
@@ -262,6 +269,7 @@ def numbers(items):
 
 
 DOCK_PAD, DOCK_STEP, DOCK_ASK_EXTRA = 10, 54, 13        # padding, item width plus gap, and the Ask item's margin, border and padding (the separator)
+DOCK_W = {"Overview": 109, "Data": 80, "Trends": 94, "The gap": 101, "Sentences": 117, "Evidence": 108, "Ask": 74}   # px: width of the active item (icon and name), measured in the browser
 
 
 def dock_left(current):
@@ -275,10 +283,12 @@ def dock_left(current):
 
 def dock(current):
     """The floating dock, written once in the entry file after the page has run: one persistent highlight element (dock_ind) whose left value is set in an
-    injected style block, and one page link per item (icon only, the name is the tooltip). The separator before Ask is the left border of the Ask item in CSS."""
+    injected style block, and one page link per item (icon only; the active item also shows its name). The separator before Ask is the left border of the Ask item in CSS."""
     left = dock_left(current)
-    st.markdown(f'<style>.st-key-dock > [data-testid="stLayoutWrapper"]:has(.st-key-dock_ind) {{left: {DOCK_PAD if left is None else left}px; opacity: {0 if left is None else 1};}}</style>',
-                unsafe_allow_html=True)
+    width = DOCK_W.get(current, 48)
+    extra = DOCK_ASK_EXTRA if current == "Ask" else 0
+    st.markdown(f'<style>.st-key-dock {{--hw: {width}px; --hx: {extra}px;}} .st-key-dock > [data-testid="stLayoutWrapper"]:has(.st-key-dock_ind) '
+                f'{{left: {DOCK_PAD if left is None else left}px; opacity: {0 if left is None else 1};}}</style>', unsafe_allow_html=True)
     with st.container(horizontal=True, key="dock"):
         with st.container(key="dock_ind"):
             st.markdown("<span></span>", unsafe_allow_html=True)
@@ -300,7 +310,7 @@ def overview():
     long16 = D.long16(fr[16])
     two = long16[long16["series"].isin(["All companies", "Fixed panel"])].reset_index(drop=True)
     allc = two[two["series"] == "All companies"]["value"].tolist()
-    stage_head("Overview", "AI claims are getting less concrete.",
+    stage_head("AI claims are getting less concrete.",
                f"A higher claim gap shows no association with later Item 4.02 filings. {sentences:,} sentences, {tenks:,} 10-Ks, one registered test.")
     with st.container(key="ovrow"):
         left, right = st.columns(2, gap="medium")
