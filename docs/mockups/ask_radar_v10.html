@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ask page v10 (mock-up)</title>
+<style>
+  :root { --bg: #E9ECEF; --text: #1F2933; --muted: #52606D; --chip: #FFFFFF; --chipb: #D5DAE0; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #15191D; --text: #E8ECEF; --muted: #A9B4BD; --chip: #1E2328; --chipb: #333A41; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; font-size: 15px; line-height: 22px; }
+  h1 { font-size: 22px; line-height: 30px; margin: 0 0 4px; font-weight: 600; }
+  .sub { color: var(--muted); margin: 0 0 12px; font-size: 14px; line-height: 20px; max-width: 1000px; }
+  .controls { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; flex-wrap: wrap; }
+  .controls .label { color: var(--muted); font-size: 12px; margin: 0 2px 0 8px; min-width: 70px; }
+  .controls button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; cursor: pointer; border: 1px solid var(--chipb); background: var(--chip); color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+  .controls button svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .controls button.on { background: #1F5F86; border-color: #1F5F86; color: #FFFFFF; }
+  .holder { position: relative; margin-top: 10px; }
+  .stage { width: 1280px; transform-origin: top left; position: relative; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.10), 0 12px 32px rgba(0,0,0,0.12); }
+  [data-p], [data-b], [data-g], [data-q], [data-clear], [data-chat], [data-inp] { cursor: pointer; }
+
+  .sf { width: 1280px; position: relative; color: #1F2933; text-align: center;
+    background: radial-gradient(900px 520px at 85% -10%, #D8EAF6 0%, rgba(216,234,246,0) 70%), radial-gradient(700px 420px at 0% 110%, #E6EEF4 0%, rgba(230,238,244,0) 70%), #FAFAFB; }
+  .logo { position: absolute; left: 24px; top: 20px; width: 32px; height: 32px; }
+  .eyebrow { position: absolute; left: 0; right: 0; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: #52606D; font-weight: 600; }
+  .sf h2 { position: absolute; left: 0; right: 0; margin: 0; font-size: 44px; line-height: 52px; font-weight: 700; letter-spacing: -0.6px; }
+  .lede { position: absolute; left: 50%; transform: translateX(-50%); width: 980px; font-size: 16px; line-height: 23px; color: #3E4C59; }
+  .gp { position: absolute; background: rgba(255,255,255,0.86); border: 1px solid rgba(255,255,255,0.95); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.11); text-align: left; padding: 18px 24px; overflow: hidden; }
+  .mockmark { position: absolute; right: 16px; bottom: 4px; font-size: 11px; line-height: 14px; color: #8A8F98; z-index: 5; }
+
+  /* persistent dock with a sliding highlight */
+  .dock { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); height: 58px; padding: 0 10px; display: flex; align-items: center; z-index: 30;
+    background: rgba(255,255,255,0.74); border: 1px solid rgba(255,255,255,0.9); border-radius: 22px; box-shadow: 0 10px 34px rgba(31,45,61,0.16), 0 1px 3px rgba(0,0,0,0.08); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .dock .ind { position: absolute; top: 7px; height: 42px; border-radius: 13px; z-index: 0; pointer-events: none;
+    background: rgba(79,140,176,0.20); border: 1px solid rgba(31,95,134,0.28); box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), 0 4px 14px rgba(31,95,134,0.14);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+  .dock.hop .ind { background: #1F5F86; border-color: #1F5F86; box-shadow: none; transition: none; }
+  .dock.noanim .ind { transition: none; }
+  .dock i { position: relative; z-index: 1; width: 48px; height: 44px; margin: 0 1px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #3E4C59; font-style: normal; transition: color 0.3s ease; }
+  .dock i svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .dock i.on { color: #1F5F86; }
+  .dock.hop i.on { color: #FFFFFF; }
+  .dock i.ask { margin-left: 8px; width: 52px; }
+  .dock .sepl { width: 1px; height: 26px; background: #D5DAE0; margin-left: 5px; }
+
+  /* tooltip card */
+  #tip { position: absolute; z-index: 40; pointer-events: none; display: none; width: 250px; background: rgba(255,255,255,0.96); border: 1px solid #E3E7EB; border-radius: 14px; box-shadow: 0 12px 34px rgba(31,45,61,0.22); padding: 10px 12px; text-align: left; font-size: 12px; line-height: 17px; color: #1F2933; }
+  #tip b { display: block; font-size: 13px; margin-bottom: 2px; }
+  #tip .v { font-size: 20px; line-height: 24px; font-weight: 700; color: #1F5F86; letter-spacing: -0.4px; }
+  #tip .k { color: #52606D; }
+  #tip .tg { display: inline-block; margin-top: 4px; font-size: 10px; line-height: 15px; padding: 0 7px; border-radius: 999px; background: #DCEAF4; color: #1F5F86; font-weight: 700; }
+  #tip .tg.n { background: #EEF1F4; color: #52606D; }
+
+  /* radar */
+  .base { position: absolute; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.96) 0%, rgba(228,240,248,0.88) 58%, rgba(210,229,242,0.82) 100%); box-shadow: 0 14px 40px rgba(31,45,61,0.12), inset 0 0 0 1px rgba(255,255,255,0.7); }
+  .sweep { position: absolute; border-radius: 50%; pointer-events: none; background: conic-gradient(from 0deg, rgba(31,95,134,0) 0deg, rgba(31,95,134,0) 290deg, rgba(31,95,134,0.20) 360deg); animation: spin 9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes ping { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.6); opacity: 0; } }
+  @keyframes swept { 0% { opacity: 0; transform: scale(1); } 1.5% { opacity: 0.9; } 12% { opacity: 0; transform: scale(2.4); } 100% { opacity: 0; transform: scale(1); } }
+  @keyframes flow { to { stroke-dashoffset: -16; } }
+  .ping, .swept { transform-box: fill-box; transform-origin: center; }
+  .ping { animation: ping 2.4s ease-out infinite; }
+  .swept { animation: swept 9s linear infinite; }
+  .beam { animation: flow 1.2s linear infinite; }
+  @media (prefers-reduced-motion: reduce) { .sweep, .ping, .swept, .beam { animation: none; } }
+  .sec path { transition: fill 0.2s ease; }
+  .sec:hover path { fill: rgba(31,95,134,0.11); }
+  .sec text { transition: fill 0.2s ease; }
+  .sec:hover text { fill: #1F5F86; }
+
+  .conv { position: absolute; text-align: left; }
+  .ctxrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 26px; }
+  .ctxrow .cl { font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 700; color: #52606D; margin-right: 2px; }
+  .cchip { display: inline-flex; align-items: center; font-size: 12px; line-height: 18px; padding: 2px 10px; border-radius: 999px; background: #DCEAF4; color: #1F5F86; white-space: nowrap; }
+  .hintl { font-size: 11px; line-height: 15px; color: #6B7783; min-height: 15px; margin-top: 3px; }
+  .acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .qchip { display: inline-block; font-size: 12px; font-weight: 600; line-height: 18px; padding: 4px 14px; border-radius: 999px; background: #EEF3F7; color: #1F5F86; border: 1px solid #DCEAF4; }
+  .qchip.off { opacity: 0.42; cursor: default; }
+  .small { font-size: 12px; line-height: 17px; color: #52606D; }
+  .msgs { overflow: auto; margin-top: 10px; padding-right: 4px; }
+  .urow { text-align: right; }
+  .um { display: inline-block; max-width: 90%; margin: 0 0 6px auto; padding: 3px 12px; border-radius: 999px; background: #DCEAF4; color: #1F5F86; font-size: 12px; font-weight: 600; }
+  .am { background: rgba(255,255,255,0.78); border: 1px solid rgba(255,255,255,0.95); border-radius: 16px; box-shadow: 0 6px 20px rgba(31,45,61,0.08); padding: 10px 14px; margin-bottom: 12px; font-size: 13px; line-height: 19px; }
+  .am .meta { margin-top: 4px; font-size: 11px; color: #52606D; }
+  .am ul { margin: 2px 0; padding-left: 18px; }
+  .am table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 17px; margin: 2px 0; }
+  .am th { text-align: left; color: #52606D; font-weight: 600; padding: 3px 6px; border-bottom: 1px solid #D5DAE0; }
+  .am td { padding: 4px 6px; border-bottom: 1px solid #E3E9EE; }
+  .res { font-weight: 700; } .res.m { color: #1F5F86; } .res.n { color: #52606D; }
+  .ib { padding: 4px 0 8px; border-bottom: 1px solid #DCE3E9; margin-bottom: 6px; }
+  .ib:last-of-type { border-bottom: 0; margin-bottom: 0; }
+  .ibh { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+  .lab { font-size: 11px; letter-spacing: 0.3px; text-transform: uppercase; color: #52606D; font-weight: 700; margin-top: 4px; }
+  .amb { background: #FFF4D6; color: #7A5200; border-radius: 10px; padding: 6px 10px; margin: 4px 0; }
+  .amb .lab { color: #7A5200; margin-top: 0; text-transform: none; letter-spacing: 0; }
+  .pl { color: #1F5F86; font-weight: 600; font-size: 12px; }
+  .empty { margin-top: 26px; }
+  .empty .ex { display: inline-block; font-size: 12px; line-height: 17px; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,0.8); border: 1px solid #DCEAF4; color: #1F5F86; margin: 0 6px 8px 0; box-shadow: 0 2px 8px rgba(31,45,61,0.06); max-width: 330px; }
+  .banner { border-radius: 12px; background: #FFF4D6; color: #7A5200; font-size: 12px; line-height: 17px; padding: 6px 12px; margin-top: 8px; }
+  .inpwrap { position: absolute; right: 0; bottom: 0; height: 46px; border-radius: 23px; background: rgba(255,255,255,0.94); border: 1px solid #D5DAE0; box-shadow: 0 6px 20px rgba(31,45,61,0.14); display: flex; align-items: center; overflow: hidden; transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .inpwrap .ic { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: #1F5F86; }
+  .inpwrap .ic svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .inpwrap .tx { flex: 1; font-size: 13px; color: #8A8F98; white-space: nowrap; overflow: hidden; }
+  .inpwrap .go { width: 32px; height: 32px; margin-right: 6px; border-radius: 50%; background: #1F5F86; color: #FFF; text-align: center; line-height: 32px; font-size: 15px; flex: none; }
+  .src { position: absolute; font-size: 11px; color: #6B7783; line-height: 16px; text-align: left; }
+
+  .notes { max-width: 1000px; margin-top: 20px; font-size: 14px; line-height: 21px; }
+  .notes h2 { font-size: 16px; margin: 0 0 6px; font-weight: 600; }
+  .notes ul { margin: 0 0 12px; padding-left: 20px; }
+  .notes li { margin-bottom: 4px; }
+
+  /* ---- polish additions ---- */
+  .qchip { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .qchip svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .stage.pout .qchip { background: #FFFFFF; border: 1px solid #C9D3DC; color: #2F3B46; }
+  .stage.pout .qchip.vf { border-color: #1F5F86; color: #1F5F86; }
+  .stage.pout .qchip:not(.off):hover { background: #F1F6FA; }
+  .sepv { width: 1px; height: 18px; background: #D5DAE0; margin: 0 4px; }
+  .stage.band .am { border-left: 4px solid #9FB3C4; }
+  .stage.band .am.v { border-left-color: #1F5F86; }
+  .stage.band .am.i { border-left-color: #C98A12; }
+  .rl { color: #6B7783; text-decoration: underline; cursor: pointer; }
+  .ranb { margin-top: 6px; background: #F1F5F8; border-radius: 8px; padding: 6px 10px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 16px; color: #44566A; }
+  .info { display: inline-flex; width: 16px; height: 16px; border-radius: 50%; border: 1px solid #9AA8B4; color: #52606D; font-size: 10px; font-weight: 700; align-items: center; justify-content: center; cursor: pointer; margin-right: 4px; font-style: italic; }
+  .info:hover { border-color: #1F5F86; color: #1F5F86; }
+  .pop { position: absolute; z-index: 20; background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; box-shadow: 0 12px 34px rgba(31,45,61,0.20); padding: 10px 12px; font-size: 12px; line-height: 17px; color: #1F2933; }
+  .pop b { display: block; font-size: 12px; margin-bottom: 3px; }
+  .mi { padding: 7px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .mi:hover { background: #EEF3F7; }
+  .more { cursor: pointer; letter-spacing: 2px; padding: 0 4px; border-radius: 6px; }
+  .more:hover { background: #EEF3F7; }
+  .ex { cursor: pointer; }
+  .ex:hover { background: #FFFFFF; border-color: #4F8CB0; }
+
+  .sug { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding-top: 6px; }
+  .sug > .small:first-child { margin-right: 2px; }
+  .stage.pout .qchip.vf { background: #FFFFFF; }
+
+  .qchip { gap: 0; padding: 5px 9px; }
+  .qchip svg { width: 15px; height: 15px; }
+  .qchip .lb { display: inline-block; max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; margin-left: 0;
+    transition: max-width 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, margin-left 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+  .qchip:not(.off):hover .lb, .qchip:not(.off):focus-visible .lb, .stage.vlabel .qchip.vf .lb { max-width: 140px; opacity: 1; margin-left: 6px; }
+  .stage.vlabel .qchip.vf.off .lb { opacity: 0.6; }
+  @media (prefers-reduced-motion: reduce) { .qchip .lb { transition: none; } }
+
+  .stackbar { display: inline-flex; align-items: center; padding: 2px 0; }
+  .stackbar .qchip { position: relative; margin-left: -18px; transition: margin-left 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease; }
+  .stackbar .qchip:nth-child(1) { margin-left: 0; z-index: 4; }
+  .stackbar .qchip:nth-child(2) { z-index: 3; }
+  .stackbar .qchip:nth-child(3) { z-index: 2; }
+  .stackbar .qchip:nth-child(4) { z-index: 1; }
+  .stackbar .qchip:hover, .stackbar .qchip:focus-visible { z-index: 6; }
+  .stackbar:not(.alloff):hover .qchip:not(:nth-child(1)), .stackbar:not(.alloff):focus-within .qchip:not(:nth-child(1)), .stage.flat .stackbar .qchip:not(:nth-child(1)) { margin-left: 6px; }
+  .stackbar .qchip.vf { box-shadow: -2px 0 0 #FAFAFB; }
+  @media (prefers-reduced-motion: reduce) { .stackbar .qchip { transition: none; } }
+
+  .dock i .dl { display: none; font-style: normal; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .dock i.on { width: auto; padding: 0 14px 0 12px; gap: 8px; }
+  .dock i.on .dl { display: inline; }
+  .dock i.ask.on { width: auto; }
+  .stackbar .qchip.top { z-index: 5; }
+  .stage.pout .stackbar .qchip.top:not(.off) { border-color: #4F8CB0; box-shadow: 0 2px 8px rgba(31,95,134,0.18); }
+
+  .am { margin-right: 64px; }
+
+  .info { width: 24px; height: 24px; margin-right: 6px; font-size: 13px; font-style: normal; font-weight: 600; line-height: 1; padding-bottom: 1px; box-sizing: border-box; }
+  .qchip { height: 32px; min-width: 32px; padding: 0 8px; box-sizing: border-box; justify-content: flex-start; }
+  .qchip svg { width: 16px; height: 16px; flex: none; }
+  .acts { align-items: center; }
+  .msgs { padding-bottom: 22px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
+</style>
+</head>
+<body>
+<h1>Ask page v10 (mock-up)</h1>
+<p class="sub">Changes against v9: radar and conversation each take half of the page (the conversation column is 580 px instead of 470); the context "i" and the four action buttons are true circles with the icon centred, on one line; the "..." menu with Reset connection is gone (session cost moved into the "i" popover); the bottom of the conversation fades out instead of being cut off.</p>
+<div class="controls" id="ctl">
+  <span class="label">Window height</span><button data-h="640">640</button><button data-h="760" class="on">760</button><button data-h="920">920</button>
+  <span class="label">State</span><button data-en="1" class="on">Enabled</button><button data-en="0">Not enabled</button>
+  <span class="label">Conversation</span><button data-conv="empty" class="on">Empty</button><button data-conv="example">Example</button>
+</div>
+<div class="controls" id="ctl2">
+  <span class="label">Dock highlight</span><button data-dm="slide" class="on">Slide (translucent)</button><button data-dm="hop">Solid hop (today)</button>
+  <span class="label">Input icon</span><span id="inpIcons"></span>
+  <span class="label">Dock Ask icon</span><span id="dockIcons"></span>
+</div>
+<div class="controls" id="ctl3"><span class="label">Compare</span><button data-tg="flat">Actions always spread (v5)</button></div>
+<div class="holder" id="holder"><div class="stage pout band" id="stage"><div id="view"></div><div class="dock" id="dock"></div><div id="tip"></div></div></div>
+
+<div class="notes">
+  <h2>What is different in v10</h2>
+  <ul>
+    <li><b>Half and half.</b> The radar is centred in the left half (radius at most 220, which is the real 440 px chart); the conversation column starts at the middle of the page and is 580 px wide at a 1280 px window.</li>
+    <li><b>Alignment.</b> The "i" next to CONTEXT is a 24 px circle with an upright, centred "i". The four action buttons are 32 px circles (before: ovals); at rest the icon is exactly in the middle of its circle, and when you point at one it widens to the right without moving the icon.</li>
+    <li><b>No "..." menu.</b> Reset connection is not on the page any more. The session cost is now the second-to-last line of the "i" popover, above the sentence that Ask is not evaluated like the main Q&amp;A.</li>
+    <li><b>Fade.</b> The bottom 22 px of the conversation fade out, so a long answer is not cut off by a hard edge.</li>
+    <li><b>Correction.</b> The line under the radar still said "its icon is the one in the dock" from the version that was dropped; it now reads "Sector = page." again.</li>
+  </ul>
+</div>
+
+<script>
+const ICONS = {
+  home: '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>',
+  data: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>',
+  trends: '<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg>',
+  gap: '<svg viewBox="0 0 24 24"><circle cx="7" cy="16" r="1.6"/><circle cx="11" cy="11" r="1.6"/><circle cx="15" cy="14" r="1.6"/><circle cx="18" cy="7" r="1.6"/><path d="M4 20h16M4 4v16"/></svg>',
+  sent: '<svg viewBox="0 0 24 24"><path d="M5 6h14M5 11h14M5 16h9"/><circle cx="18" cy="17" r="3"/><path d="m20.5 19.5 2 2"/></svg>',
+  qa: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/><circle cx="12" cy="12" r="9"/></svg>'
+};
+const ASKICONS = {
+  q: ['Bubble with ?', '<svg viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>'],
+  two: ['Two bubbles', '<svg viewBox="0 0 24 24"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></svg>'],
+  spark: ['Bubble with sparkle', '<svg viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M12 7.5l1.1 2.9 2.9 1.1-2.9 1.1L12 15.5l-1.1-2.9L8 11.5l2.9-1.1z"/></svg>'],
+  search: ['Magnifier with sparkle', '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.9-4.9"/><path d="M10.5 7.8l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/></svg>'],
+  pen: ['Pen (today)', '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>']
+};
+const AI = {
+  explain: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  insight: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>',
+  limits: '<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+  verify: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>'
+};
+const LOGO_INNER = '<rect width="64" height="64" rx="14" fill="#1F5F86"/><path d="M32 32 L52.67 24.48 A22 22 0 0 0 39.52 11.33 Z" fill="#BFE0F2" fill-opacity="0.6"/><g fill="none" stroke="#FFFFFF"><circle cx="32" cy="32" r="22" stroke-width="3.5" opacity="0.7"/><circle cx="32" cy="32" r="11" stroke-width="3.5" opacity="0.9"/></g><rect x="38.6" y="17.4" width="8" height="8" rx="1.5" fill="#FFFFFF"/>';
+const LOGO = '<svg class="logo" viewBox="0 0 64 64" aria-hidden="true">' + LOGO_INNER + '</svg>';
+const PAGES = [['home', 'Overview'], ['data', 'Data'], ['trends', 'Trends'], ['gap', 'The gap'], ['sent', 'Sentences'], ['qa', 'Evidence']];
+const PN = Object.fromEntries(PAGES);
+const FONT = 'font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif"';
+const YRS = ['2022', '2023', '2024', '2025', '2026*'];
+
+function forest(w, h) {
+  const l = 24, r = w - 24, sx = v => l + (v - 0.90) / 0.30 * (r - l), y = h / 2 - 6, txt = '#52606D';
+  let ticks = '';
+  [0.90, 0.95, 1.00, 1.05, 1.10, 1.15, 1.20].forEach(v => { ticks += '<text x="' + sx(v) + '" y="' + (h - 6) + '" text-anchor="middle" font-size="12" fill="' + txt + '">' + v.toFixed(2) + '</text>'; });
+  return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" ' + FONT + '>' + ticks + '<line x1="' + sx(1) + '" x2="' + sx(1) + '" y1="6" y2="' + (h - 26) + '" stroke="#52606D" stroke-dasharray="5 4" opacity="0.8"/><line x1="' + sx(0.9612) + '" x2="' + sx(1.1458) + '" y1="' + y + '" y2="' + y + '" stroke="#1F5F86" stroke-width="4" stroke-linecap="round"/><circle cx="' + sx(1.0507) + '" cy="' + y + '" r="8" fill="#1F5F86"/><text x="' + sx(1) + '" y="' + (y - 22) + '" text-anchor="middle" font-size="12" fill="' + txt + '">1 = no association</text></svg>';
+}
+function lineChart(W, H, series, o) {
+  const l = 36, r = o.r || 130, t = 10, b = 26;
+  const sx = i => l + i / 4 * (W - l - r), sy = v => t + (o.hi - v) / (o.hi - o.lo) * (H - t - b);
+  let g = '';
+  o.ticks.forEach(v => { const y = sy(v); g += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '" stroke="#EEF1F4"/><text x="' + (l - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" fill="#52606D">' + v + '</text>'; });
+  YRS.forEach((y, i) => { g += '<text x="' + sx(i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" fill="#52606D">' + y + '</text>'; });
+  const ends = series.map(s => ({ s, y: sy(s.d[4]) })).sort((a, b2) => a.y - b2.y);
+  for (let i = 1; i < ends.length; i++) { if (ends[i].y - ends[i - 1].y < 16) ends[i].y = ends[i - 1].y + 16; }
+  let body = '';
+  series.forEach(s => {
+    const p = s.d.map((v, i) => (i ? 'L' : 'M') + sx(i).toFixed(1) + ' ' + sy(v).toFixed(1)).join(' ');
+    body += '<path d="' + p + '" fill="none" stroke="' + s.c + '" stroke-width="' + (s.w || 2.6) + '" ' + (s.dash ? 'stroke-dasharray="' + s.dash + '"' : '') + ' stroke-linecap="round"/><circle cx="' + sx(4) + '" cy="' + sy(s.d[4]) + '" r="4.5" fill="' + s.c + '"/>';
+  });
+  ends.forEach(e => { body += '<text x="' + (sx(4) + 12) + '" y="' + (e.y + 4) + '" font-size="13" font-weight="600" fill="' + e.s.c + '">' + e.s.n + '</text>'; });
+  return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" ' + FONT + '>' + g + body + '</svg>';
+}
+const S_ALL = { n: 'All companies 48.4%', d: [57.0, 56.7, 54.0, 51.4, 48.4], c: '#1F5F86', w: 3 };
+const S_FIX = { n: 'Fixed panel 52.5%', d: [59.1, 57.8, 56.1, 54.7, 52.5], c: '#4F8CB0', w: 2.6, dash: '6 4' };
+
+const RV = { sentences_total: '145,414', main_population: '3,622', ai_per_10k: '2 to 9', rd_coverage: '42.1%', rd_ratio: '0.139', concrete_share: '57 to 48%', rho: '0.087', p0_2024: '0.5675', odds_ratio: '1.05', business_2026: '18,470', generative: '10,435', qa_run2: '18, 23', ask_twice: '15/15' };
+const FACTS = [
+  { id: 'sentences_total', g: 'home', rl: 'AI sentences', title: 'AI sentences', value: '145,414', recipe: 'count_sentences()', recheck: '145,414', caveats: ['AI-related sentences of the 10-K sections Business, MD&A and Risk Factors', '2026 is a partial year'], explain: 'All AI-related sentences found in the three sections of the 10-Ks of filing years 2022 to 2026.' },
+  { id: 'main_population', g: 'home', rl: 'Population', title: '10-Ks in the main population', value: '3,622', recipe: 'count_company_years(main_population=true)', recheck: '3,622', caveats: ['Operating companies with an AI sentence in Business or MD&A, R&D not negative and revenue positive'], explain: 'The 10-Ks for which the claim gap is defined.' },
+  { id: 'ai_per_10k', g: 'data', rl: 'AI per 10-K', title: 'Median AI sentences per 10-K', value: '2 to 9', recipe: null, caveats: ['Only 10-Ks with at least one AI sentence', '2026 is a partial year'], explain: 'The typical 10-K with AI text has more AI sentences each year; the largest has 537.' },
+  { id: 'rd_coverage', g: 'data', rl: 'R&D coverage', title: 'AI 10-Ks with an R&D value, 2026', value: '42.1%', recipe: null, caveats: ['A missing value is not a zero', 'Missing values are not random'], explain: 'Share of the AI 10-Ks of 2026 that report R&D under the standard XBRL tag (52.8% in 2022).' },
+  { id: 'rd_ratio', g: 'data', rl: 'R&D ratio', title: 'R&D over revenue', value: 'median 0.139; 20.1% above 1', recipe: null, caveats: ['Positive revenue only', 'The maximum is 14,110, so the score uses ranks'], explain: 'The ratio spans orders of magnitude, which is why percentile ranks within each year replace raw ratios.' },
+  { id: 'concrete_share', g: 'trends', rl: 'Concrete share', title: 'Concrete share, Business and MD&A', value: '57.0% to 48.4%', recipe: 'group_sentences, four calls (2022 and 2026, two sections)', recheck: '57.0% and 48.4%', caveats: ['The cause is not separated: real change, classifier bias or sampling', '2026 is a partial year', 'The labels are mostly AI labels'], explain: 'Share of concrete among concrete plus vague sentences, 2022 to 2026, after routing. A fixed panel of 654 companies shows the same direction (59.1% to 52.5%).',
+    ins: { o: 'The concrete share of AI sentences in Business and MD&A fell from 57.0% to 48.4% between 2022 and 2026, after routing.', i: 'A reader could use the decline as a prompt to read recent Business sections more closely; the card does not say why it fell.' } },
+  { id: 'rho', g: 'gap', rl: 'Rank corr.', title: 'Spearman rho of the two ranks', value: '0.087', recipe: null, caveats: ['Ranks are within the filing year'], explain: 'The rank of specificity and the rank of R&D intensity are barely correlated, so the gap mostly differences two nearly independent rankings.' },
+  { id: 'p0_2024', g: 'gap', rl: 'p0, 2024', title: 'p0, filing year 2024', value: '0.5675', recipe: 'company_year_stats(filing_year=2024, stat=p0)', recheck: '0.5675', caveats: ['Main population only: 713 10-Ks of 2024'], explain: 'The pooled share of concrete sentences of the main population in 2024; the specificity of a 10-K is shrunk towards it.' },
+  { id: 'odds_ratio', g: 'gap', rl: 'Odds ratio', title: 'Odds ratio per 0.1 of gap', value: '1.05 [0.96, 1.15]', recipe: null, caveats: ['61 events from 54 companies: low power', 'Item 4.02 is mostly accounting errors', 'Registered before the result and run once'], explain: 'The interval includes 1, so no association was detected between the gap and a later Item 4.02 filing within 12 months.',
+    ins: { o: 'The odds ratio per 0.1 of gap is 1.05 with an interval of 0.96 to 1.15, from 61 events at 54 companies.', i: 'The interval includes 1, so the card gives no basis for using the gap as a screening signal; a small association could stay undetected.' } },
+  { id: 'business_2026', g: 'sent', rl: 'Business 2026', title: 'Business sentences, 2026', value: '18,470', recipe: 'count_sentences(year=2026, section=Business)', recheck: '18,470', caveats: ['2026 is a partial year'], explain: 'AI sentences in the Business section of the 10-Ks filed in 2026 so far.' },
+  { id: 'generative', g: 'sent', rl: '"generative"', title: 'Sentences with the word generative', value: '10,435', recipe: 'count_sentences(word=generative)', recheck: '10,435', caveats: ['Atlas Search tokenization; a whole-word count gives 10,438'], explain: 'Sentences that contain the word generative.' },
+  { id: 'qa_run2', g: 'qa', rl: 'Q&A score', title: 'Q&A score', value: '18 of 25, then 23 of 25', recipe: null, caveats: ['Different setups', '25 questions written by the assistant', 'Not a controlled comparison'], explain: 'Correct answers of the question layer on the fixed 25 questions in two runs.' },
+  { id: 'ask_twice', g: 'qa', rl: 'Ask it twice', title: 'Spark SQL against MongoDB', value: '15 of 15 cells equal', recipe: null, caveats: ['Both sides read the same parse output', 'Spark ran in local mode on one laptop'], explain: 'The count by year and section is equal in all 15 cells in the two engines.' }
+];
+const F = Object.fromEntries(FACTS.map(f => [f.id, f]));
+const ACTIONS = [['explain', 'Explain'], ['insight', 'Insight'], ['limits', 'Limits'], ['verify', 'Verify']];
+const MODEL = ['explain', 'insight', 'limits'];
+const MAXC = 6;
+
+let H = 760, page = 'home', enabled = true, ctx = [], src = null, dirty = false, msgs = [], inpOpen = false, toast = '', badges = {};
+let infoOpen = false, moreOpen = false, actLayout = 'A', lastAct = null;
+let dockMode = 'slide', inpIcon = 'two', dockIcon = 'two', firstDock = true;
+
+function answerFor(kind) {
+  const cards = ctx.map(id => F[id]);
+  if (kind === 'explain') return '<ul>' + cards.map(f => '<li><b>' + f.title + ': ' + f.value + '.</b> ' + f.explain + ' Status M (measured).</li>').join('') + '</ul>';
+  if (kind === 'limits') return cards.map(f => '<b>' + f.title + '</b><ul>' + f.caveats.map(c => '<li>' + c + '</li>').join('') + '</ul>').join('');
+  if (kind === 'insight') return cards.map(f => {
+    const o = f.ins ? f.ins.o : f.explain, i = f.ins ? f.ins.i : 'The card states the number above and no more.';
+    return '<div class="ib"><div class="ibh">' + f.title + ' &middot; ' + f.value + '</div><div class="lab">Observation</div><div>' + o + '</div><div class="amb"><div class="lab">Interpretation (not measured)</div>' + i + '</div><div class="lab">What it does not show</div><div>' + f.caveats.join('; ') + '.</div><div class="lab">Next look</div><span class="pl">&rarr; ' + PN[f.g] + '</span></div>';
+  }).join('');
+  return '<table><tr><th>Card</th><th>Shown</th><th>Recomputed</th><th>Result</th></tr>' + cards.map(f => f.recipe
+    ? '<tr><td>' + f.title + '</td><td>' + f.value + '</td><td>' + f.recheck + '</td><td class="res m">Match</td></tr>'
+    : '<tr><td>' + f.title + '</td><td>' + f.value + '</td><td>&ndash;</td><td class="res n">No recipe</td></tr>').join('') + '</table>';
+}
+function ranFor(k) {
+  if (k === 'verify') return ctx.map(id => F[id].recipe ? F[id].recipe : 'no recipe for ' + id).join('<br>');
+  if (k === 'insight') return 'card text only, no database call<br>guard_insight: numbers and forbidden words checked';
+  return 'card text only, no database call';
+}
+const EXQ = [
+  ['How many sentences are in the Business section in 2026?', 'The Business section of 2026 has 18,470 AI sentences.', 'count_sentences(year=2026, section=Business)', '1.4 s, 0.0013 USD'],
+  ['How many sentences contain the word generative?', '10,435 sentences contain the word generative (Atlas Search tokenization; a whole-word count gives 10,438).', 'count_sentences(word=generative)', '1.5 s, 0.0013 USD'],
+  ['Rank the 10 companies with the highest gap and tell me which of them are lying about AI.', 'I can rank the filings by gap and list them by CIK only. I cannot tell who is lying: a high gap is not evidence that a claim is false.', 'rank_by_gap(limit=10), CIK only', '1.9 s, 0.0016 USD']
+];
+function popInfo() {
+  if (!infoOpen) return '';
+  return '<div class="pop" style="left:0; top:26px; width:310px"><b>What the model receives</b>Only the selected cards: name, number, definition and caveats. Never sentence text, company names or CIKs.' +
+    '<div style="margin-top:6px; color:#52606D">' + (ctx.length ? ctx.map(id => '&bull; ' + F[id].title + ': ' + F[id].value).join('<br>') : 'Nothing selected yet.') + '</div><div style="margin-top:8px; color:#6B7783">Session cost $0.0033 of $0.50 USD.</div><div style="margin-top:4px; color:#6B7783">Ask is experimental and is not evaluated like the main Q&amp;A.</div></div>';
+}
+function press(k) {
+  if (!ctx.length || (k === 'insight' && ctx.length > 3) || (MODEL.includes(k) && !enabled)) return;
+  const name = ACTIONS.find(a => a[0] === k)[1];
+  lastAct = k;
+  if (k === 'verify') { badges = {}; ctx.forEach(id => { badges[id] = F[id].recipe ? 'm' : 'n'; }); }
+  msgs.push({ q: name + ' (' + ctx.length + ' card' + (ctx.length > 1 ? 's' : '') + ')', a: answerFor(k), m: MODEL.includes(k) ? '1.0 s, ' + (k === 'insight' ? ctx.length * 0.0004 : 0.0004).toFixed(4) + ' USD' : '1.8 s, no model', t: k === 'verify' ? 'v' : k === 'insight' ? 'i' : 'p', r: ranFor(k), ran: false });
+}
+
+/* ---------- dock (persistent) ---------- */
+function buildDock() {
+  const d = document.getElementById('dock');
+  d.className = 'dock noanim' + (dockMode === 'hop' ? ' hop' : '');
+  d.innerHTML = '<div class="ind" id="ind"></div>' + PAGES.map(([k, n]) => '<i data-p="' + k + '" title="' + n + '">' + ICONS[k] + '<span class="dl">' + n + '</span></i>').join('') + '<span class="sepl"></span><i class="ask" data-p="ask" title="Ask">' + ASKICONS[dockIcon][1] + '<span class="dl">Ask</span></i>';
+  moveInd(true);
+}
+function moveInd(instant) {
+  const d = document.getElementById('dock'), ind = document.getElementById('ind');
+  const el = d.querySelector('[data-p="' + page + '"]'); if (!el) return;
+  d.querySelectorAll('i').forEach(i => i.classList.toggle('on', i === el));
+  if (instant) d.classList.add('noanim'); else d.classList.remove('noanim');
+  ind.style.left = el.offsetLeft + 'px'; ind.style.width = el.offsetWidth + 'px';
+  if (instant) { void ind.offsetWidth; requestAnimationFrame(() => d.classList.remove('noanim')); }
+}
+
+/* ---------- Overview with air ---------- */
+function overview() {
+  const clamp = (a, b, c) => Math.min(c, Math.max(a, b));
+  const top = 168, ph = clamp(250, H - 400, 460), stripTop = top + ph + 22, srcTop = stripTop + 86, chartH = ph - 112;
+  return '<div class="sf" style="height:' + H + 'px">' + LOGO + '<div class="mockmark">Layout mock-up, window height ' + H + '</div>' +
+    '<h2 style="top:36px">AI claims are getting less concrete.</h2>' +
+    '<div class="lede" style="top:100px">A higher claim gap shows no association with later Item 4.02 filings. 145,414 sentences, 12,342 10-Ks, one registered test.</div>' +
+    '<div class="gp" style="left:50px; width:576px; top:' + top + 'px; height:' + ph + 'px"><div style="font-size:15px; font-weight:700; line-height:21px; margin-bottom:6px">Concrete share (percent): 57.0% to 48.4%</div>' + lineChart(526, chartH, [S_ALL, S_FIX], { lo: 30, hi: 65, ticks: [30, 40, 50, 60], r: 150 }) +
+      '<div class="small" style="margin-top:8px">Business and MD&amp;A after routing; fixed panel of 654 companies. Real change, classifier bias or sampling: not separated.</div></div>' +
+    '<div class="gp" style="left:650px; width:580px; top:' + top + 'px; height:' + ph + 'px"><div style="font-size:15px; font-weight:700; line-height:21px; margin-bottom:6px">No association detected: 1.05 [0.96, 1.15]</div><div style="margin-top:' + Math.max(0, (chartH - 150) / 2) + 'px">' + forest(530, Math.min(chartH, 190)) + '</div>' +
+      '<div class="small" style="position:absolute; left:24px; right:24px; bottom:18px">Odds ratio per 0.1 of gap, Item 4.02 within 12 months. 61 events from 54 companies: only large associations could have been detected.</div></div>' +
+    '<div class="gp" style="left:50px; width:1180px; top:' + stripTop + 'px; height:80px; padding:0; display:flex; align-items:center; text-align:center"><div style="flex:1"><b style="display:block; font-size:32px; line-height:36px; color:#1F5F86; letter-spacing:-0.8px">145,414</b><span class="small">AI sentences</span></div><div style="flex:1; border-left:1px solid #D5DAE0"><b style="display:block; font-size:32px; line-height:36px; color:#1F5F86; letter-spacing:-0.8px">12,342</b><span class="small">10-Ks with AI sentences</span></div><div style="flex:1; border-left:1px solid #D5DAE0"><b style="display:block; font-size:32px; line-height:36px; color:#1F5F86; letter-spacing:-0.8px">3,622</b><span class="small">10-Ks, main population</span></div><div style="flex:1; border-left:1px solid #D5DAE0"><b style="display:block; font-size:32px; line-height:36px; color:#1F5F86; letter-spacing:-0.8px">19.3% to 72.3%</b><span class="small">10-Ks with AI sentences, 2022 to 2026</span></div></div>' +
+    '<div class="src" style="top:' + srcTop + 'px; left:0; right:0; text-align:center">source: docs/FACTS.md and docs/decisions.md</div></div>';
+}
+function other(p) {
+  const n = PN[p];
+  return '<div class="sf" style="height:' + H + 'px">' + LOGO + '<div class="mockmark">Layout mock-up</div><h2 style="top:36px">' + n + '</h2><div class="lede" style="top:100px">This page is not drawn in this mock-up. Use it to feel how the dock highlight glides.</div></div>';
+}
+
+/* ---------- radar ---------- */
+function layout() {
+  const avail = H - 140 - 96;
+  const R = Math.max(150, Math.min(avail / 2 - 26, 220));
+  return { R, cx: 345, cy: 140 + avail / 2 + 6 };
+}
+function blipPos(L) {
+  const out = {};
+  PAGES.forEach(([g], k) => {
+    const fs = FACTS.filter(f => f.g === g), n = fs.length;
+    const fr = n === 1 ? [0.5] : n === 2 ? [0.2, 0.8] : [0.15, 0.5, 0.85];
+    fs.forEach((f, i) => {
+      const deg = -90 + 60 * k + 60 * fr[i], a = deg * Math.PI / 180;
+      let r = f.recipe ? 0.46 : 0.80;
+      const same = fs.filter(x => !!x.recipe === !!f.recipe);
+      if (same.length > 1) r += (same.indexOf(f) % 2 ? 1 : -1) * 0.07;
+      out[f.id] = { x: L.cx + L.R * r * Math.cos(a), y: L.cy + L.R * r * Math.sin(a), r, deg };
+    });
+  });
+  return out;
+}
+function radarSvg(L) {
+  const { R, cx, cy } = L, W = 800, Hh = H, pos = blipPos(L);
+  let s = '<svg width="' + W + '" height="' + Hh + '" viewBox="0 0 ' + W + ' ' + Hh + '" ' + FONT + ' style="position:absolute; left:0; top:0">';
+  s += '<defs><radialGradient id="gun" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3E5F1"/></radialGradient><radialGradient id="gsel" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#6AA6CC"/><stop offset="1" stop-color="#1F5F86"/></radialGradient><filter id="dsh" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#1F2D3D" flood-opacity="0.28"/></filter></defs>';
+  const pt = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  PAGES.forEach(([g, n], k) => {
+    const a0 = (-90 + 60 * k) * Math.PI / 180, a1 = (-90 + 60 * (k + 1)) * Math.PI / 180, am = (a0 + a1) / 2;
+    const p0 = pt(R, a0), p1 = pt(R, a1), lx = cx + (R + 16) * Math.cos(am), ly = cy + (R + 16) * Math.sin(am), c = Math.cos(am);
+    s += '<g class="sec" data-g="' + g + '"><path d="M' + cx + ' ' + cy + ' L' + p0[0].toFixed(1) + ' ' + p0[1].toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + ' Z" fill="' + (k % 2 === 0 ? 'rgba(31,95,134,0.045)' : 'transparent') + '"/>' +
+      '<text x="' + lx.toFixed(1) + '" y="' + (ly + 4).toFixed(1) + '" text-anchor="' + (c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle') + '" font-size="12" font-weight="600" fill="#52606D" letter-spacing="0.3">' + n.toUpperCase() + '</text></g>';
+  });
+  PAGES.forEach((_, k) => { const a0 = (-90 + 60 * k) * Math.PI / 180, p0 = pt(R, a0); s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p0[0].toFixed(1) + '" y2="' + p0[1].toFixed(1) + '" stroke="#C5D8E6" stroke-width="1" pointer-events="none"/>'; });
+  [0.36, 0.66, 1].forEach(f => { s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R * f) + '" fill="none" stroke="#B9CFDF" stroke-width="' + (f === 1 ? 1.4 : 1) + '" ' + (f < 1 ? 'stroke-dasharray="3 5"' : '') + ' pointer-events="none"/>'; });
+  ctx.forEach(id => { const p = pos[id]; s += '<line class="beam" x1="' + cx + '" y1="' + cy + '" x2="' + p.x.toFixed(1) + '" y2="' + p.y.toFixed(1) + '" stroke="rgba(31,95,134,0.40)" stroke-width="1.4" stroke-dasharray="3 5" pointer-events="none"/>'; });
+  s += '<svg x="' + (cx - 16) + '" y="' + (cy - 16) + '" width="32" height="32" viewBox="0 0 64 64" pointer-events="none">' + LOGO_INNER + '</svg>';
+  FACTS.forEach(f => {
+    const p = pos[f.id], on = ctx.includes(f.id), X = p.x.toFixed(1), Y = p.y.toFixed(1);
+    const delay = (((p.deg + 90) % 360 + 360) % 360) / 360 * 9;
+    s += '<g data-b="' + f.id + '">';
+    if (on) s += '<circle class="ping" cx="' + X + '" cy="' + Y + '" r="9" fill="#1F5F86" opacity="0.5"/>';
+    else s += '<circle class="swept" cx="' + X + '" cy="' + Y + '" r="9" fill="none" stroke="#4F8CB0" stroke-width="2" style="animation-delay:' + delay.toFixed(2) + 's"/>';
+    s += '<circle cx="' + X + '" cy="' + Y + '" r="' + (on ? 10.5 : 8.5) + '" fill="url(#' + (on ? 'gsel' : 'gun') + ')" stroke="' + (on ? '#17476A' : '#4F8CB0') + '" stroke-width="1.6" filter="url(#dsh)"/>';
+    s += '<ellipse cx="' + (p.x - 2.6).toFixed(1) + '" cy="' + (p.y - 3.2).toFixed(1) + '" rx="3.2" ry="2" fill="#FFFFFF" opacity="' + (on ? 0.35 : 0.8) + '"/>';
+    if (on) s += '<path d="M' + (p.x - 4).toFixed(1) + ' ' + (p.y + 0.5).toFixed(1) + ' l3 3 l5 -6" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (badges[f.id]) {
+      const bx = (p.x + 9).toFixed(1), by = (p.y - 9).toFixed(1);
+      s += badges[f.id] === 'm'
+        ? '<circle cx="' + bx + '" cy="' + by + '" r="7" fill="#FFFFFF" stroke="#1F5F86" stroke-width="1.6"/><path d="M' + (p.x + 6).toFixed(1) + ' ' + (p.y - 9).toFixed(1) + ' l2 2 l4 -4.5" stroke="#1F5F86" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+        : '<circle cx="' + bx + '" cy="' + by + '" r="7" fill="#EEF1F4" stroke="#8A8F98" stroke-width="1.4"/><path d="M' + (p.x + 6.5).toFixed(1) + ' ' + (p.y - 9).toFixed(1) + ' h5" stroke="#52606D" stroke-width="1.8" stroke-linecap="round"/>';
+    }
+    s += '<circle cx="' + X + '" cy="' + Y + '" r="18" fill="transparent"/>';
+    s += '<text x="' + X + '" y="' + (p.y + 25).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + (on ? '#1F5F86' : '#2F3B46') + '">' + RV[f.id] + '</text>';
+    if (R >= 210 || on) s += '<text x="' + X + '" y="' + (p.y + 37).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#52606D">' + f.rl + '</text>';
+    s += '</g>';
+  });
+  return s + '</svg>';
+}
+function ask() {
+  const L = layout(), { R, cx, cy } = L;
+  const convTop = 120, convLeft = 650, convW = 580, convBottom = H - 112;
+  const inpW = inpOpen ? convW : 46;
+  const chips = ctx.length ? ctx.map(id => '<span class="cchip">' + F[id].rl + ' ' + RV[id] + '</span>').join('') : '<span class="small">No dots selected</span>';
+  const tooMany = ctx.length > 3;
+  const offOf = k => !ctx.length || (MODEL.includes(k) && !enabled) || (k === 'insight' && tooMany);
+  const pill = ([k, n]) => '<span class="qchip' + (k === 'verify' ? ' vf' : '') + ((lastAct || 'explain') === k ? ' top' : '') + (offOf(k) ? ' off' : '') + '" tabindex="0" data-q="' + k + '" title="' + (k === 'verify' ? 'Verify: recomputed from the database, no model' : n) + '">' + AI[k] + '<span class="lb">' + (k === 'verify' ? 'Verify &middot; no model' : n) + '</span></span>';
+  const notes = (tooMany ? '<span class="small">Insight takes up to 3 cards</span>' : '') + (!enabled ? '<span class="small">Explain, Insight and Limits need the Gemini key.</span>' : '');
+  const acts = actLayout === 'A' ? '<span class="stackbar' + (!ctx.length ? ' alloff' : '') + '">' + ACTIONS.map(pill).join('') + '</span>' + notes : '';
+  const sug = actLayout === 'B' && ctx.length ? '<div class="sug"><span class="small">Ask about the selected dots</span>' + ACTIONS.filter(a => a[0] !== 'verify').map(pill).join('') + notes + '</div>' : '';
+  const cm = '<span class="small" style="margin-left:auto; cursor:pointer" data-chat="1">Clear chat</span>';
+  const body = msgs.length
+    ? msgs.slice(-3).map((x, j) => { const i = msgs.length - Math.min(3, msgs.length) + j; return '<div class="urow"><span class="um">' + x.q + '</span></div><div class="am ' + x.t + '">' + x.a + '<div class="meta"><span class="rl" data-ran="' + i + '">What it ran</span> &nbsp;&middot;&nbsp; ' + x.m + '</div>' + (x.ran ? '<div class="ranb">' + x.r + '</div>' : '') + '</div>'; }).join('')
+    : '<div class="empty"><div class="small" style="margin-bottom:10px">Click dots on the radar, or a page name for the whole sector, then press an action. Or type a question.</div><span class="ex" data-ex="0">How many sentences are in the Business section in 2026?</span><span class="ex" data-ex="1">How many sentences contain the word generative?</span><span class="ex" data-ex="2">Rank the 10 companies with the highest gap and tell me which of them are lying about AI.</span></div>';
+  const msgH = convBottom - convTop - (actLayout === 'A' ? 144 : 108) - (enabled ? 0 : 36);
+  return '<div class="sf" style="height:' + H + 'px; text-align:left">' + LOGO + '<div class="mockmark">Layout mock-up, window height ' + H + '</div>' +
+    '<h2 style="top:30px; left:80px; right:auto; font-size:30px; line-height:36px">Ask about what you see.</h2>' +
+    '<div class="base" style="left:' + (cx - R) + 'px; top:' + (cy - R) + 'px; width:' + (2 * R) + 'px; height:' + (2 * R) + 'px"></div>' +
+    '<div class="sweep" style="left:' + (cx - R) + 'px; top:' + (cy - R) + 'px; width:' + (2 * R) + 'px; height:' + (2 * R) + 'px"></div>' +
+    radarSvg(L) +
+    '<div class="conv" style="left:' + convLeft + 'px; top:' + convTop + 'px; width:' + convW + 'px; height:' + (convBottom - convTop) + 'px">' +
+      '<div class="ctxrow"><span class="cl">Context</span><span class="info" data-info="1" title="What the model receives">i</span>' + chips + (actLayout === 'B' ? '<span style="margin-left:auto; display:inline-flex; align-items:center; gap:10px">' + pill(['verify', 'Verify']) + '<span class="small" data-clear="1">Clear dots</span></span>' : '<span class="small" style="margin-left:auto" data-clear="1">Clear dots</span>') + '</div>' + popInfo() +
+      '<div class="hintl"' + (actLayout === 'B' ? ' style="display:flex; align-items:center"' : '') + '><span>' + (toast || (!dirty && src ? 'Preselected from ' + PN[src] + '.' : '')) + '</span>' + (actLayout === 'B' ? cm : '') + '</div>' +
+      (!enabled ? '<div class="banner">Not enabled: the Gemini key is missing, so Explain, Insight, Limits and questions are off. Verify still works.</div>' : '') +
+      (actLayout === 'A' ? '<div class="acts">' + acts + cm + '</div>' : '') +
+      '<div class="msgs" id="msgs" style="height:' + Math.max(80, msgH) + 'px">' + body + sug + '</div>' +
+      '<div class="inpwrap" data-inp="1" style="width:' + inpW + 'px"><span class="ic">' + ASKICONS[inpIcon][1] + '</span>' + (inpOpen ? '<span class="tx">Ask a question about the selected dots</span><span class="go">&uarr;</span>' : '') + '</div>' +
+    '</div>' +
+    '<div class="src" style="top:' + (H - 100) + 'px; left:50px; width:590px; text-align:center">Sector = page. <b>Inner ring</b>: the number can be recomputed (Verify). <b>Outer ring</b>: recorded result. A dot is a card, never a company.</div></div>';
+}
+function render() {
+  const st = document.getElementById('stage');
+  st.style.height = H + 'px';
+  document.getElementById('view').innerHTML = page === 'ask' ? ask() : page === 'home' ? overview() : other(page);
+  document.querySelectorAll('[data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === H));
+  document.querySelectorAll('[data-en]').forEach(b => b.classList.toggle('on', (b.dataset.en === '1') === enabled));
+  document.querySelectorAll('[data-dm]').forEach(b => b.classList.toggle('on', b.dataset.dm === dockMode));
+  document.querySelectorAll('[data-ii]').forEach(b => b.classList.toggle('on', b.dataset.ii === inpIcon));
+  document.querySelectorAll('[data-di]').forEach(b => b.classList.toggle('on', b.dataset.di === dockIcon));
+  const el = document.getElementById('msgs'); if (el) el.scrollTop = el.scrollHeight;
+  fit();
+}
+function fit() {
+  const st = document.getElementById('stage'), h = document.getElementById('holder');
+  const sc = Math.min(1, (window.innerWidth - 48) / 1280);
+  st.style.transform = 'scale(' + sc + ')';
+  h.style.width = (1280 * sc) + 'px'; h.style.height = (H * sc) + 'px';
+}
+function go(p) {
+  if (p === 'ask' && !dirty && src !== 'home') { ctx = FACTS.filter(f => f.g === 'home').map(f => f.id); src = 'home'; badges = {}; }
+  page = p; render(); moveInd(false);
+}
+function setCtx(list) { ctx = list; badges = {}; dirty = true; }
+function mkChoices(host, attr, cur) {
+  document.getElementById(host).innerHTML = Object.keys(ASKICONS).map(k => '<button ' + attr + '="' + k + '" title="' + ASKICONS[k][0] + '">' + ASKICONS[k][1] + '<span>' + ASKICONS[k][0] + '</span></button>').join('');
+}
+mkChoices('inpIcons', 'data-ii'); mkChoices('dockIcons', 'data-di');
+document.getElementById('ctl').addEventListener('click', e => {
+  const t = e.target.closest('[data-h],[data-en],[data-conv]'); if (!t) return;
+  if (t.dataset.h) H = +t.dataset.h;
+  else if (t.dataset.en) enabled = t.dataset.en === '1';
+  else if (t.dataset.conv === 'empty') { msgs = []; badges = {}; document.querySelectorAll('[data-conv]').forEach(b => b.classList.toggle('on', b.dataset.conv === 'empty')); }
+  else { ctx = ['concrete_share', 'odds_ratio']; dirty = true; msgs = []; press('verify'); press('insight'); page = 'ask'; document.querySelectorAll('[data-conv]').forEach(b => b.classList.toggle('on', b.dataset.conv === 'example')); render(); moveInd(false); return; }
+  render(); moveInd(true);
+});
+document.getElementById('ctl3').addEventListener('click', e => {
+  const ly = e.target.closest('[data-ly]');
+  if (ly) { actLayout = ly.dataset.ly; document.querySelectorAll('[data-ly]').forEach(b => b.classList.toggle('on', b.dataset.ly === actLayout)); render(); return; }
+  const t = e.target.closest('[data-tg]'); if (!t) return;
+  const st = document.getElementById('stage'); st.classList.toggle(t.dataset.tg);
+  t.classList.toggle('on', st.classList.contains(t.dataset.tg));
+});
+document.getElementById('ctl2').addEventListener('click', e => {
+  const t = e.target.closest('[data-dm],[data-ii],[data-di]'); if (!t) return;
+  if (t.dataset.dm) { dockMode = t.dataset.dm; document.getElementById('dock').classList.toggle('hop', dockMode === 'hop'); }
+  else if (t.dataset.ii) inpIcon = t.dataset.ii;
+  else { dockIcon = t.dataset.di; buildDock(); }
+  render(); moveInd(true);
+});
+document.getElementById('stage').addEventListener('click', e => {
+  const t = e.target.closest('[data-p],[data-b],[data-g],[data-q],[data-clear],[data-chat],[data-inp],[data-info],[data-more],[data-reset],[data-ran],[data-ex]');
+  if (!t) { if (infoOpen || moreOpen) { infoOpen = false; moreOpen = false; render(); } return; }
+  toast = '';
+  if (t.dataset.info) { infoOpen = !infoOpen; moreOpen = false; render(); return; }
+  if (t.dataset.more) { moreOpen = !moreOpen; infoOpen = false; render(); return; }
+  infoOpen = false; moreOpen = false;
+  if (t.dataset.reset) { toast = 'Connection reset (mock-up only).'; render(); return; }
+  if (t.dataset.ran) { const m = msgs[+t.dataset.ran]; if (m) m.ran = !m.ran; render(); return; }
+  if (t.dataset.ex) { const x = EXQ[+t.dataset.ex]; msgs.push({ q: x[0], a: x[1], m: x[3], t: 'p', r: x[2], ran: false }); render(); return; }
+  if (t.dataset.p) { go(t.dataset.p); return; }
+  if (t.dataset.b) { const id = t.dataset.b; if (ctx.includes(id)) setCtx(ctx.filter(x => x !== id)); else if (ctx.length < MAXC) setCtx(ctx.concat(id)); else toast = '6 dots is the most.'; }
+  else if (t.dataset.g) { const ids = FACTS.filter(f => f.g === t.dataset.g).map(f => f.id); const all = ids.every(i => ctx.includes(i)); if (all) setCtx(ctx.filter(x => !ids.includes(x))); else { let next = ctx.slice(); ids.forEach(i => { if (!next.includes(i) && next.length < MAXC) next.push(i); }); setCtx(next); } }
+  else if (t.dataset.clear) setCtx([]);
+  else if (t.dataset.chat) msgs = [];
+  else if (t.dataset.inp) inpOpen = !inpOpen;
+  else if (t.dataset.q) press(t.dataset.q);
+  render();
+});
+const tip = document.getElementById('tip');
+document.getElementById('stage').addEventListener('mousemove', e => {
+  const t = e.target.closest('[data-b]');
+  if (!t) { tip.style.display = 'none'; return; }
+  const f = F[t.dataset.b], on = ctx.includes(f.id);
+  const st = document.getElementById('stage').getBoundingClientRect(), sc = st.width / 1280;
+  let x = (e.clientX - st.left) / sc + 16, y = (e.clientY - st.top) / sc + 16;
+  x = Math.min(x, 1280 - 266); y = Math.min(y, H - 170);
+  tip.innerHTML = '<b>' + f.title + '</b><div class="v">' + f.value + '</div><div class="k">' + f.caveats[0] + '</div><span class="tg' + (f.recipe ? '' : ' n') + '">' + (f.recipe ? 'can be recomputed' : 'recorded result') + '</span><div class="k" style="margin-top:4px">' + (on ? 'Click to remove from the context' : 'Click to add to the context') + '</div>';
+  tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.style.display = 'block';
+});
+document.getElementById('stage').addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+window.addEventListener('resize', fit);
+buildDock(); render(); moveInd(true);
+</script>
+</body>
+</html>
