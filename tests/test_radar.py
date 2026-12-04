@@ -128,19 +128,31 @@ def test_beams_exist_only_for_selected_ids_and_start_at_the_centre():
         assert (r["x0"], r["y0"]) == (0.0, 0.0) and (r["x"], r["y"]) == (pos[r["card_id"]]["x"], pos[r["card_id"]]["y"])
 
 
-def test_the_radar_default_size_is_330_and_the_marks_are_plain():
+def test_the_radar_default_size_is_440_and_the_dots_are_glass_spheres():
     import inspect
     sys.path.insert(0, "app")
     import charts as C
-    assert inspect.signature(C.radar_chart).parameters["size"].default == 330
+    assert inspect.signature(C.radar_chart).parameters["size"].default == 440
     spec = C.radar_chart(["rho"], {"rho": "match"}).to_dict()
-    assert spec["width"] == 330 and spec["height"] == 330
+    assert spec["width"] == 440 and spec["height"] == 440
     marks = set()
+    gradients = []
     for layer in spec["layer"]:
         m = layer["mark"]
         marks.add(m["type"] if isinstance(m, dict) else m)
-    assert marks <= {"circle", "line", "rule", "text"}, marks                    # no icons, images or other decoration on the radar
-    assert not re.search(r"red|green|#d62728|#2ca02c", str(spec).lower().replace("recomputed", "").replace("registered", ""))
+        if isinstance(m, dict) and isinstance(m.get("fill"), dict) and m["fill"].get("gradient") == "radial":
+            stops = [(st["offset"], st["color"]) for st in m["fill"]["stops"]]
+            gradients.append((stops, m["stroke"], m["strokeWidth"]))
+    assert marks <= {"circle", "line", "rule", "text", "point"}, marks              # no icons or images; the point mark is only the small highlight
+    assert len(gradients) == 2                                                      # one layer of unselected and one of selected dots
+    assert ([(0, "#FFFFFF"), (1, "#D3E5F1")], "#4F8CB0", 1.6) in gradients and ([(0, "#6AA6CC"), (1, "#1F5F86")], "#17476A", 1.6) in gradients
+    points = [l["mark"] for l in spec["layer"] if isinstance(l["mark"], dict) and l["mark"]["type"] == "point"]
+    assert len(points) == 2 and all(p["color"] == "#FFFFFF" and p["xOffset"] < 0 and p["yOffset"] < 0 for p in points)
+    assert sorted(p["opacity"] for p in points) == [0.35, 0.8]
+    text = str(spec).lower().replace("recomputed", "").replace("registered", "")
+    assert not re.search(r"red|green|#d62728|#2ca02c", text)
+    nosel = C.radar_chart([], None).to_dict()                                       # nothing selected: no selected-dot layers
+    assert sum(1 for l in nosel["layer"] if isinstance(l["mark"], dict) and isinstance(l["mark"].get("fill"), dict)) == 1
 
 
 def test_the_module_is_ascii_without_streamlit_or_network_code():

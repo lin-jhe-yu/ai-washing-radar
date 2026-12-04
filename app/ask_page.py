@@ -33,23 +33,25 @@ ACTION_ICONS = {"explain": ":material/info:", "insight": ":material/lightbulb:",
 RESULT_LABELS = {"match": "Match", "differs": "Differs", "no_recipe": "No recipe", "error": "Error"}
 DEFAULT_HINT = "Explain, Insight and Limits send only the selected cards to the model. Verify calls no model."
 SENTENCE_NOTE = "The model never sees sentence text."
+EXPERIMENTAL_NOTE = "Ask is experimental and is not evaluated like the main Q&A."
 EMPTY_CAPTION = "Click dots on the radar, or a page name for the whole sector, then use an action. Or type a question."
 LEGEND = "Sector = page. Inner ring: the number can be recomputed (Verify). Outer ring: recorded result. A dot is a card, never a company."
-RADAR_SIZE = 330
+RADAR_SIZE = 440
 FULL_TEXT = f"{R.MAX_SELECTED} dots is the most."
 BUBBLES = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231F5F86' stroke-width='1.8' "
            "stroke-linecap='round' stroke-linejoin='round'><path d='M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z'/>"
            "<path d='M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1'/></svg>")
 STYLE = """<style>
-:root {--askh: clamp(380px, calc(100vh - 220px), 500px);}
+:root {--askh: clamp(480px, calc(100vh - 220px), 520px);}
 [data-testid="stElementToolbar"] {display: none !important;}
-[data-testid="stMainBlockContainer"]:has(.st-key-askcols) .headline {font-size: 30px; line-height: 36px; padding-bottom: var(--sp-3);}
+[data-testid="stMainBlockContainer"]:has(.st-key-askcols) .headline {font-size: 30px; line-height: 36px; font-weight: 700; text-align: left; padding: 0 0 var(--sp-3) 48px;}
 [data-testid="stMainBlockContainer"]:has(.st-key-askcols) [data-testid="stMarkdownContainer"]:has(> .headline) {margin-bottom: 0 !important;}
-.st-key-askcols {flex-wrap: nowrap; gap: 40px; max-width: 1090px; width: 100%; margin: 0 auto; align-items: flex-start;}
-.st-key-askcols > [data-testid="stLayoutWrapper"]:has(.st-key-askleft) {flex: 40 1 0; min-width: 0; height: var(--askh);}
-.st-key-askcols > [data-testid="stLayoutWrapper"]:has(.st-key-askright) {flex: 65 1 0; min-width: 0; height: var(--askh);}
+.st-key-askcols {flex-wrap: nowrap; gap: 24px; width: 100%; align-items: flex-start;}
+.st-key-askcols > [data-testid="stLayoutWrapper"]:has(.st-key-askleft) {flex: 3 1 0; min-width: 0; height: var(--askh);}
+.st-key-askcols > [data-testid="stLayoutWrapper"]:has(.st-key-askright) {flex: 2 1 0; min-width: 0; height: var(--askh);}
 .st-key-askleft {width: 100% !important; height: 100%; align-items: center; justify-content: center; gap: 6px;}
 .st-key-askleft [data-testid="stElementContainer"]:has([data-testid="stVegaLiteChart"]) {display: flex; justify-content: center; width: 100%;}
+.st-key-askleft [data-testid="stFullScreenFrame"] {display: flex; justify-content: center; width: 100%;}
 .legend {font-size: 11px; line-height: 15px; color: #6B7783; text-align: center; margin: 0;}
 .st-key-askright {width: 100% !important; height: 100%; gap: 6px; min-height: 0;}
 .st-key-askright [data-testid="stMarkdownContainer"], .st-key-askleft [data-testid="stMarkdownContainer"] {margin-bottom: 0 !important;}
@@ -91,12 +93,13 @@ STYLE = """<style>
 .st-key-askbox {height: 100%; overflow-y: auto; border: none; padding: 0; background: transparent; box-sizing: border-box; gap: 8px;}
 .urow {display: flex; justify-content: flex-end;}
 .upill {max-width: 90%; background: #DCEAF4; color: #1F5F86; border-radius: 16px; padding: 4px 14px; font-size: 12px; line-height: 18px; font-weight: 600;}
-[class*="st-key-msg_"] {background: rgba(255,255,255,0.78); border: 1px solid rgba(255,255,255,0.95); border-left: 4px solid #9FB3C4; border-radius: 16px; box-shadow: 0 6px 20px rgba(31,45,61,0.08); padding: 10px 14px; gap: 6px;}
+[class*="st-key-msg_"] {width: calc(100% - 64px) !important; background: rgba(255,255,255,0.78); border: 1px solid rgba(255,255,255,0.95); border-left: 4px solid #9FB3C4; border-radius: 16px; box-shadow: 0 6px 20px rgba(31,45,61,0.08); padding: 10px 14px; gap: 6px;}
 [class*="st-key-msg_"][class*="_verify"] {border-left-color: #1F5F86;}
 [class*="st-key-msg_"][class*="_insight"] {border-left-color: #C98A12;}
 [class*="st-key-meta_"] {align-items: center; gap: 0; flex-wrap: nowrap;}
 [class*="st-key-meta_"] [data-testid="stElementContainer"] {width: auto; flex: none;}
-[class*="st-key-ran_"] button {border: none; background: transparent; padding: 0; min-height: 18px; height: 18px; width: auto; font-size: 11px; color: #6B7783; text-decoration: underline; box-shadow: none;}
+[class*="st-key-ran_"] button {border: none; background: transparent; padding: 0; min-height: 18px; height: 18px; width: auto; font-size: 11px; color: #6B7783; box-shadow: none;}
+[class*="st-key-ran_"] button, [class*="st-key-ran_"] button p {text-decoration: underline; text-decoration-style: solid; text-underline-offset: 2px; word-spacing: normal; letter-spacing: normal;}
 [class*="st-key-ran_"] button p, [class*="st-key-raw_"] button p {font-size: 11px; line-height: 16px;}
 [class*="st-key-raw_"] button {border: none; background: transparent; padding: 0; min-height: 18px; height: 18px; width: auto; font-size: 11px; color: #6B7783; text-decoration: underline; box-shadow: none;}
 .metatxt {font-size: 11px; line-height: 16px; color: #6B7783; white-space: pre;}
@@ -107,7 +110,7 @@ STYLE = """<style>
 .emptycap {font-size: 12px; line-height: 17px; color: #6B7783; text-align: center; margin: 0 0 8px 0;}
 .st-key-askfoot {position: relative; height: 46px; flex: none; justify-content: center;}
 .st-key-askfoot [data-testid="stElementContainer"]:has([data-testid="stChatInput"]) {position: static;}
-.footline {font-size: 11px; line-height: 16px; color: #6B7783; margin: 0; padding-right: 56px;}
+.menucost {font-size: 11px; line-height: 16px; color: #6B7783; margin: 0 0 6px 0;}
 .st-key-askfoot [data-testid="stChatInput"] {position: absolute; right: 0; bottom: 0; width: 46px; min-width: 46px; height: 46px; min-height: 46px; border-radius: 23px; transition: width 0.3s ease; overflow: hidden; z-index: 3;
   background-color: rgba(255,255,255,0.9); background-image: url("BUBBLES"); background-repeat: no-repeat; background-position: center; border: 1px solid #DCEAF4; box-shadow: 0 2px 8px rgba(31,45,61,0.08);}
 .st-key-askfoot [data-testid="stChatInput"] > div, .st-key-askfoot [data-testid="stChatInput"] > div > div {background: transparent !important; border: none !important; box-shadow: none !important;}
@@ -414,8 +417,8 @@ def abilities(session_cost):
     return (not why["model"], not why["verify"], why)
 
 
-def footer_html(cost, esc):
-    return f'<div class="footline">Experimental. Not evaluated like the main Q&amp;A. Session cost {cost:.4f} of {E.SESSION_CAP_USD:.2f} USD.</div>'
+def cost_html(cost):
+    return f'<div class="menucost">Session cost {cost:.4f} of {E.SESSION_CAP_USD:.2f} USD</div>'
 
 
 def render(ui):
@@ -449,6 +452,7 @@ def render(ui):
                         st.code(json.dumps([FC.model_view(c) for c in cards_sel], indent=1), language="json")
                     else:
                         st.caption("No dot is selected.")
+                    st.caption(EXPERIMENTAL_NOTE)
                 ui.md(chips_html(ids, ui.esc))
                 st.button("Clear dots", key="ask_clear_dots", on_click=on_clear_dots)
             ui.md(f'<div class="ctxpre">{pre_line(ids, ui.esc)}</div>')
@@ -471,12 +475,12 @@ def render(ui):
                 ui.md(f'<div class="hint">{ui.esc(" ".join(hints)) if hints else "&nbsp;"}</div>')
                 st.button("Clear chat", key="ask_clear", on_click=on_clear_chat)
                 with st.popover("...", help="More", key="more"):
+                    cost_slot = st.empty()                                      # filled after the answers: the cost of this run is already in the total
                     reset = st.button("Reset connection", key="ask_reset", disabled=not verify_ok)
             if reset:
                 reset_connection()
             box = st.container(key="askbox")
             with st.container(key="askfoot"):
-                foot = st.empty()
                 typed = st.chat_input("Ask a question about the selected dots", disabled=not on, key="ask_input")
     question = (typed or pending) if on else None
     with box:
@@ -500,7 +504,7 @@ def render(ui):
             with st.container(horizontal=True, key="chips"):
                 for i, q in enumerate(EXAMPLES):
                     st.button(q, key=f"ask_chip_{i}", disabled=not on, on_click=on_example, args=(q,))
-    foot.markdown(footer_html(ss["ask_cost"], ui.esc), unsafe_allow_html=True)       # written after the answer: the cost of this run is already in the total
+    cost_slot.markdown(cost_html(ss["ask_cost"]), unsafe_allow_html=True)
     if new and new[-1].get("statuses"):
         ss["badges"] = dict(new[-1]["statuses"])
         st.rerun()

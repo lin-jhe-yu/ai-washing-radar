@@ -2,6 +2,8 @@
 Fixed colours: AI sentences, concrete and run 2 blue; no-AI sentences and run 1 grey; vague yellow; risk brown. No red or green.
 Theme: 14 px labels, light horizontal grid lines, line width 2.5, rounded bar ends. Series that have two or three lines carry direct labels at the
 line ends instead of a legend; the labels are nudged apart when they are closer than 16 px (an estimate: the plot height is not known to Python)."""
+import math
+
 import altair as alt
 import pandas as pd
 
@@ -188,20 +190,34 @@ def chart24(g, height=330):
 
 
 RADAR_DOMAIN = 1.32
+RADAR_MOCKUP = 472.0                      # px: the size of the mock-up the dot sizes come from
+HILITE_PATH = "M-1,0A1,0.625 0 1,0 1,0A1,0.625 0 1,0 -1,0Z"      # a flat ellipse for the small white highlight of a dot
 
 
-def radar_chart(selected_ids, badges=None, size=330, doc=None):
+def _glass(light, dark):
+    """A radial gradient fill for a dot: centre at 35 percent x and 30 percent y of the dot, radius 75 percent."""
+    return alt.Gradient(gradient="radial", stops=[alt.GradientStop(color=light, offset=0), alt.GradientStop(color=dark, offset=1)],
+                        x1=0.35, y1=0.3, x2=0.35, y2=0.3, r1=0, r2=0.75)
+
+
+def radar_chart(selected_ids, badges=None, size=440, doc=None):
     """The context radar of the Ask page: a fixed square (show it with width="content"; the axes must stay equal). Layers: base circle, three rings
-    (the inner two dashed), six sector separators, page names (field page_id, a selection named "name"), beams to the selected dots, dots (field card_id,
-    a selection named "dot"), value labels and badges. The selected look comes from the data, not from the Vega selection. No card names (they touch)."""
-    blue, outline = "#1F5F86", "#4F8CB0"
+    (the inner two dashed), six sector separators, page names (field page_id, a selection named "name"), beams to the selected dots, glass-sphere dots
+    (a radial gradient: unselected white to light blue with a #4F8CB0 outline, selected light to dark blue with a #17476A outline) with a small white
+    highlight, value labels, one invisible layer on top that carries the click selection named "dot" (field card_id) and the tooltip, and badges. The
+    selected look comes from the data, not from the Vega selection. No card names (they touch). Dot sizes scale with size / 472."""
+    blue, outline, outline_sel = "#1F5F86", "#4F8CB0", "#17476A"
     rpx = size / 2 / RADAR_DOMAIN
+    k = size / RADAR_MOCKUP
+    area_u, area_s = (2 * 8.5 * k) ** 2, (2 * 10.5 * k) ** 2          # a Vega circle has the diameter sqrt(size)
     ax = dict(axis=None, scale=alt.Scale(domain=[-RADAR_DOMAIN, RADAR_DOMAIN]))
     X, Y = alt.X("x:Q", **ax), alt.Y("y:Q", **ax)
     sel = set(selected_ids)
     pos = R.positions(doc)
     dots = pd.DataFrame([{"x": p["x"], "y": p["y"], "card_id": p["id"], "short": p["v"], "title": p["title"], "value": p["value"],
-                          "kind": "can be recomputed" if p["has_recipe"] else "recorded result", "fill": blue if p["id"] in sel else "#FFFFFF"} for p in pos])
+                          "kind": "can be recomputed" if p["has_recipe"] else "recorded result", "selected": p["id"] in sel,
+                          "label_color": blue if p["id"] in sel else TEXT} for p in pos])
+    on, off = dots[dots["selected"]], dots[~dots["selected"]]
     layers = [alt.Chart(pd.DataFrame([{"x": 0.0, "y": 0.0}])).mark_circle(size=(2 * rpx) ** 2, color="#EAF1F6", opacity=0.55).encode(X, Y)]
     for ring in R.RINGS:
         layers.append(alt.Chart(pd.DataFrame(R.ring_points(ring))).mark_line(color="#9DB5C6", strokeWidth=1, strokeDash=[] if ring == 1.0 else [4, 4])
@@ -214,10 +230,18 @@ def radar_chart(selected_ids, badges=None, size=330, doc=None):
     name_sel = alt.selection_point(name="name", fields=["page_id"], on="click", clear=False)
     layers.append(alt.Chart(pd.DataFrame(R.page_label_positions(doc))).mark_text(fontSize=12, fontWeight="bold", color="#35566B", cursor="pointer")
                   .encode(X, Y, text="name:N", tooltip=alt.value(None)).add_params(name_sel))
+    for frame, area, light, dark, edge, hi_opacity in ((off, area_u, "#FFFFFF", "#D3E5F1", outline, 0.8), (on, area_s, "#6AA6CC", blue, outline_sel, 0.35)):
+        if len(frame):
+            layers.append(alt.Chart(frame).mark_circle(size=area, fill=_glass(light, dark), stroke=edge, strokeWidth=1.6, opacity=1).encode(X, Y, tooltip=alt.value(None)))
+    for frame, area, hi_opacity in ((off, area_u, 0.8), (on, area_s, 0.35)):
+        if len(frame):
+            r = math.sqrt(area) / 2
+            layers.append(alt.Chart(frame).mark_point(shape=HILITE_PATH, filled=True, size=max(8.0, 40.0 * r / 8.5), color="#FFFFFF", opacity=hi_opacity, strokeWidth=0,
+                                                       xOffset=-2.6 * r / 8.5, yOffset=-3.2 * r / 8.5).encode(X, Y, tooltip=alt.value(None)))
+    layers.append(alt.Chart(dots).mark_text(fontSize=11, fontWeight="bold", dy=19).encode(X, Y, text="short:N", color=alt.Color("label_color:N", scale=None), tooltip=alt.value(None)))
     dot_sel = alt.selection_point(name="dot", fields=["card_id"], on="click", clear=False)
-    layers.append(alt.Chart(dots).mark_circle(size=330, stroke=outline, strokeWidth=2, opacity=1, cursor="pointer")
-                  .encode(X, Y, fill=alt.Fill("fill:N", scale=None), tooltip=["title:N", "value:N", "kind:N"]).add_params(dot_sel))
-    layers.append(alt.Chart(dots).mark_text(fontSize=11, dy=19, color=TEXT).encode(X, Y, text="short:N"))
+    layers.append(alt.Chart(dots).mark_circle(size=area_s, color="#FFFFFF", opacity=0.01, cursor="pointer")
+                  .encode(X, Y, tooltip=["title:N", "value:N", "kind:N"]).add_params(dot_sel))
     rows = R.badge_rows(badges, doc)
     if rows:
         b = pd.DataFrame(rows)

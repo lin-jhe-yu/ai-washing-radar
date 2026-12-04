@@ -152,7 +152,8 @@ def test_streamlit_app_runs_without_an_exception():
     if saved_key is not None:
         os.environ["GEMINI_API_KEY"] = saved_key
     ask = seen["Ask"]
-    assert 'class="headline">Ask about what you see.<' in ask and "The model never sees sentence text." in ask and "Experimental" in ask
+    ask_caps = " ".join(c.value for c in at.caption)                            # popover paragraphs written with st.caption
+    assert 'class="headline">Ask about what you see.<' in ask and "The model never sees sentence text." in ask and "not evaluated like the main Q&A" in ask_caps
     assert "Not enabled: missing the environment variable GEMINI_API_KEY" in ask and "The rest of the dashboard works without it." in ask
     assert "Not enabled:" not in seen["Evidence"] and "Not enabled:" not in seen["Overview"] and "Not enabled:" not in seen["The gap"]
     for word in ('class="pt">Sentences<', "What this page does", "One search on the Atlas Search index text_idx with the chosen filters, at most 5 results, read-only user.",
@@ -177,7 +178,13 @@ def test_streamlit_app_runs_without_an_exception():
     assert len(AP.EXAMPLES) == 3 and AP.EMPTY_CAPTION in ask and AP.EMPTY_CAPTION == "Click dots on the radar, or a page name for the whole sector, then use an action. Or type a question."
     assert not hasattr(AP, "LEDE") and 'class="lede"' not in ask                                 # no muted line under the Ask headline
     assert "Sector = page. Inner ring: the number can be recomputed (Verify). Outer ring: recorded result. A dot is a card, never a company." in ask
-    assert "Experimental. Not evaluated like the main Q&amp;A. Session cost 0.0000 of 0.50 USD." in ask
+    assert "Ask is experimental and is not evaluated like the main Q&A." in ask_caps          # in the "i" popover
+    assert "Session cost 0.0000 of 0.50 USD" in ask and "Experimental" not in ask             # in the "..." popover; the footer line is gone
+    assert "footline" not in ask and not [m for m in at.markdown if m.value.lstrip().startswith("Experimental")]
+    page_src = open(os.path.join(os.path.dirname(APP_PATH), "ask_page.py"), encoding="utf-8").read()
+    assert "footline" not in page_src and "footer_html" not in page_src
+    assert 'width: calc(100% - 64px) !important' in page_src and '[class*="st-key-msg_"]' in page_src          # answer cards keep a 64 px gap on the right
+    assert "text-decoration: underline" in page_src.split('[class*="st-key-ran_"] button, [class*="st-key-ran_"] button p')[1].split("}")[0] and "word-spacing: normal" in page_src
     code = (ask + open(os.path.join(os.path.dirname(APP_PATH), "ask_page.py"), encoding="utf-8").read()).lower()
     assert not re.search(r"#d62728|#2ca02c|\bred\b|\bgreen\b", code), "no red or green on the Ask page"
     import hashlib
@@ -620,9 +627,9 @@ def test_what_it_ran_is_a_session_toggle_and_there_is_no_expander_on_the_ask_pag
     assert "st.expander" not in src and ".expander(" not in src
 
 
-def test_the_cost_in_the_footer_includes_the_answer_of_the_same_run():
+def test_the_cost_in_the_menu_includes_the_answer_of_the_same_run():
     if not streamlit_available():
-        print("SKIP test_the_cost_in_the_footer_includes_the_answer_of_the_same_run: streamlit is not installed")
+        print("SKIP test_the_cost_in_the_menu_includes_the_answer_of_the_same_run: streamlit is not installed")
         return
     from streamlit.testing.v1 import AppTest
     from streamlit.util import calc_hash
@@ -645,11 +652,11 @@ def test_the_cost_in_the_footer_includes_the_answer_of_the_same_run():
         at.session_state["ctx_ids"] = ["sentences_total"]
         at.session_state["ctx_dirty"] = True
         at.run()
-        assert "Session cost 0.0000 of 0.50 USD." in " ".join(m.value for m in at.markdown)
+        assert "Session cost 0.0000 of 0.50 USD" in " ".join(m.value for m in at.markdown)
         at.button(key="act_explain").click().run()
         assert not at.exception, [e.value for e in at.exception]
         text = " ".join(m.value for m in at.markdown)
-        assert "0.0013 USD" in text and "Session cost 0.0013 of 0.50 USD." in text          # the card and the footer show the same, in the same run
+        assert "0.0013 USD" in text and "Session cost 0.0013 of 0.50 USD" in text and "Experimental" not in text          # the card and the menu show the same, in the same run
         assert at.session_state["last_action"] == "explain"
         assert [b.label for b in at.button if b.key.startswith("act_")] == ["Explain", "Insight", "Limits", "Verify"]
     finally:
