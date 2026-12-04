@@ -47,8 +47,8 @@ STYLE = """<style>
 [data-testid="stMainBlockContainer"]:has(.st-key-askcols) .headline {font-size: 30px; line-height: 36px; font-weight: 700; text-align: left; padding: 0 0 var(--sp-3) 48px;}
 [data-testid="stMainBlockContainer"]:has(.st-key-askcols) [data-testid="stMarkdownContainer"]:has(> .headline) {margin-bottom: 0 !important;}
 .st-key-askcols {flex-wrap: nowrap; gap: 24px; width: 100%; align-items: flex-start;}
-.st-key-askcols > [data-testid="stLayoutWrapper"]:has(.st-key-askleft) {flex: 3 1 0; min-width: 0; height: var(--askh);}
-.st-key-askcols > [data-testid="stLayoutWrapper"]:has(.st-key-askright) {flex: 2 1 0; min-width: 0; height: var(--askh);}
+.st-key-askcols > [data-testid="stLayoutWrapper"]:has(.st-key-askleft) {flex: 1 1 0; min-width: 0; height: var(--askh);}
+.st-key-askcols > [data-testid="stLayoutWrapper"]:has(.st-key-askright) {flex: 1 1 0; min-width: 0; height: var(--askh);}
 .st-key-askleft {width: 100% !important; height: 100%; align-items: center; justify-content: center; gap: 6px;}
 .st-key-askleft [data-testid="stElementContainer"]:has([data-testid="stVegaLiteChart"]) {display: flex; justify-content: center; width: 100%;}
 .st-key-askleft [data-testid="stFullScreenFrame"] {display: flex; justify-content: center; width: 100%;}
@@ -58,14 +58,14 @@ STYLE = """<style>
 .st-key-askright .banner {margin: 0; padding: 6px 14px; font-size: 12px; line-height: 17px;}
 .st-key-ctxhdr {align-items: center; flex-wrap: nowrap; gap: 8px; min-height: 28px;}
 .ctxl {font-size: 11px; line-height: 20px; letter-spacing: 0.5px; font-weight: 600; color: #52606D; margin: 0; text-transform: uppercase;}
-.st-key-ctx_info button {width: 22px; min-width: 22px; height: 22px; min-height: 22px; padding: 0; border-radius: 50%; border: 1px solid #9DB5C6; background: #FFFFFF; color: #1F5F86; font-size: 12px; font-style: italic; font-weight: 700; box-shadow: none; justify-content: center;}
+.st-key-ctx_info button {width: 24px; min-width: 24px; height: 24px; min-height: 24px; padding: 0; margin-right: 6px; border-radius: 50%; border: 1px solid #9AA8B4; background: transparent; color: #52606D; font-size: 13px; font-style: normal; font-weight: 600; line-height: 1; box-shadow: none; display: flex; align-items: center; justify-content: center;}
 .st-key-ctx_info button [data-testid="stIconMaterial"] {display: none;}
-.st-key-ctx_info button p {font-size: 12px; margin: 0;}
+.st-key-ctx_info button p {font-size: 13px; font-weight: 600; font-style: normal; line-height: 1; margin: 0;}
 .st-key-ctxhdr > [data-testid="stElementContainer"]:has(.chips) {flex: 1 1 0; min-width: 0; width: auto;}
 .st-key-ctxhdr > [data-testid="stElementContainer"]:has(.chips) + [data-testid="stElementContainer"], .st-key-ctxhdr > [data-testid="stLayoutWrapper"]:last-child {margin-left: auto;}
 .st-key-ctxhdr button, .st-key-actions > [data-testid="stElementContainer"] button {width: auto;}
-.st-key-ask_clear_dots button, .st-key-ask_clear button, .st-key-more button {border: none; background: transparent; color: #52606D; font-size: 12px; min-height: 26px; height: 26px; padding: 0 4px; box-shadow: none; width: auto;}
-.st-key-ask_clear_dots button:hover, .st-key-ask_clear button:hover, .st-key-more button:hover {color: #1F5F86; background: transparent;}
+.st-key-ask_clear_dots button, .st-key-ask_clear button {border: none; background: transparent; color: #52606D; font-size: 12px; min-height: 26px; height: 26px; padding: 0 4px; box-shadow: none; width: auto;}
+.st-key-ask_clear_dots button:hover, .st-key-ask_clear button:hover {color: #1F5F86; background: transparent;}
 .chips {min-height: 26px; max-height: 52px; overflow: hidden;}
 .ctxchip {display: inline-block; background: #DCEAF4; color: #1F5F86; border-radius: 999px; padding: 1px 8px; font-size: 11px; line-height: 20px; margin: 3px 5px 3px 0;}
 .ctxnone {font-size: 12px; line-height: 26px; color: #6B7783;}
@@ -77,20 +77,22 @@ STYLE = """<style>
 .st-key-astack > [data-testid="stElementContainer"] {width: auto; flex: none; position: relative; z-index: 1; transition: margin-left 0.28s ease-out;}
 .st-key-astack > [data-testid="stElementContainer"] + [data-testid="stElementContainer"] {margin-left: -18px;}
 .st-key-astack:has(button:not(:disabled)):hover > [data-testid="stElementContainer"] + [data-testid="stElementContainer"], .st-key-astack:has(button:not(:disabled)):focus-within > [data-testid="stElementContainer"] + [data-testid="stElementContainer"] {margin-left: 6px;}
-.st-key-astack button {min-width: 33px; width: auto; height: 30px; min-height: 30px; padding: 0; border-radius: 15px; background: #FFFFFF; color: #2F3B46; border: 1px solid #C9D3DC; box-shadow: none; justify-content: center; gap: 0; overflow: hidden;}
-.st-key-astack button [data-testid="stIconMaterial"] {font-size: 18px; margin: 0;}
+.st-key-astack button {box-sizing: border-box; min-width: 32px; width: 32px; height: 32px; min-height: 32px; padding: 0 8px; border-radius: 16px; background: #FFFFFF; color: #2F3B46; border: 1px solid #C9D3DC; box-shadow: none; justify-content: center; gap: 0; overflow: hidden; transition: width 0.25s ease-out;}
+.st-key-astack button > div, .st-key-astack button > div > span {gap: 0; margin: 0;}
+.st-key-astack button span:has(> [data-testid="stIconMaterial"]) {flex: none; width: 16px; min-width: 16px; display: flex; align-items: center; justify-content: center;}
+.st-key-astack button [data-testid="stIconMaterial"] {font-size: 16px; width: 16px; height: 16px; margin: 0; flex: none;}
 .st-key-astack button [data-testid="stMarkdownContainer"] {max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; margin: 0; transition: max-width 0.25s, opacity 0.25s, margin 0.25s;}
 .st-key-astack button p {margin: 0; font-size: 12px; font-weight: 600; white-space: nowrap;}
 .st-key-astack .st-key-act_verify button {border-color: #1F5F86; color: #1F5F86;}
 .st-key-astack > [data-testid="stElementContainer"]:hover, .st-key-astack > [data-testid="stElementContainer"]:focus-within {z-index: 6;}
-.st-key-astack > [data-testid="stElementContainer"]:hover button:not(:disabled), .st-key-astack > [data-testid="stElementContainer"]:focus-within button:not(:disabled) {padding: 0 12px 0 9px;}
+.st-key-astack > [data-testid="stElementContainer"]:hover button:not(:disabled), .st-key-astack > [data-testid="stElementContainer"]:focus-within button:not(:disabled) {width: auto; justify-content: flex-start; padding: 0 12px 0 7px;}
 .st-key-astack > [data-testid="stElementContainer"]:hover button:not(:disabled) [data-testid="stMarkdownContainer"], .st-key-astack > [data-testid="stElementContainer"]:focus-within button:not(:disabled) [data-testid="stMarkdownContainer"] {max-width: 140px; opacity: 1; margin-left: 6px;}
 .st-key-astack .st-key-act_verify:hover button:not(:disabled) p::after, .st-key-astack .st-key-act_verify:focus-within button:not(:disabled) p::after {content: " - no model";}
 .st-key-astack button:disabled {opacity: 0.42;}
 .hint {font-size: 12px; line-height: 16px; color: #52606D; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
 .st-key-actions > [data-testid="stElementContainer"]:has(.hint) {flex: 1 1 0; min-width: 0; width: auto;}
 .st-key-askright > [data-testid="stLayoutWrapper"]:has(.st-key-askbox) {flex: 1 1 0; min-height: 0;}
-.st-key-askbox {height: 100%; overflow-y: auto; border: none; padding: 0; background: transparent; box-sizing: border-box; gap: 8px;}
+.st-key-askbox {height: 100%; overflow-y: auto; border: none; padding: 0 0 22px 0; background: transparent; box-sizing: border-box; gap: 8px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);}
 .urow {display: flex; justify-content: flex-end;}
 .upill {max-width: 90%; background: #DCEAF4; color: #1F5F86; border-radius: 16px; padding: 4px 14px; font-size: 12px; line-height: 18px; font-weight: 600;}
 [class*="st-key-msg_"] {width: calc(100% - 64px) !important; background: rgba(255,255,255,0.78); border: 1px solid rgba(255,255,255,0.95); border-left: 4px solid #9FB3C4; border-radius: 16px; box-shadow: 0 6px 20px rgba(31,45,61,0.08); padding: 10px 14px; gap: 6px;}
@@ -146,13 +148,6 @@ def get_bridge():
         _bridge.clear()
         b = _bridge(E.launcher())
     return b
-
-
-def reset_connection():
-    """Close the session (and report child processes that stayed) and forget it; the next use starts a new one."""
-    left = E.close_all()
-    _bridge.clear()
-    return left
 
 
 def ran_lines(steps):
@@ -452,11 +447,11 @@ def render(ui):
                         st.code(json.dumps([FC.model_view(c) for c in cards_sel], indent=1), language="json")
                     else:
                         st.caption("No dot is selected.")
+                    cost_slot = st.empty()                                      # filled after the answers: the cost of this run is already in the total
                     st.caption(EXPERIMENTAL_NOTE)
                 ui.md(chips_html(ids, ui.esc))
                 st.button("Clear dots", key="ask_clear_dots", on_click=on_clear_dots)
             ui.md(f'<div class="ctxpre">{pre_line(ids, ui.esc)}</div>')
-            reset = False
             with st.container(horizontal=True, key="actions"):
                 with st.container(horizontal=True, key="astack"):
                     for action in ACTION_LABELS:
@@ -474,11 +469,6 @@ def render(ui):
                     + ([f"Verify: {why['verify']}"] if why["verify"] else [])
                 ui.md(f'<div class="hint">{ui.esc(" ".join(hints)) if hints else "&nbsp;"}</div>')
                 st.button("Clear chat", key="ask_clear", on_click=on_clear_chat)
-                with st.popover("...", help="More", key="more"):
-                    cost_slot = st.empty()                                      # filled after the answers: the cost of this run is already in the total
-                    reset = st.button("Reset connection", key="ask_reset", disabled=not verify_ok)
-            if reset:
-                reset_connection()
             box = st.container(key="askbox")
             with st.container(key="askfoot"):
                 typed = st.chat_input("Ask a question about the selected dots", disabled=not on, key="ask_input")

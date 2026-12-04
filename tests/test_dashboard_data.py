@@ -164,7 +164,7 @@ def test_streamlit_app_runs_without_an_exception():
     assert 'class="ctxl">Context<' in ask and ("no dots selected" in ask or 'class="ctxchip"' in ask)      # the loop arrives from Evidence: its dots are preselected
     labels = [b.label for b in at.button]
     actions = [x for x in labels if x in ("Explain", "Insight", "Limits", "Verify")]
-    assert actions == ["Explain", "Insight", "Limits", "Verify"] and "Clear chat" in labels and "Reset connection" in labels and "Clear dots" in labels
+    assert actions == ["Explain", "Insight", "Limits", "Verify"] and "Clear chat" in labels and "Reset connection" not in labels and "Clear dots" in labels
     assert "Show" not in labels and "Hide" not in labels and "Select all on this page" not in labels and "+ Add" not in labels and len(at.checkbox) == 0     # no Show/Hide section, no picker
     assert len(at.get("vega_lite_chart")) == 1                                                 # the radar is the only chart on the page
     mcp_here = importlib.util.find_spec("mcp") is not None
@@ -179,10 +179,19 @@ def test_streamlit_app_runs_without_an_exception():
     assert not hasattr(AP, "LEDE") and 'class="lede"' not in ask                                 # no muted line under the Ask headline
     assert "Sector = page. Inner ring: the number can be recomputed (Verify). Outer ring: recorded result. A dot is a card, never a company." in ask
     assert "Ask is experimental and is not evaluated like the main Q&A." in ask_caps          # in the "i" popover
-    assert "Session cost 0.0000 of 0.50 USD" in ask and "Experimental" not in ask             # in the "..." popover; the footer line is gone
+    assert "Session cost 0.0000 of 0.50 USD" in ask and "Experimental" not in ask             # in the "i" popover; the footer line is gone
+    assert "Reset connection" not in ask and "Reset connection" not in ask_caps and [p for p in at.get("popover")] and len([p for p in at.get("popover")]) == 1     # no "..." popover, only the "i" one
     assert "footline" not in ask and not [m for m in at.markdown if m.value.lstrip().startswith("Experimental")]
     page_src = open(os.path.join(os.path.dirname(APP_PATH), "ask_page.py"), encoding="utf-8").read()
     assert "footline" not in page_src and "footer_html" not in page_src
+    import ask_page as AP2
+    ap = AP2.STYLE
+    assert "mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent)" in ap and "padding: 0 0 22px 0" in ap.split(".st-key-askbox {")[1].split("}")[0]     # the fade at the bottom of the conversation
+    assert "width: 24px; min-width: 24px; height: 24px" in ap.split(".st-key-ctx_info button {")[1].split("}")[0]                                      # the "i" is a 24 px circle
+    abtn = ap.split(".st-key-astack button {")[1].split("}")[0]
+    assert "height: 32px" in abtn and "min-width: 32px" in abtn and "padding: 0 8px" in abtn and "border-radius: 16px" in abtn                         # round 32 px action buttons
+    assert ap.count("flex: 1 1 0; min-width: 0; height: var(--askh);") == 2 and "flex: 3 1 0" not in ap and "flex: 2 1 0" not in ap                   # the two columns have equal weight
+    assert not hasattr(AP2, "reset_connection") and "st-key-more" not in ap
     assert 'width: calc(100% - 64px) !important' in page_src and '[class*="st-key-msg_"]' in page_src          # answer cards keep a 64 px gap on the right
     assert "text-decoration: underline" in page_src.split('[class*="st-key-ran_"] button, [class*="st-key-ran_"] button p')[1].split("}")[0] and "word-spacing: normal" in page_src
     code = (ask + open(os.path.join(os.path.dirname(APP_PATH), "ask_page.py"), encoding="utf-8").read()).lower()
@@ -627,9 +636,9 @@ def test_what_it_ran_is_a_session_toggle_and_there_is_no_expander_on_the_ask_pag
     assert "st.expander" not in src and ".expander(" not in src
 
 
-def test_the_cost_in_the_menu_includes_the_answer_of_the_same_run():
+def test_the_cost_in_the_info_popover_includes_the_answer_of_the_same_run():
     if not streamlit_available():
-        print("SKIP test_the_cost_in_the_menu_includes_the_answer_of_the_same_run: streamlit is not installed")
+        print("SKIP test_the_cost_in_the_info_popover_includes_the_answer_of_the_same_run: streamlit is not installed")
         return
     from streamlit.testing.v1 import AppTest
     from streamlit.util import calc_hash
@@ -656,7 +665,10 @@ def test_the_cost_in_the_menu_includes_the_answer_of_the_same_run():
         at.button(key="act_explain").click().run()
         assert not at.exception, [e.value for e in at.exception]
         text = " ".join(m.value for m in at.markdown)
-        assert "0.0013 USD" in text and "Session cost 0.0013 of 0.50 USD" in text and "Experimental" not in text          # the card and the menu show the same, in the same run
+        assert "0.0013 USD" in text and "Session cost 0.0013 of 0.50 USD" in text and "Experimental" not in text          # the card and the info popover show the same, in the same run
+        pop = [m.value for m in at.markdown if "Session cost" in m.value]
+        assert len(pop) == 1 and "Session cost 0.0013 of 0.50 USD" in pop[0]
+        assert "not evaluated like the main Q&A" in " ".join(c.value for c in at.caption)
         assert at.session_state["last_action"] == "explain"
         assert [b.label for b in at.button if b.key.startswith("act_")] == ["Explain", "Insight", "Limits", "Verify"]
     finally:
