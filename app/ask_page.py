@@ -60,6 +60,9 @@ STYLE = """<style>
 .ctxl {font-size: 11px; line-height: 20px; letter-spacing: 0.5px; font-weight: 600; color: #52606D; margin: 0; text-transform: uppercase;}
 .st-key-ctx_info button {width: 24px; min-width: 24px; height: 24px; min-height: 24px; padding: 0; margin-right: 6px; border-radius: 50%; border: 1px solid #9AA8B4; background: transparent; color: #52606D; font-size: 13px; font-style: normal; font-weight: 600; line-height: 1; box-shadow: none; display: flex; align-items: center; justify-content: center;}
 .st-key-ctx_info button [data-testid="stIconMaterial"] {display: none;}
+.st-key-ctx_info button > div {width: 100%; justify-content: center; gap: 0; padding: 0; margin: 0;}
+.st-key-ctx_info button > div > div:nth-child(n+2) {display: none;}
+.st-key-ctx_info button > div > div:first-child, .st-key-ctx_info button > div > div:first-child span {width: auto; justify-content: center; align-items: center; gap: 0; padding: 0; margin: 0;}
 .st-key-ctx_info button p {font-size: 13px; font-weight: 600; font-style: normal; line-height: 1; margin: 0;}
 .st-key-ctxhdr > [data-testid="stElementContainer"]:has(.chips) {flex: 1 1 0; min-width: 0; width: auto;}
 .st-key-ctxhdr > [data-testid="stElementContainer"]:has(.chips) + [data-testid="stElementContainer"], .st-key-ctxhdr > [data-testid="stLayoutWrapper"]:last-child {margin-left: auto;}
@@ -83,7 +86,8 @@ STYLE = """<style>
 .st-key-astack button [data-testid="stIconMaterial"] {font-size: 16px; width: 16px; height: 16px; margin: 0; flex: none;}
 .st-key-astack button [data-testid="stMarkdownContainer"] {max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; margin: 0; transition: max-width 0.25s, opacity 0.25s, margin 0.25s;}
 .st-key-astack button p {margin: 0; font-size: 12px; font-weight: 600; white-space: nowrap;}
-.st-key-astack .st-key-act_verify button {border-color: #1F5F86; color: #1F5F86;}
+.st-key-astack button, .st-key-astack button:disabled {border-color: #C9D3DC; background: #FFFFFF; color: #2F3B46;}
+.st-key-astack .st-key-act_verify button, .st-key-astack .st-key-act_verify button:disabled {color: #1F5F86;}
 .st-key-astack > [data-testid="stElementContainer"]:hover, .st-key-astack > [data-testid="stElementContainer"]:focus-within {z-index: 6;}
 .st-key-astack > [data-testid="stElementContainer"]:hover button:not(:disabled), .st-key-astack > [data-testid="stElementContainer"]:focus-within button:not(:disabled) {width: auto; justify-content: flex-start; padding: 0 12px 0 7px;}
 .st-key-astack > [data-testid="stElementContainer"]:hover button:not(:disabled) [data-testid="stMarkdownContainer"], .st-key-astack > [data-testid="stElementContainer"]:focus-within button:not(:disabled) [data-testid="stMarkdownContainer"] {max-width: 140px; opacity: 1; margin-left: 6px;}
@@ -92,7 +96,7 @@ STYLE = """<style>
 .hint {font-size: 12px; line-height: 16px; color: #52606D; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
 .st-key-actions > [data-testid="stElementContainer"]:has(.hint) {flex: 1 1 0; min-width: 0; width: auto;}
 .st-key-askright > [data-testid="stLayoutWrapper"]:has(.st-key-askbox) {flex: 1 1 0; min-height: 0;}
-.st-key-askbox {height: 100%; overflow-y: auto; border: none; padding: 0 0 22px 0; background: transparent; box-sizing: border-box; gap: 8px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);}
+.st-key-askbox {height: 100%; overflow-y: auto; border: none; padding: 22px 0 22px 0; background: transparent; box-sizing: border-box; gap: 8px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);}
 .urow {display: flex; justify-content: flex-end;}
 .upill {max-width: 90%; background: #DCEAF4; color: #1F5F86; border-radius: 16px; padding: 4px 14px; font-size: 12px; line-height: 18px; font-weight: 600;}
 [class*="st-key-msg_"] {width: calc(100% - 64px) !important; background: rgba(255,255,255,0.78); border: 1px solid rgba(255,255,255,0.95); border-left: 4px solid #9FB3C4; border-radius: 16px; box-shadow: 0 6px 20px rgba(31,45,61,0.08); padding: 10px 14px; gap: 6px;}
@@ -223,10 +227,11 @@ def show_insight(blocks, ui, idx):
 
 def meta_line(m, ui, idx):
     """One small line: What it ran (when there is something to show), then the time and cost of this answer."""
-    lines = verify_lines(m["ran"]) if m.get("ran") else (ran_lines(m["steps"]) if m.get("steps") else None)
-    tail = ""
-    if m.get("elapsed") is not None:
-        tail = f"{m['elapsed']:.1f} s" + (f", {m['cost']:.4f} USD" if m.get("cost") else "")
+    lines = verify_lines(m["ran"]) if m.get("ran") else (ran_lines(m["steps"]) if m.get("steps") else [])
+    if m.get("cost"):
+        lines = lines + [f"Cost {m['cost']:.4f} USD"]                               # the cost is the last line of the box, not under the answer
+    lines = lines or None
+    tail = f"{m['elapsed']:.1f} s" if m.get("elapsed") is not None else ""
     if not lines and not tail:
         return
     with st.container(horizontal=True, key=f"meta_{idx}"):
@@ -236,6 +241,32 @@ def meta_line(m, ui, idx):
             ui.md(f'<div class="metatxt">{" - " if lines else ""}{ui.esc(tail)}</div>')
     if lines and is_open(f"ran_{idx}"):
         ui.md(f'<pre class="ranbox">{ui.esc(chr(10).join(lines))}</pre>')
+
+
+def format_explain_text(text):
+    """Display only: splits a model text into paragraphs; a paragraph with the labels Status:, Explanation: and Caveats: in this order becomes the tuple
+    (head, explanation, caveats), the head being the text before Status: plus the status in brackets. Other paragraphs stay unchanged strings."""
+    out = []
+    for para in str(text).split("\n\n"):
+        a, b, c = para.find("Status:"), para.find("Explanation:"), para.find("Caveats:")
+        if 0 <= a < b < c:
+            title, status = para[:a].strip().rstrip(":").strip(), para[a + len("Status:"):b].strip()
+            if title and status:
+                out.append((f"{title} ({status})", para[b + len("Explanation:"):c].strip(), para[c + len("Caveats:"):].strip()))
+                continue
+        out.append(para)
+    return out
+
+
+def show_explain(text):
+    for part in format_explain_text(text):
+        if isinstance(part, tuple):
+            head, body, cav = part
+            st.markdown(f"**{AC.escape_math(head)}**")
+            st.markdown(AC.escape_math(body))
+            st.caption(AC.escape_math("Caveats: " + cav))
+        else:
+            st.markdown(AC.escape_math(part))
 
 
 def show_message(m, ui, idx):
@@ -256,6 +287,8 @@ def show_message(m, ui, idx):
                 verify_table(ui, m["rows"])
             else:
                 st.markdown(AC.escape_math(m["text"]))
+        elif kind == "explain":
+            show_explain(m["text"])
         else:
             st.markdown(AC.escape_math(m["text"]))
         if m.get("saved"):

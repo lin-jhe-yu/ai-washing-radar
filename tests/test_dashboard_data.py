@@ -186,12 +186,20 @@ def test_streamlit_app_runs_without_an_exception():
     assert "footline" not in page_src and "footer_html" not in page_src
     import ask_page as AP2
     ap = AP2.STYLE
-    assert "mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent)" in ap and "padding: 0 0 22px 0" in ap.split(".st-key-askbox {")[1].split("}")[0]     # the fade at the bottom of the conversation
     assert "width: 24px; min-width: 24px; height: 24px" in ap.split(".st-key-ctx_info button {")[1].split("}")[0]                                      # the "i" is a 24 px circle
     abtn = ap.split(".st-key-astack button {")[1].split("}")[0]
     assert "height: 32px" in abtn and "min-width: 32px" in abtn and "padding: 0 8px" in abtn and "border-radius: 16px" in abtn                         # round 32 px action buttons
     assert ap.count("flex: 1 1 0; min-width: 0; height: var(--askh);") == 2 and "flex: 3 1 0" not in ap and "flex: 2 1 0" not in ap                   # the two columns have equal weight
     assert not hasattr(AP2, "reset_connection") and "st-key-more" not in ap
+    box = ap.split(".st-key-askbox {")[1].split("}")[0]
+    assert "mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%)" in box and "-webkit-mask-image" in box and "padding: 22px 0 22px 0" in box   # fade at the top and the bottom
+    blue = [l for l in ap.split("\n") if "st-key-astack" in l and ("#4F8CB0" in l or "#1F5F86" in l)]
+    assert not [l for l in blue if "border" in l.split("{")[1] and "#1F5F86" in l.split("{")[1].split("border")[1].split(";")[0]]       # no blue outline rule at rest
+    assert "border-color: #C9D3DC" in ap.split(".st-key-astack button, .st-key-astack button:disabled {")[1].split("}")[0]               # one rule for the grey outline of all four
+    verify_rule = ap.split(".st-key-astack .st-key-act_verify button, .st-key-astack .st-key-act_verify button:disabled {")[1].split("}")[0]
+    assert "color: #1F5F86" in verify_rule and "border" not in verify_rule                                                               # Verify: icon colour only
+    assert "#4F8CB0" in AP2.last_action_style("verify") and "act_verify" in AP2.last_action_style("verify") and ap.count("border-color: #4F8CB0") == 0   # the last used one gets the ring
+    assert 'USD' not in open(os.path.join(os.path.dirname(APP_PATH), "ask_page.py"), encoding="utf-8").read().split("def meta_line")[1].split("def format_explain_text")[0].split("tail =")[1].split("\n")[0]
     assert 'width: calc(100% - 64px) !important' in page_src and '[class*="st-key-msg_"]' in page_src          # answer cards keep a 64 px gap on the right
     assert "text-decoration: underline" in page_src.split('[class*="st-key-ran_"] button, [class*="st-key-ran_"] button p')[1].split("}")[0] and "word-spacing: normal" in page_src
     code = (ask + open(os.path.join(os.path.dirname(APP_PATH), "ask_page.py"), encoding="utf-8").read()).lower()
@@ -636,6 +644,22 @@ def test_what_it_ran_is_a_session_toggle_and_there_is_no_expander_on_the_ask_pag
     assert "st.expander" not in src and ".expander(" not in src
 
 
+def test_format_explain_text_splits_the_three_labels_and_leaves_other_text_unchanged():
+    import ask_page as AP
+    p1 = ("AI sentences: Status: M Explanation: All AI-related sentences found in the three sections of the 10-Ks of filing years 2022 to 2026. "
+          "Caveats: AI-related sentences of the 10-K sections Business, MD&A and Risk Factors; 2026 is a partial year.")
+    p2 = ("10-Ks in the main population: Status: M Explanation: The 10-Ks for which the claim gap is defined. "
+          "Caveats: Operating companies with an AI sentence in Business or MD&A, R&D not negative and revenue positive.")
+    assert AP.format_explain_text(p1) == [("AI sentences (M)", "All AI-related sentences found in the three sections of the 10-Ks of filing years 2022 to 2026.",
+                                           "AI-related sentences of the 10-K sections Business, MD&A and Risk Factors; 2026 is a partial year.")]
+    assert AP.format_explain_text(p1 + "\n\n" + p2)[1] == ("10-Ks in the main population (M)", "The 10-Ks for which the claim gap is defined.",
+                                                           "Operating companies with an AI sentence in Business or MD&A, R&D not negative and revenue positive.")
+    assert AP.format_explain_text("Plain text without labels.") == ["Plain text without labels."]
+    partial = "Title: Status: M Explanation: only these two labels."
+    assert AP.format_explain_text(partial) == [partial]
+    assert AP.format_explain_text("Title: Explanation: x Caveats: y Status: M") == ["Title: Explanation: x Caveats: y Status: M"]
+
+
 def test_the_cost_in_the_info_popover_includes_the_answer_of_the_same_run():
     if not streamlit_available():
         print("SKIP test_the_cost_in_the_info_popover_includes_the_answer_of_the_same_run: streamlit is not installed")
@@ -665,7 +689,10 @@ def test_the_cost_in_the_info_popover_includes_the_answer_of_the_same_run():
         at.button(key="act_explain").click().run()
         assert not at.exception, [e.value for e in at.exception]
         text = " ".join(m.value for m in at.markdown)
-        assert "0.0013 USD" in text and "Session cost 0.0013 of 0.50 USD" in text and "Experimental" not in text          # the card and the info popover show the same, in the same run
+        assert "Session cost 0.0013 of 0.50 USD" in text and "Experimental" not in text          # the info popover has the cost of the answer of the same run
+        assert "0.0013 USD" not in text.replace("Session cost 0.0013 of 0.50 USD", "") and "0.5 s" in text        # under the answer only the time
+        at.button(key="ran_1").click().run()                                                                      # the cost is the last line of the What it ran box
+        assert "Cost 0.0013 USD" in " ".join(m.value for m in at.markdown)
         pop = [m.value for m in at.markdown if "Session cost" in m.value]
         assert len(pop) == 1 and "Session cost 0.0013 of 0.50 USD" in pop[0]
         assert "not evaluated like the main Q&A" in " ".join(c.value for c in at.caption)
