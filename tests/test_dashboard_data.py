@@ -818,6 +818,26 @@ def test_the_cost_in_the_info_popover_includes_the_answer_of_the_same_run():
         _restore(saved)
 
 
+def test_the_gap_page_links_to_the_test_and_to_gap_and_events():
+    if not streamlit_available():
+        print("SKIP test_the_gap_page_links_to_the_test_and_to_gap_and_events: streamlit is not installed")
+        return
+    from streamlit.testing.v1 import AppTest
+    from streamlit.util import calc_hash
+    saved = _without_keys()
+    try:
+        at = AppTest.from_file(APP_PATH, default_timeout=60)
+        at._page_hash = calc_hash("the-gap")
+        at.run()
+        assert not at.exception, [e.value for e in at.exception]
+        labels = [p.proto.label for p in at.get("page_link")]
+        assert "Registered test: details" in labels and "Event rates after the 10-K" in labels
+        src = open("app/streamlit_app.py", encoding="utf-8").read()
+        assert 'key="gap_links"' in src and "font-size: 13px; color: #1F5F86" in src
+    finally:
+        _restore(saved)
+
+
 def test_the_dock_shows_the_page_name_inside_the_highlight_for_the_active_item_only():
     if not streamlit_available():
         print("SKIP test_the_dock_shows_the_page_name_inside_the_highlight_for_the_active_item_only: streamlit is not installed")

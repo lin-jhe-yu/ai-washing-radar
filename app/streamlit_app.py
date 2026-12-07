@@ -412,6 +412,11 @@ def page_the_gap():
         banner("A high gap is not evidence that a claim is false: R&D may be booked elsewhere and many points rest on few AI sentences.", "caution")
         md('<div class="note">No company names appear on this page.</div>')
         badges("The gap", findings)
+        with st.container(horizontal=True, key="gap_links"):
+            md('<style>.st-key-gap_links {gap: 16px; flex-wrap: wrap;} .st-key-gap_links > [data-testid="stElementContainer"]:has(style) {display: none;} '
+               '.st-key-gap_links a {padding: 0; min-height: 0; margin: 0;} .st-key-gap_links a, .st-key-gap_links a p {font-size: 13px; color: #1F5F86;} .st-key-gap_links [data-testid="stElementContainer"] {width: auto;}</style>')
+            st.page_link(PAGE_OBJS["The test"], label="Registered test: details")
+            st.page_link(PAGE_OBJS["Gap and events"], label="Event rates after the 10-K")
     row(left, right)
 
 

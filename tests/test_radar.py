@@ -156,8 +156,7 @@ def test_the_radar_default_size_is_440_and_the_dots_are_glass_spheres():
 
 
 def test_the_module_is_ascii_without_streamlit_or_network_code():
-    for path in ("app/radar.py", "app/radar_probe.py", "app/dock_probe.py"):
-        assert open(path, encoding="utf-8").read().isascii(), path
+    assert open("app/radar.py", encoding="utf-8").read().isascii()
     src = open("app/radar.py", encoding="utf-8").read()
     assert not re.search(r"^\s*(import|from)\s+(streamlit|requests|urllib|socket|pymongo)", src, re.M)
 

@@ -1,6 +1,6 @@
 # Rubric checklist (200 points)
 
-Written 2026-11-25 from the repository as it is on that date. Every path below was checked to exist; every entry of docs/decisions.md is cited by its title. Where nothing was found the text says "not found". The levels in the summary table are the assistant's reading (A), not a grade. The top-band lines come from the owner's summary of the rubric, not from the official text (see "Not yet known").
+Written 2026-11-25 from the repository as it is on that date. Every path below was checked to exist; every entry of docs/decisions.md is cited by its title. Where nothing was found the text says "not found". The levels in the summary table are the assistant's reading (A), not a grade. The top-band lines come from the owner's summary of the rubric, not from the official text (see "Not yet known"). Updated 2026-12-07: statuses of criteria 3 to 6 re-read against the repository; slides and recording stay open.
 
 Key dates (docs/STATUS.md): feature freeze Fri 2026-12-04; GCP work finished by 2026-12-09; final submission Fri 2026-12-11 23:59 CT (GitHub link, README, zip, recording of about 10 minutes). If time is short, cut in this order: Neo4j, dashboard polish, diff sophistication; never cut the corpus below the floor and never skip classifier evaluation or gap validation (CLAUDE.md).
 
@@ -10,10 +10,10 @@ Key dates (docs/STATUS.md): feature freeze Fri 2026-12-04; GCP work finished by 
 |---|---|---|---|---|
 | 1 | Business problem | 20 | partial | README has one sentence and placeholders; "what a good answer changes" is not written |
 | 2 | Data sources and their challenges | 20 | strong in docs, thin in README | the big-data argument rests on volume, not on a measured speed-up; no streaming source |
-| 3 | EDA | 40 | partial | the 13 figures predate the full 145,414-sentence results; no figures for XBRL, the gap or events; PNG check open |
-| 4 | Queries and technical work | 40 | partial | SQL only in one DuckDB check on 57 filings; no Atlas query, no "ask it twice" yet |
-| 5 | Architecture and pipeline | 40 | partial | only Spark, GKE and a small DuckDB check are built; Atlas, MCP and Streamlit are not found; no diagram image |
-| 6 | Findings and presentation | 40 | weak | no conclusion visuals; A minimal Streamlit dashboard exists (local, reads only docs/figures/data); the slides and the recording are not done |
+| 3 | EDA | 40 | partial | the 13 early figures (dev corpus) plus figures 14 to 22 and 24 on the full results (docs/figures/, docs/figures/data/); the visual glyph check of the PNG files is still open |
+| 4 | Queries and technical work | 40 | covered (A) | DuckDB check of the score on 29,900 rows with 0 differences (docs/results/duckdb_check.md), Spark SQL against a MongoDB aggregation with 15 of 15 cells equal (docs/results/ask_it_twice.md), Atlas Search `$search` counts in the Q&A; limits are in decisions.md |
+| 5 | Architecture and pipeline | 40 | covered (A) | Spark on GKE, Cloud Storage, DuckDB, Atlas, the MongoDB MCP server and the Streamlit dashboard exist; diagram docs/figures/23_architecture.png; no streaming source and no Airflow DAG |
+| 6 | Findings and presentation | 40 | partial | the Streamlit dashboard (app/streamlit_app.py) shows the findings; the slides and the recording are open (owner) |
 
 ## 1. Business problem (20)
 
@@ -92,7 +92,7 @@ Evidence in the repo
 Gap
 - SQL now covers the Gate 2 slice and the score and event steps (gap_duckdb.py); XBRL values are not re-read in SQL (R&D and revenue come from company_year.parquet); the XBRL and parsing joins are pandas.
 - "Ask it twice" (one key number computed two ways, planned as Spark SQL against a MongoDB aggregation, docs/PROJECT_BRIEF.md and docs/ARCHITECTURE.md) is not done; no MongoDB query exists. [superseded 2026-11-26: done, see the evidence line above; limits: both sides read the same parse output, Spark ran in local mode on a small file set, so scale is not shown (the scale evidence is the Spark runs on GKE).]
-- There is no search stage.
+- A search stage exists in the Q&A (Atlas Search `$search`, text index text_idx; the Sentences page runs one fixed search); there is no vector index for the full corpus (M0 limit of 3 indexes).
 
 Action
 - Assistant: write DuckDB SQL over data/gap/company_year.parquet and the Parquet outputs for the company-year joins and the event windows (window functions), and check each result against the pandas scripts; this can serve as the "ask it twice" if Atlas is not built.
@@ -112,12 +112,12 @@ Evidence in the repo
 - Q&A through MCP, run 2 (2026-11-26, decisions.md "Q&A run 2 result (25 questions)"): 23 of 25 correct with every answer calling the database tool under the registered protocol (run 1: 18 of 25); the cause of the difference is not established.
 - Spark SQL and MongoDB used in one check (2026-11-26, script fe9b08f, report docs/results/ask_it_twice.md): the same number computed by both tools and compared cell by cell (M); this is a correctness check, not scale evidence (the scale evidence stays the Spark runs on GKE).
 - Runs from the repo: docs/RUNBOOK.md (commands for each stage), requirements.txt, spark/Dockerfile, the tests.
-- Not found: any MCP code, any Streamlit app, any Airflow DAG, any Pub/Sub code, an architecture diagram as an image. The directories app/, dags/, infra/ and notebooks/ hold only a .gitkeep file.
+- Not found now: any Airflow DAG, any Pub/Sub code. Found since 2026-11-25: the MongoDB MCP connection and Q&A runs (decisions.md), the Streamlit app in app/, and the architecture image docs/figures/23_architecture.png (README "Architecture" points to it). dags/, infra/ and notebooks/ hold only a .gitkeep file.
 
 Gap
 - A third class tool with a clear job is not demonstrated: Spark and GKE are counted together as one batch stage, and DuckDB has no real job yet.
 - docs/ARCHITECTURE.md status tags are older than the repository (for example the classifier and the company-year table are still marked planned).
-- README "Architecture" is a placeholder, and no diagram image exists.
+- [superseded 2026-12-07] README has an "Architecture" section and the diagram image docs/figures/23_architecture.png exists.
 - src/serve/atlas_probe.py (cbec3e7) exists and ran a capacity probe on the free tier; the corpus is loaded (24d91fd) and the MCP connection works (decisions.md 2026-11-26), but the Q&A evaluation (a fixed set of about 25 questions with expected answers) and the ask-it-twice query do not exist yet.
 
 Action
@@ -130,14 +130,14 @@ Top band: conclusions that answer the problem shown visually (charts, dashboard,
 
 Evidence in the repo
 - Conclusions as documents: docs/results/gap_main_test.md (the single registered run; decisions.md "Main test result": no association detected, with limits), docs/results/gap_score.md, docs/results/student_routing.md, docs/results/xbrl_coverage.md, docs/results/gold_compare.md, docs/results/llm_baseline.md, docs/results/student_calibration.md.
-- Charts: only the 13 EDA figures in docs/figures/ (item 3).
+- Charts: the 13 early EDA figures and figures 14 to 22 and 24 in docs/figures/ (item 3), shown in the dashboard pages Overview, Data, Trends, The gap, Evidence, The test and Gap and events.
 - Deck: docs/CHECKIN_DECK.md is the plan of the check-in deck; the deck file is kept outside the repository (docs/STATUS.md), so it was not checked. A final deck: not found.
-- Demo (MCP, app, live pipeline): the MCP connection to Atlas works in Claude Desktop (decisions.md "MongoDB MCP connected to Claude Desktop"); a demo script, a recorded session, an app and a dashboard are not found (app/ is empty).
-- Recording: not found.
+- Demo (MCP, app, live pipeline): the MCP connection to Atlas works in Claude Desktop (decisions.md "MongoDB MCP connected to Claude Desktop") and the Streamlit dashboard runs locally (app/streamlit_app.py, docs/RUNBOOK.md section 15); a demo script and a recorded session are not found.
+- Recording: not found (planned 2026-12-08 to 2026-12-09, owner).
 
 Gap
-- No conclusion is shown visually: the results are tables in markdown.
-- A minimal Streamlit dashboard exists (local, reads only docs/figures/data); the slides and the recording are not done. There is no recorded MCP session or live-pipeline demo; the Q&A evaluation and the visual findings (charts) do not exist yet.
+- [superseded 2026-12-07] The conclusions are shown in the dashboard (Overview: concrete share and the forest plot of the main test); the written results stay in docs/results/.
+- [superseded 2026-12-07] The dashboard now has seven dock pages and two linked pages; the Q&A evaluation ran twice (18 and 23 of 25). Still open: the slides and the recording, and a recorded MCP session.
 - The final deck and the recording do not exist.
 
 Action
