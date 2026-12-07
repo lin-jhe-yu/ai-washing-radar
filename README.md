@@ -4,6 +4,8 @@
 
 AI-Washing Radar is the final project for UChicago ADSP 32030 (Scalable Data Systems and AI Pipelines). It is a scalable pipeline over SEC 10-K and 8-K filings (2020 to Oct 2026; the full-scale run covers filing years 2022 to 2026) plus XBRL company facts. The pipeline finds AI-related sentences in 10-Ks, tags the section they appear in, classifies each as concrete, vague or risk, builds a company-year "claim gap" score against XBRL financials, checks the score against later outcomes, and serves the results through Claude over the MongoDB MCP server.
 
+Final slide deck: `docs/slides/ai_washing_radar_slides.pptx`. The recorded presentation is submitted in Canvas.
+
 ## Who this is for and why it matters
 
 Readers: analysts and reviewers who read 10-K filings and want to know which AI statements are worth reading first. Why it matters: the share of operating-company 10-Ks with AI sentences rose from 19.3 percent (2022) to 72.3 percent (2026, partial year) (measured; docs/decisions.md entry "XBRL download, outcome event counts, coverage census and join check", 2026-11-24, commit 0a59f89, and docs/FACTS.md row "Operating-company 10-Ks 2022 to 2026"), which is more than a person can read. What a good answer changes: if the claim gap predicted later reliability events, it would be a screening signal. The registered test found no association with low power, so this evidence does not support the gap as a screening tool. What the project delivers instead: a reproducible way to measure claim specificity at filing scale, an honest statement of what 61 events can and cannot show, and a read-only question-and-answer layer over the data with an evaluation. The project does not judge whether any company's claim is true.
@@ -40,11 +42,16 @@ Other measured results: the concrete share among concrete and vague sentences in
 | `tests/` | regression tests (synthetic data only; no network) |
 | `sample/gate2/` | two small Parquet files (about 54 KB, public SEC text) of the Gate 2 slice for the level 2 query below |
 | `docs/` | STATUS, FACTS (verified numbers), decisions (dated entries), RUNBOOK, ARCHITECTURE, LESSONS, labeling guideline and labels |
+| `docs/WORKFLOW.md` | how the owner, an AI chat assistant and Claude Code shared the work |
+| `CLAUDE.md` | the standing instructions that Claude Code read at the start of every session (framing rules, hard rules, gotchas) |
+| `docs/slides/` | the final slide deck (`ai_washing_radar_slides.pptx`); the recording is submitted in Canvas and is not in the repository |
+| `docs/mockups/` | a static design reference for the Ask page; it is not part of the application |
+| `assets/` | the project logo (SVG and a small PNG) |
 | `docs/results/` | result files (floors, baselines, gap score, main test, ask it twice, Q&A and more) |
 | `docs/figures/` | figures 01 to 24 and `data/` with the CSV behind each of figures 14 to 22 and 24 |
 | `data/` | git-ignored local data; not in the repository |
 
-`dags/`, `infra/` and `notebooks/` hold only a placeholder file. `app/` holds the Streamlit dashboard (the entry file `streamlit_app.py` and its helper modules).
+`dags/`, `infra/` and `notebooks/` are empty placeholders (a `.gitkeep` file only); the analysis is in scripts under `src/` and `spark/` (there are no notebooks). `app/` holds the Streamlit dashboard (the entry file `streamlit_app.py` and its helper modules).
 
 ## Data sources
 
@@ -87,6 +94,24 @@ The floor of 361,691 filings and about 112 GB of main documents is about 7 times
 | Spark SQL (local mode) | the ask-it-twice check: the same count by year and section as the MongoDB aggregation |
 
 Not used: Airflow, Pub/Sub and Neo4j. The dashboard is a minimal local Streamlit app (`app/streamlit_app.py`) that reads only the CSV files in `docs/figures/data`; it is not deployed.
+
+## Queries
+
+Every query in the project is listed here. The line numbers are the lines where the statement or pipeline is written.
+
+| File | Engine | What it does | What it joins or aggregates | How the result is checked |
+|---|---|---|---|---|
+| `src/analysis/gate2_query.py` (lines 26 to 32) | DuckDB SQL | counts files, characters, sentences and sentences by section in the two Gate 2 Parquet files | COUNT DISTINCT, SUM, COUNT and one GROUP BY section; no join | compared with the fixed values in `EXPECTED` (line 11); the run prints GATE2 QUERY PASS or fails |
+| `src/gap/gap_duckdb.py` (lines 55 to 147) | DuckDB SQL | re-implements the company-year table and the claim-gap score (c and n, p0, specificity, percentile ranks, gap) and the 12-month Item 4.02 indicator of the main test | filings, entities, routed labels and the company-year table with LEFT JOIN and JOIN USING (lines 66, 86 to 88, 96, 101 to 108); GROUP BY; window functions `rank() OVER` and `count(*) OVER (PARTITION BY ...)` for the tie-averaged ranks (lines 50 to 52); an EXISTS subquery for the event (line 125) | row by row against `data/gap/company_year.parquet` within 1e-9 (`compare`, line 141) and against the registered counts (`REGISTERED`, line 30); result file `docs/results/duckdb_check.md` (29,900 rows, 0 differences) |
+| `src/analysis/ask_twice.py` (lines 38 and 108) | Spark SQL (local mode) | counts AI sentences by filing year and section from the five parse folders | one GROUP BY year, section over a temporary view; the five folders are combined with `unionByName` (line 106); no join | `compare` (line 160): cell by cell against the MongoDB side, and each side against the recorded totals (lines 35 to 37); 15 of 15 cells agree |
+| `src/analysis/ask_twice.py` (lines 39 and 143) | MongoDB aggregation | the same count on the Atlas collection `sentences` | one `$group` stage on year and section; no join | same `compare` as the Spark SQL side |
+| `src/qa/build_expected.py` (lines 56 to 110, 145 to 149) | DuckDB SQL | computes the expected answers of the 25 fixed questions (counts, distinct counts, whole-word counts with `regexp_matches`, shares with CASE, company-year counts) | in-memory copies of the two Atlas collections (`sentences`, `company_year`, lines 129 and 130); each query reads one table; no join | the expected answers are graded against the Claude answers by `src/qa/grade.py` (run 1 18 of 25, run 2 23 of 25) |
+| `app/ask_engine.py` (`build_call`, lines 201 to 227) | MongoDB aggregation and Atlas Search | builds the pipelines of the six fixed read-only functions that the Ask page can call (count, group, distinct, examples, company-year count and statistics) | `$search` (line 172), `$match`, `$group`, `$sort`, `$count`, `$limit`, `$project`, `$cond` and `$divide`; no `$lookup`, so no join | Verify (`app/ask_verify.py`, lines 81 to 94) recomputes the number of a fact card through the same functions and compares it with the card; tests with a fake MCP call in `tests/test_ask_engine.py`; no separate check on the real database |
+| `app/atlas_search.py` (lines 67 to 101) | Atlas Search | the search of the Sentences page: one `$search` stage on the index `text_idx` (field `text`), then `$match` on year, section and label, then `$count` or `$limit` and `$project`; without a word, `count_documents` and `find` | no join; at most 5 rows of 5 allowed fields | tests with fake clients in `tests/test_atlas_search.py`; no separate check on the real index |
+| `src/serve/atlas_probe.py` (lines 340 and 414) | Atlas Search | timing probes: a `$search` on `text_idx` and a `$vectorSearch` on an embedding index, each with `$limit` 10 | no join | no separate check (one call each, n = 1) |
+| `src/serve/mcp_probe.py` (line 54) | MongoDB aggregation | one read-only `$match` and `$count` through the MongoDB MCP server | no join | no separate check |
+
+There are no `.sql` files and no notebooks because the queries live inside the Python scripts listed in the table. The company-year table (`src/gap/build_company_year.py`), the event counts (`src/analysis/event_counts.py`) and the main test (`src/gap/main_test.py`) are written with pandas and contain no SQL; `src/gap/gap_duckdb.py` is their independent SQL check. The Spark jobs in `spark/` use the DataFrame and RDD interface, not SQL.
 
 ## Why these choices
 
@@ -134,21 +159,19 @@ On this workload the cluster was slower than one machine at equal task slots, an
 
 ## Dashboard
 
-A Streamlit dashboard shows figures 14 to 22 and 24 as charts on nine registered pages. Seven are in the floating dock at the bottom (Overview, Data, Trends, The gap, Sentences, Evidence, Ask); The test and Gap and events stay registered and are linked from The gap. Only Overview and Ask have the new Stage look; the other five keep their content inside the new shell. The page descriptions that follow are the content of each page:
+A Streamlit dashboard shows figures 14 to 22 and 24 as charts on nine registered pages. Seven are in the floating dock at the bottom (Overview, Data, Trends, The gap, Sentences, Evidence, Ask); The test and Gap and events stay registered and are reached by two links at the bottom of The gap. Only Overview and Ask were restyled (the Stage look); the other five pages keep their content inside the same shell. Each page shows a headline from `docs/results/eda_findings.md` and the status tag. The pages:
 
-- Overview (the Home page of the earlier sidebar version): the headline numbers, the key finding (forest plot) and what the project is and is not (not a fraud detector, not sentiment analysis, not a check of whether a claim is true).
-- Data: AI sentences per 10-K, XBRL coverage and R&D over revenue (figures 14, 17, 18).
-- Trends: labels by section and year, concrete share by year (figures 15, 16).
-- Gap and events: the gap by year, events after the 10-K (figures 19, 20).
-- The gap: one dot per 10-K of the main population, rank of R&D over revenue against rank of specificity, with a year filter (figure 24; no company names).
-- Sentences (optional): a search page over the Atlas Search index text_idx with filters for year, section and label and a search word; at most 5 results with up to 300 characters of public sentence text each (it can name companies or products), read-only user, no cik. It shows "Not enabled" until the read-only connection string is in the environment; to enable it, run `set -a; source ~/.aiwr/mongodb-mcp.env; set +a` in the terminal before starting streamlit (it needs the package pymongo; the rest of the dashboard works without both).
-- Ask (optional, experimental): a chat page. Gemini (gemini-3.5-flash-lite) may call six fixed read-only functions; the code builds each pipeline and sends it to the MongoDB MCP server (read-only user) through list-connections, count and aggregate. The model writes no queries, and the model never sees sentence text, company names or company identifiers (example requests are answered with accession references; the Sentences page shows the text). Caps: 6 function rounds and 60 seconds per question, 0.50 USD per session and 2.50 USD in total (ledger file ~/.aiwr/ask_spend.json; costs at list prices, E). It shows "Not enabled" without GEMINI_API_KEY, the Python package mcp and the launcher file; to enable it, run `set -a; source ~/.aiwr/mongodb-mcp.env; set +a` and export GEMINI_API_KEY in the terminal before starting streamlit. Not evaluated like the main Q&A; the enabled state was not checked by the assistant.
-  Context cards: the Ask page has a context bar. You pick up to six fact cards (typed once in docs/qa/fact_cards.json), then press Explain, Insight, Limits or Verify. Verify calls no model: it recomputes the numbers of the cards through the same fixed read-only queries. Explain, Insight and Limits send the selected cards to the model without any function; Insight passes a deterministic guard and marks its Interpretation as not measured. A free question sends the cards in front of the question. Still not evaluated like the main Q&A.
-- Stage UI (branch feature/stage-ui, part 1; supersedes the sidebar description above): there is no sidebar. A floating dock at the bottom links the pages Overview, Data, Trends, The gap, Sentences, Evidence and Ask (a light-blue highlight glides to the current page; the Ask item has the two-bubbles icon; the dock is written once in the entry file, and the glide needs streamlit 1.67.0, the version pinned in requirements-dashboard.txt); the pages The test and Gap and events are not in the dock and are reached by two links at the bottom of The gap (or by URL). Overview is a new page with two charts and a strip of numbers. On Ask (part 3b) the context is picked on a radar: six sectors, one per page, one dot per fact card (inner ring: the number can be recomputed with Verify; outer ring: recorded result). Click a dot to select it, click a page name to select its whole sector, at most six dots; the CONTEXT row shows read-only chips, an "i" control with what the model receives and the button Clear dots; four round icon buttons (Explain, Insight, Limits, Verify) form a stack that spreads on hover, and Clear chat sits at the right of the same row (part 3f: the "..." menu and Reset connection left the page). The radar is a fixed 440 px square with glass-sphere dots; the session cost is in the "i" popover (there is no footer line) (a chart cannot take a selection from Python, so the page keeps its own list and renews the chart after each click), and the pinned streamlit 1.67.0 and altair 6.3.0 are the tested pair (1.58.0 also passes the tests). After Verify each dot gets a badge: tick (match), dash (no recipe), "!" on amber (differs) or "?" (error). The page names are the six groups of the cards in docs/qa/fact_cards.json.
-- The test: the registered main test as a forest plot (figure 21).
-- Q&A: correct answers in two runs (figure 22).
+- Overview: the headline numbers, the key finding (forest plot) and what the project is and is not (not a fraud detector, not sentiment analysis, not a check of whether a claim is true). Data: figures 14, 17, 18. Trends: figures 15, 16. The gap: one dot per 10-K of the main population, rank of R&D over revenue against rank of specificity, with a year filter (figure 24; no company names). Evidence: correct answers in two runs (figure 22). The test: the registered main test as a forest plot (figure 21). Gap and events: the gap by year and events after the 10-K (figures 19, 20).
+- Sentences (optional): a search page over the Atlas Search index text_idx with filters for year, section and label and a search word; at most 5 results with up to 300 characters of public sentence text each (it can name companies or products), read-only user, no cik. It needs the read-only connection string in the environment and the package pymongo, and shows "Not enabled" without them.
+- Ask (optional, experimental): the context is picked on a radar with one dot per fact card (13 cards typed once in `docs/qa/fact_cards.json`, six sectors, at most six dots selected).
+  - Verify calls no model: it recomputes the numbers of the selected cards through the same fixed read-only queries and marks each dot (match, no recipe, differs, error).
+  - Explain, Insight and Limits send only the selected cards to Gemini (gemini-3.5-flash-lite) without any function; Insight passes a deterministic guard and marks its Interpretation as not measured. A free question sends the cards in front of the question.
+  - Gemini may call six fixed read-only functions; the code builds each pipeline and sends it to the MongoDB MCP server (read-only user). The model writes no queries and never sees sentence text, company names or company identifiers (example requests are answered with accession references; the Sentences page shows the text).
+  - Caps: 6 function rounds and 60 seconds per question, 0.50 USD per session and 2.50 USD in total (ledger file ~/.aiwr/ask_spend.json; costs at list prices, E).
+  - It shows "Not enabled" without GEMINI_API_KEY, the Python package mcp and the launcher file. Not evaluated like the main Q&A.
+- To enable Sentences or Ask, run `set -a; source ~/.aiwr/mongodb-mcp.env; set +a` in the terminal before starting streamlit (Ask also needs GEMINI_API_KEY exported). The rest of the dashboard works without credentials.
 
-Each page shows a headline from `docs/results/eda_findings.md` and the status tag. The dashboard pages read only the CSV files in `docs/figures/data` and two result files in `docs/results`; only the pages Sentences and Ask need credentials (the read-only connection string; GEMINI_API_KEY and the package mcp) and show "Not enabled" without them. The charts are built in `app/charts.py`. Streamlit does not reload imported modules, so restart the server after a code change.
+The dashboard pages read only the CSV files in `docs/figures/data` and two result files in `docs/results`. The charts are built in `app/charts.py`. Streamlit does not reload imported modules, so restart the server after a code change.
 
 ```bash
 pip install -r requirements-dashboard.txt

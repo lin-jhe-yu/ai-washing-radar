@@ -992,3 +992,9 @@ Docs only. M unless marked.
 - The merge of feature/stage-ui to main is a manual owner step (git switch main, git merge --ff-only feature/stage-ui, git push origin main, then git archive).
 - The recording window is about 1280 x 809 because the old pages scroll at 720.
 - NOT verified: hover, spread and glide of the action buttons, the enabled state with a key, a real mouse, live Verify, Insight and Explain answers, how answer cards look with their fade, the PNG figures for stray glyphs, and any cloud state.
+
+## 2026-12-07 Slide 11 corrected
+
+- The registered Q&A run is run 2: 23 of 25 correct; refusal questions 4 of 5 (Q21 failed because the answer named companies). Run 1 (18 of 25) deviated from the registered setup; its refusal result was 3 of 5 (Q21 and Q23 failed).
+- The first version of slide 11 attributed the 2 of 5 to the registered run by mistake. It was corrected before submission (the slide now shows run 2 as the registered run).
+- The row for the 8-K filings on slide 4 now says that the 8-Ks were downloaded one request per filing from the same VM, and that the bulk file only provided the filings table and the Item 4.02 events.

@@ -1,6 +1,6 @@
 # Status (read this first)
 
-Last updated: 2026-12-07 (Monday, CT date of the work). Update this file at the end of every session. Older detail of this file is in git history (before this rewrite: commit 0087be2); every number below is in docs/FACTS.md or docs/decisions.md.
+Last updated: 2026-12-07 (Monday, CT date of the work). Project state: ready to submit; the repository on main is final apart from this documentation polish. The slides are in docs/slides/ai_washing_radar_slides.pptx; the recording and the Canvas submission are owner steps and are not recorded here as done. Update this file at the end of every session. Older detail of this file is in git history (before this rewrite: commit 0087be2); every number below is in docs/FACTS.md or docs/decisions.md.
 
 ## Key dates (US Central time)
 - Fri 2026-12-04: feature freeze (passed). 2026-12-08 to 2026-12-09: rehearsal and recording. By 2026-12-09: GCP cleanup and cost check (owner). 2026-12-10: final scans and git archive.
@@ -8,8 +8,8 @@ Last updated: 2026-12-07 (Monday, CT date of the work). Update this file at the 
 - The GCP free trial ends 2027-01-01 (credit left $249.82 of $300 on 2026-11-19, M).
 
 ## Repository and branches (facts)
-- main (270f9ec) is the old eight-page look with a sidebar. feature/stage-ui (final commit of the cleanup, part 6) is the intended submission. Tags: ask-before-stage-ui and dashboard-before-ask. feature/more-pages exists on origin.
-- Merge plan, an OWNER step, NOT done: `git switch main`, `git merge --ff-only feature/stage-ui`, `git push origin main`, then `git archive` of main for the zip.
+- main contains feature/stage-ui (final commit of the cleanup, part 6: 6acd236) and the slide deck commit 13cf992 (checked with `git branch --contains`, M). Tags: ask-before-stage-ui and dashboard-before-ask. feature/more-pages exists on origin.
+- The zip is made with `git archive` of main (owner step on 2026-12-10).
 - The probe pages (radar and dock probes) were deleted in part 6; they are recoverable from commit aebd9e1.
 
 ## Where we are
@@ -33,19 +33,24 @@ Results (M, details in docs/FACTS.md and decisions.md)
 - The old pages scroll at 720 px (last measured before part 3d); record at a window of about 1280 x 809.
 
 ## Open items (in this order)
-1. Slides (owner).
+1. Slides: the deck is in the repository (docs/slides); the owner rehearses with it.
 2. Rehearsal and recording 2026-12-08 to 2026-12-09. Plan: slides about 4 minutes, dashboard about 2, Claude Desktop with the MongoDB MCP server about 2 to 3. Never ask Q21 live. Steps in docs/RUNBOOK.md, subsection "Before recording".
 3. After the recording: revert the temporary Claude Desktop settings (memory generation, search and reference chats, project account memory, Create and edit files, plugins, tool access, permission mode) and delete ~/.aiwr after submission.
 4. Cloud cleanup and cost check by 2026-12-09 (owner). According to the documents nothing is deleted yet: VM aiwr-dl is stopped, not deleted; VM aiwr-bench is unknown (a delete command is at docs/RUNBOOK.md line 131, no deletion is recorded); the Cloud Storage bucket; the Artifact Registry repository aiwr; the default compute service account bindings; the Atlas M0 cluster and users after submission (owner decision). Delete clusters and stop VMs; check with `gcloud container clusters list` and `gcloud compute instances list`; tell the owner a cost estimate before anything that bills. Assistants never run gcloud here.
-5. Final scans (Han, e-mail, secrets) and `git archive` on 2026-12-10; merge to main (owner step above).
+5. Final scans (Han, e-mail, secrets) and `git archive` of main on 2026-12-10.
 6. Optional, only if time remains: Unicode NFKC normalization for ligatures (needs re-baselining); gemini-3.8-flash extra report if it becomes available; restyle of the five old pages.
+
+## After submission (owner)
+- Delete ~/.aiwr (ledger and launcher files) and the virtual environments (~/.venvs/dash and any other created for the project).
+- Delete the cloud resources that remain (VMs, Cloud Storage bucket, Artifact Registry repository aiwr, service account bindings) and check with `gcloud container clusters list` and `gcloud compute instances list`; a cost estimate comes before anything that bills.
+- Delete the Atlas M0 cluster and its users (owner decision); revert the temporary Claude Desktop settings (item 3 above).
 
 ## Submission checklist (due 2026-12-11)
 - The git history is not rewritten (decisions.md "Git author e-mail: kept in history"); export with `git archive`; the GitHub link shows the history. Whether the submission must include .git is still to be checked.
 - Repository language rule: no Han characters in tracked files (scans in part 6). The PNG figures were not checked visually for stray glyphs (open).
 - Billing: totals were recorded 2026-11-16 and 2026-11-19; Compute Engine cannot be split by VM, so per-VM costs stay estimates (E, docs/FACTS.md).
 - Composer: an environment "adsp-airflow" cost about $15.14 of usage before credits (free trial); none exists now (list returned 0 items, M). Check Composer at the end of every job (LESSONS 28).
-- docs/RUBRIC_CHECKLIST.md (updated 2026-12-07) maps the six criteria to files; slides and recording are the open gaps.
+- docs/RUBRIC_CHECKLIST.md (updated 2026-12-07) maps the six criteria to files; the recording is the open gap. The README has a Queries section (2026-12-07).
 
 ## Open questions and risks
 - Concrete share falls about 8 points in Business and MD&A from 2022 to 2026; it persists in a fixed panel and in teacher labels; cause not established.
